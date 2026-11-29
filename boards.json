@@ -24,7 +24,19 @@
       "description": "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.",
       "show": true,
       "consent": false,
-      "people": []
+      "people": [
+        {
+          "name": "Костраба Василь Дмитрович",
+          "photo": "",
+          "caption": "Костраба Василь",
+          "fallen": true,
+          "years": "1988 - 2022",
+          "group": "1994/2005",
+          "achievements": [],
+          "details": "",
+          "show": true
+        }
+      ]
     }
   ]
 }
