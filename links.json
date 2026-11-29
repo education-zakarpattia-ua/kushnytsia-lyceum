@@ -1,36 +1,44 @@
 {
- "items": [
-  {
-   "title": "Міністерство освіти і науки України",
-   "url": "https://mon.gov.ua",
-   "description": "Новини й документи МОН",
-   "group": "Освіта в Україні",
-   "logo": "",
-   "show": true
-  },
-  {
-   "title": "Нова українська школа",
-   "url": "https://nus.org.ua",
-   "description": "Реформа НУШ: матеріали для батьків і вчителів",
-   "group": "Освіта в Україні",
-   "logo": "",
-   "show": true
-  },
-  {
-   "title": "Український центр оцінювання якості освіти",
-   "url": "https://testportal.gov.ua",
-   "description": "НМТ, ДПА, реєстрація",
-   "group": "Освіта в Україні",
-   "logo": "",
-   "show": true
-  },
-  {
-   "title": "Державна служба якості освіти",
-   "url": "https://sqe.gov.ua",
-   "description": "",
-   "group": "Освіта в Україні",
-   "logo": "",
-   "show": true
-  }
- ]
+  "items": [
+    {
+      "title": "Відділ освіти, молоді та спорту, культури і туризму",
+      "url": "https://www.facebook.com/share/g/1E1rZ9q3tj/?mibextid=wwXIfr",
+      "description": "",
+      "group": "Керецьківська громада",
+      "logo": "",
+      "show": true
+    },
+    {
+      "title": "Міністерство освіти і науки України",
+      "url": "https://mon.gov.ua",
+      "description": "Новини й документи МОН",
+      "group": "Освіта в Україні",
+      "logo": "",
+      "show": true
+    },
+    {
+      "title": "Нова українська школа",
+      "url": "https://nus.org.ua",
+      "description": "Реформа НУШ: матеріали для батьків і вчителів",
+      "group": "Освіта в Україні",
+      "logo": "",
+      "show": true
+    },
+    {
+      "title": "Український центр оцінювання якості освіти",
+      "url": "https://testportal.gov.ua",
+      "description": "НМТ, ДПА, реєстрація",
+      "group": "Освіта в Україні",
+      "logo": "",
+      "show": true
+    },
+    {
+      "title": "Державна служба якості освіти",
+      "url": "https://sqe.gov.ua",
+      "description": "",
+      "group": "Освіта в Україні",
+      "logo": "",
+      "show": true
+    }
+  ]
 }
