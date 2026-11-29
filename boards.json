@@ -1,18 +1,30 @@
 {
- "boards": [
-  {
-   "title": "Наші захисники",
-   "description": "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.",
-   "show": true,
-   "people": [],
-   "consent": false
-  },
-  {
-   "title": "Кращі учні",
-   "description": "",
-   "show": true,
-   "people": [],
-   "consent": true
-  }
- ]
+  "boards": [
+    {
+      "title": "Кращі учні",
+      "description": "Ми пишаємось вами",
+      "show": true,
+      "consent": true,
+      "people": [
+        {
+          "name": "Метенько Дарія Василівна",
+          "photo": "",
+          "caption": "Метенько Дарія",
+          "fallen": false,
+          "years": "",
+          "group": "",
+          "achievements": [],
+          "details": "",
+          "show": true
+        }
+      ]
+    },
+    {
+      "title": "Наші захисники",
+      "description": "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.",
+      "show": true,
+      "consent": false,
+      "people": []
+    }
+  ]
 }
