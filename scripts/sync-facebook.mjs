@@ -72,6 +72,14 @@ function photoUrls(p) {
   return out;
 }
 
+// Посилання на допис. permalink_url від Graph API для сторінок нового типу має вигляд
+// facebook.com/<ID профілю>/posts/<номер> і без входу у Facebook показує «Цей матеріал недоступний».
+// Надійно відкривається facebook.com/<ID сторінки>/posts/<номер> — будуємо його з ID допису (сторінка_номер).
+function postUrl(id, fallback) {
+  const m = /^(\d+)_(\d+)$/.exec(String(id || ""));
+  return m ? `https://www.facebook.com/${m[1]}/posts/${m[2]}` : (fallback || "");
+}
+
 // Репост із групи чи закритого профілю Facebook віддає заглушку «Цей матеріал недоступний».
 const UNAVAILABLE = /матеріал недоступний|content isn't available|content is not available|this content isn.t available/i;
 function textOf(p) {
@@ -99,7 +107,7 @@ async function main() {
     return hiddenList.some((h) => h === q.id || h === num || h === q.url || (num.length > 8 && h.includes(num)) || (q.url && h.length > 20 && q.url.startsWith(h)));
   };
   const known = new Map(
-    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p) && !(UNAVAILABLE.test(p.text || "") && !p.image)).map((p) => [p.id, p])
+    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p) && !(UNAVAILABLE.test(p.text || "") && !p.image)).map((p) => [p.id, { ...p, url: postUrl(p.id, p.url) }])
   );
 
   const fields = "id,message,created_time,permalink_url,full_picture,status_type," +
@@ -163,7 +171,7 @@ async function main() {
       }
     }
     const video = (p.attachments?.data || []).some((a) => /video/.test(a.media_type || "")) || /video/.test(p.status_type || "");
-    const item = { id: p.id, date: p.created_time, text, image: gallery[0] || "", gallery, url: p.permalink_url || "" };
+    const item = { id: p.id, date: p.created_time, text, image: gallery[0] || "", gallery, url: postUrl(p.id, p.permalink_url) };
     if (video) item.video = true;
     if (all.length > gallery.length) item.morePhotos = all.length; // решта фото лише у Facebook
     if (urls[0]) remote["fb:" + p.id] = urls[0];
