@@ -432,6 +432,17 @@ collections:
   - name: settings
     label: Налаштування сайту
     files:
+      - name: fbhidden
+        label: Приховані дописи з Facebook
+        file: data/fb-hidden.json
+        format: json
+        fields:
+          - label: Дописи, які не показувати на сайті
+            name: items
+            widget: list
+            required: false
+            field: { label: Посилання на допис у Facebook, name: url, widget: string }
+            hint: "Вставте посилання на допис (у Facebook: «…» → «Копіювати посилання»). Допис зникне з сайту після найближчої синхронізації й більше не з'явиться. У Telegram і Viber уже надіслане треба видалити вручну."
       - name: site
         label: Вигляд сайту, контакти й форма
         file: site.json

@@ -87,8 +87,16 @@ async function main() {
     try { existing = JSON.parse(await readFile(postsFile, "utf8")); } catch {}
   }
   // приклади й записи старого сайту прибираємо: старий сайт тепер в news-archive.json
+  // приховані дописи (тестові чи небажані): список посилань або ID у data/fb-hidden.json, редагується в адмін-панелі
+  let hiddenList = [];
+  try { hiddenList = (JSON.parse(await readFile(path.join(root, "data", "fb-hidden.json"), "utf8")).items || []).map((x) => String(x || "").trim()).filter(Boolean); } catch {}
+  // збіг за повним ID, за номером допису (частина після «_») або за посиланням
+  const isHidden = (q) => {
+    const num = String(q.id).split("_").pop();
+    return hiddenList.some((h) => h === q.id || h === num || h === q.url || (num.length > 8 && h.includes(num)) || (q.url && h.length > 20 && q.url.startsWith(h)));
+  };
   const known = new Map(
-    (existing.posts || []).filter((p) => !p.sample && !p.legacy).map((p) => [p.id, p])
+    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p)).map((p) => [p.id, p])
   );
 
   const fields = "id,message,created_time,permalink_url,full_picture,status_type," +
@@ -136,6 +144,7 @@ async function main() {
   let added = 0, updated = 0, skipped = 0;
   const remote = {}; // id → посилання на головне фото у Facebook, для Viber (у репозиторій не зберігається)
   for (const p of data) {
+    if (isHidden({ id: p.id, url: p.permalink_url || "" })) continue;
     const text = textOf(p);
     const all = photoUrls(p), urls = all.slice(0, PHOTOS);
     if (!text && !urls.length) { skipped++; continue; } // порожні службові події пропускаємо
