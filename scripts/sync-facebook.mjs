@@ -80,14 +80,16 @@ function postUrl(id, fallback) {
   return m ? `https://www.facebook.com/${m[1]}/posts/${m[2]}` : (fallback || "");
 }
 
-// Репост із групи чи закритого профілю Facebook віддає заглушку «Цей матеріал недоступний».
+// Репост допису з групи: Graph API не віддає сторінці вміст груп (навіть публічних) і замість нього
+// повертає заглушку «Цей матеріал недоступний». Такий допис показуємо з нейтральним заголовком і посиланням.
+const SHARED_TITLE = "Нова публікація на сторінці ліцею у Facebook";
 const UNAVAILABLE = /матеріал недоступний|content isn't available|content is not available|this content isn.t available/i;
 function textOf(p) {
   const t = (p.message || "").trim();
   if (t) return t;
   const a = p.attachments?.data?.[0];
   const x = [a?.title, a?.description].filter(Boolean).join("\n").trim();
-  return UNAVAILABLE.test(x) ? "" : x;
+  return UNAVAILABLE.test(x) ? SHARED_TITLE : x;
 }
 
 async function main() {
@@ -107,7 +109,7 @@ async function main() {
     return hiddenList.some((h) => h === q.id || h === num || h === q.url || (num.length > 8 && h.includes(num)) || (q.url && h.length > 20 && q.url.startsWith(h)));
   };
   const known = new Map(
-    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p) && !(UNAVAILABLE.test(p.text || "") && !p.image)).map((p) => [p.id, { ...p, url: postUrl(p.id, p.url) }])
+    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p)).map((p) => [p.id, { ...p, text: UNAVAILABLE.test(p.text || "") ? SHARED_TITLE : p.text, url: postUrl(p.id, p.url) }])
   );
 
   const fields = "id,message,created_time,permalink_url,full_picture,status_type," +
