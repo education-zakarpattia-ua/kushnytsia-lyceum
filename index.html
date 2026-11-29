@@ -5562,14 +5562,24 @@ window.__sheetOr = function (name, fallback) {
   }
   moreBtn.addEventListener("click", render);
 
-  Promise.all([loadData("posts.json").catch(function () { return { posts: [] }; }), loadData("posts-manual.json").catch(function () { return { posts: [] }; })]).then(function (res) {
+  Promise.all([loadData("posts.json").catch(function () { return { posts: [] }; }), loadData("posts-manual.json").catch(function () { return { posts: [] }; }),
+    loadData("data/fb-overrides.json").catch(function () { return { items: [] }; })]).then(function (res) {
     var data = res[0], manual = (res[1].posts || []).filter(function (m) { return m && m.title; }).map(fromManual);
+    // власні заголовок, текст і обкладинка для дописів з Facebook (адмін-панель → «Дописи з Facebook: заголовок і фото»)
+    var over = ((res[2] && res[2].items) || []).filter(function (o) { return o && o.post; });
+    function overFor(q) { var num = String(q.id).split("_").pop(); return num.length > 8 ? over.filter(function (o) { return String(o.post).indexOf(num) >= 0; })[0] : null; }
     // допис із Facebook: перший рядок стає заголовком, решта тексту й усі фото відкриваються у вікні
     var fb = (data.posts || []).map(function (q) {
       if (q.sample || q.legacy) return q;
       var tx = String(window.__lang === "en" && q.text_en ? q.text_en : (q.text || "")).trim(), lines = tx.split(/\n+/), ti = lines.shift() || _t("Публікація"), bo = lines.join("\n\n");
       if (ti.length > 110) { bo = ti.slice(110) + (bo ? "\n\n" + bo : ""); ti = ti.slice(0, 110).replace(/\s+\S*$/, "") + "…"; }
-      return { id: "fb" + String(q.id).replace(/\W/g, ""), date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []),
+      var ov = overFor(q), img = q.image || "", gal = q.gallery || (q.image ? [q.image] : []);
+      if (ov) {
+        if (ov.title) ti = String(ov.title).trim();
+        if (ov.text) { bo = String(ov.text).trim(); tx = ti + "\n" + bo; } else if (ov.title) tx = ti + (bo ? "\n" + bo : "");
+        if (ov.image) { img = ov.image; gal = [ov.image].concat(gal.filter(function (x) { return x !== ov.image; })); }
+      }
+      return { id: "fb" + String(q.id).replace(/\W/g, ""), date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: img, gallery: gal,
         links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true };
     });
     POSTS = manual.concat(fb).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });

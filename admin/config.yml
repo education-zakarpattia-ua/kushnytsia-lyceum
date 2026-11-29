@@ -437,7 +437,24 @@ collections:
             widget: list
             required: false
             field: { label: Посилання на допис у Facebook, name: url, widget: string }
-            hint: "Вставте посилання на допис (у Facebook: «…» → «Копіювати посилання»). Допис зникне з сайту після найближчої синхронізації й більше не з'явиться. У Telegram і Viber уже надіслане треба видалити вручну."
+            hint: "Вставте посилання на допис. Найпростіше: на сайті відкрийте допис і скопіюйте посилання «Відкрити у Facebook» (правою кнопкою або довгим натисканням → «Копіювати посилання»). Підходить і посилання з номером допису з Facebook; короткі посилання facebook.com/share/… не підходять. Допис зникне з сайту після найближчої синхронізації. У Telegram і Viber уже надіслане треба видалити вручну."
+      - name: fboverrides
+        label: "Дописи з Facebook: заголовок і фото"
+        file: data/fb-overrides.json
+        format: json
+        fields:
+          - label: Дописи
+            name: items
+            widget: list
+            required: false
+            label_singular: допис
+            summary: "{{title}}"
+            hint: "Для репостів із групи Facebook не віддає сайту текст і фото. Тут можна задати їх самому: на сайті зміни видно одразу після збереження."
+            fields:
+              - { label: Посилання на допис, name: post, widget: string, hint: "На сайті відкрийте допис і скопіюйте посилання «Відкрити у Facebook» (правою кнопкою або довгим натисканням → «Копіювати посилання»). Короткі посилання facebook.com/share/… не підходять." }
+              - { label: Заголовок, name: title, widget: string, required: false }
+              - { label: Текст, name: text, widget: text, required: false }
+              - { label: Обкладинка (фото), name: image, widget: image, required: false, hint: "Наприклад, скриншот кадру з відео або одне з фото допису." }
       - name: site
         label: Вигляд сайту, контакти й форма
         file: site.json
