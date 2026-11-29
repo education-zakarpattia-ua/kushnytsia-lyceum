@@ -5052,7 +5052,7 @@ window.__sheetOr = function (name, fallback) {
     else { ph.className = "ph none"; ph.textContent = _t("К"); }
     var b = document.createElement("div"); b.className = "body";
     if (p.pinned) { var pn = document.createElement("span"); pn.className = "pin"; pn.textContent = _t("Закріплено"); b.appendChild(pn); }
-    if (p.sample || p.legacy) { var tg = document.createElement("span"); tg.className = "tag"; tg.textContent = p.legacy ? _t("Зі старого сайту") : _t("Приклад"); b.appendChild(tg); }
+    if (p.sample) { var tg = document.createElement("span"); tg.className = "tag"; tg.textContent = _t("Приклад"); b.appendChild(tg); }
     if (window.__lang === "en" && (p.manual ? p.ua : !p.text_en)) { var ub = document.createElement("span"); ub.className = "badge-ua"; ub.textContent = _t("Українською"); b.appendChild(ub); }
     var t = document.createElement("time"); t.dateTime = isNaN(d) ? "" : d.toISOString(); t.textContent = isNaN(d) ? "" : fmt.format(d); b.appendChild(t);
     var h = document.createElement("h3"); h.textContent = title; b.appendChild(h);
