@@ -296,6 +296,9 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .album .ph.cert img { object-fit: contain; }
 /* дошки пошани */
 #honorNote { margin: 0 0 18px; }
+.staff-grid .album.hcard .ph.none { font-size: 34px; letter-spacing: .04em; }
+.album.staffcard .meta .subj { font-size: 12.5px; }
+#staffList > .chips { margin-bottom: 6px; }
 .honor-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
 @media (max-width: 560px) { .honor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .album.hcard .meta { padding: 10px 10px 12px; } .album.hcard .meta b { font-size: 14px; } }
 .album.hcard .ph { aspect-ratio: 3 / 4; }
@@ -454,6 +457,7 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
       <a id="navEvents" href="#events" hidden>Події</a>
       <a class="keep" href="#rozklad">Розклад</a>
       <a href="#about">Про ліцей</a>
+      <a href="#staff">Вчителі</a>
       <a href="#cabinets">Кабінети</a>
       <a href="#achievements">Досягнення</a>
       <a id="navHonor" href="#honor" hidden>Дошки пошани</a>
@@ -4423,7 +4427,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Наші захисники": "Our defenders",
  "Кращі учні": "Top students",
  "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.": "Graduates, teachers and staff of the lyceum who defended and are defending Ukraine.",
- "Вічна пам'ять Герою": "Eternal memory to the Hero"
+ "Вічна пам'ять Герою": "Eternal memory to the Hero",
+ "Предмети": "Subjects",
+ "Кваліфікаційна категорія": "Qualification category",
+ "Педагогічне звання": "Teaching title",
+ "Освіта": "Education",
+ "Відповідає за": "In charge of",
+ "У ліцеї з": "At the lyceum since",
+ "{y} р.": "{y}",
+ "Групи працівників": "Staff groups"
 }</script>
 <!--/I18N-->
 <script>
@@ -5125,18 +5137,6 @@ window.__sheetOr = function (name, fallback) {
   function avatar(src) { var im = node("img", "av"); im.src = src; im.alt = ""; im.loading = "lazy"; return im; }
   var classesP = getJSON("classes.json").catch(function () { return { items: [] }; });
   var cabsP = getJSON("cabinets.json").catch(function () { return { items: [] }; });
-  function personLi(p, ledClasses, cabs) {
-    var li = node("li", "person");
-    if (p.photo) li.appendChild(avatar(p.photo));
-    var b = node("div"); b.appendChild(document.createTextNode(_tn(p.name)));
-    b.appendChild(node("span", "", _t(p.role)));
-    var det = [p.subjects ? _t(p.subjects) : "", p.category ? _t(p.category) : "", p.rank ? _t(p.rank) : "",
-      ledClasses && ledClasses.length ? _tf("Класний керівник {c}", { c: ledClasses.join(", ") }) : "",
-      cabs && cabs.length ? _tf("Відповідає за: {c}", { c: cabs.join(", ") }) : "",
-      p.since ? _tf("У ліцеї з {y} р.", { y: p.since }) : ""].filter(Boolean);
-    if (det.length) b.appendChild(node("small", "", det.join(" · ")));
-    li.appendChild(b); return li;
-  }
   function staffSummary(people) {
     function tally(key) { var m = {}; people.forEach(function (p) { if (p[key]) m[p[key]] = (m[p[key]] || 0) + 1; }); return Object.keys(m).map(function (k) { return _t(k) + " — " + m[k]; }); }
     var cat = tally("category"), rank = tally("rank");
@@ -5146,16 +5146,64 @@ window.__sheetOr = function (name, fallback) {
     if (rank.length) parts.push(_t("Педагогічні звання") + ": " + rank.join(", ") + ".");
     document.getElementById("staffSummary").textContent = parts.join(" ");
   }
+  // ---------- вчителі: картки з фото, натискання відкриває інформацію
+  function initials(name) { var w = String(name || "").trim().split(/\s+/); return ((w[0] || "").charAt(0) + (w[1] || "").charAt(0)).toUpperCase() || "К"; }
+  function kv(rows) {
+    var box = node("p", "kv");
+    rows.forEach(function (r) { if (!r[1]) return; var row = node("span"); row.appendChild(node("b", "", _t(r[0]) + ": ")); row.appendChild(document.createTextNode(r[1])); box.appendChild(row); box.appendChild(document.createElement("br")); });
+    return box;
+  }
+  function staffCard(p, group, ledClasses, cabs) {
+    var b = node("button", "album hcard staffcard"); b.type = "button";
+    var ph = node("div", "ph" + (p.photo ? "" : " none"));
+    if (p.photo) { var im = node("img"); im.loading = "lazy"; im.alt = ""; im.src = p.photo; ph.appendChild(im); } else ph.textContent = initials(p.name);
+    b.appendChild(ph);
+    var m = node("div", "meta"); m.appendChild(node("b", "", _tn(p.name))); if (p.role) m.appendChild(node("span", "", _t(p.role)));
+    if (p.subjects) m.appendChild(node("span", "subj", _t(p.subjects)));
+    b.appendChild(m);
+    b.addEventListener("click", function () {
+      var h = node("h3", "", _tn(p.name)); h.id = "mTitle"; var nodes = [h];
+      if (p.role) nodes.push(node("p", "honor-caption", _t(p.role)));
+      if (p.photo) { var fr = node("div", "honor-photo"); var im2 = node("img", "big portrait"); im2.src = p.photo; im2.alt = _tn(p.name); fr.appendChild(im2); nodes.push(fr); }
+      var k = kv([["Предмети", p.subjects ? _t(p.subjects) : ""], ["Кваліфікаційна категорія", p.category ? _t(p.category) : ""], ["Педагогічне звання", p.rank ? _t(p.rank) : ""],
+        ["Освіта", _tx(p, "education")], ["Класний керівник", ledClasses && ledClasses.length ? ledClasses.join(", ") : ""],
+        ["Відповідає за", cabs && cabs.length ? cabs.join(", ") : ""], ["У ліцеї з", p.since ? _tf("{y} р.", { y: p.since }) : ""]]);
+      if (k.childNodes.length) nodes.push(k);
+      var ach = (window.__lang === "en" && p.achievements_en && p.achievements_en.length) ? p.achievements_en : (p.achievements || []);
+      if (ach.length) { nodes.push(node("b", "", _t("Досягнення"))); var ul = node("ul", "honor-ach"); ach.forEach(function (a) { if (a) ul.appendChild(node("li", "", a)); }); nodes.push(ul); }
+      if (_tx(p, "about")) nodes.push(node("p", "mtext", _tx(p, "about")));
+      window.__ui.openModal(_t(group), nodes);
+    });
+    return b;
+  }
   Promise.all([getJSON("staff.json"), classesP, cabsP]).then(function (r) {
     var data = r[0], led = {}, cabOf = {};
     ((r[2] && r[2].items) || []).forEach(function (c) { if (c && c.teacher && c.title && !c.sample) (cabOf[c.teacher.trim()] = cabOf[c.teacher.trim()] || []).push(_tx(c, "title")); });
     ((r[1] && r[1].items) || []).forEach(function (c) { if (c && c.teacher && c.name && !c.sample) (led[c.teacher.trim()] = led[c.teacher.trim()] || []).push(c.name); });
     var host = document.getElementById("staffList"), all = [];
-    window.__addIdx([].concat.apply([], data.groups.map(function (g) { return g.people.map(function (p) { return { k: "Вчителі", title: _tn(p.name), text: [_t(p.role), _t(g.title), p.subjects || ""].join(" "), hash: "staff" }; }); })));
-    data.groups.forEach(function (g, i) {
-      var items = g.people.map(function (p) { all.push(p); return personLi(p, led[String(p.name || "").trim()], cabOf[String(p.name || "").trim()]); });
-      host.appendChild(acc(_t(g.title), String(g.people.length), items, i === 0));
-    });
+    var groups = (data.groups || []).map(function (g) { return { title: g.title, people: (g.people || []).filter(function (p) { return p && p.name && p.show !== false; }) }; }).filter(function (g) { return g.people.length; });
+    window.__addIdx([].concat.apply([], groups.map(function (g) { return g.people.map(function (p) { return { k: "Вчителі", title: _tn(p.name), text: [_t(p.role), _t(g.title), p.subjects || "", (p.achievements || []).join(" ")].join(" "), hash: "staff" }; }); })));
+    groups.forEach(function (g) { all = all.concat(g.people); });
+    var chips = node("div", "chips filters"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", _t("Групи працівників"));
+    var body = node("div"); host.textContent = ""; host.appendChild(chips); host.appendChild(body);
+    var cur = "";
+    function card(p, g) { var nm = String(p.name || "").trim(); return staffCard(p, g.title, led[nm], cabOf[nm]); }
+    function render() {
+      body.textContent = "";
+      groups.forEach(function (g) {
+        if (cur && g.title !== cur) return;
+        if (!cur) body.appendChild(node("h3", "honor-group", _t(g.title)));
+        var grid = node("div", "albums honor-grid staff-grid"); g.people.forEach(function (p) { grid.appendChild(card(p, g)); }); body.appendChild(grid);
+      });
+    }
+    function drawChips() {
+      chips.textContent = "";
+      [""].concat(groups.map(function (g) { return g.title; })).forEach(function (t) {
+        var b = node("button", "chip", t ? _t(t) : _t("Усі")); b.type = "button"; b.setAttribute("aria-pressed", String(t === cur));
+        b.addEventListener("click", function () { cur = t; drawChips(); render(); }); chips.appendChild(b);
+      });
+    }
+    drawChips(); render();
     staffSummary(all);
   }).catch(function () { document.getElementById("staffList").textContent = _t("Список вчителів тимчасово недоступний."); });
 
