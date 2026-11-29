@@ -283,6 +283,24 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .album .ph.none { display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--bg))); color: var(--accent-ink); font: 700 40px var(--f-display); }
 .album .ph.cert { background: var(--surface); }
 .album .ph.cert img { object-fit: contain; }
+/* дошки пошани */
+#honorNote { margin: 0 0 18px; }
+.honor-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+@media (max-width: 560px) { .honor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .album.hcard .meta { padding: 10px 10px 12px; } .album.hcard .meta b { font-size: 14px; } }
+.album.hcard .ph { aspect-ratio: 3 / 4; }
+.album.hcard .meta b { font-size: 15px; }
+.honor-group { margin: 26px 0 12px; font: 600 18px/1.3 var(--f-display); }
+.honor-group:first-child { margin-top: 4px; }
+.album.hcard.fallen .ph { position: relative; }
+/* траурна стрічка в куті фото */
+.album.hcard.fallen .ph::after { content: ""; position: absolute; top: 14px; right: -34px; width: 120px; height: 14px; background: #111; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.honor-caption { margin: -4px 0 0; color: var(--muted); }
+.honor-memory { text-align: center; color: var(--muted); font-style: italic; margin: 2px 0 0; }
+.modal img.big.portrait { width: auto; max-width: 100%; max-height: min(52vh, 460px); margin: 0 auto; background: none; }
+.honor-photo { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; overflow: hidden; border-radius: 12px; }
+.honor-photo img.big.portrait { border-radius: 0; }
+.honor-photo.fallen::after { content: ""; position: absolute; top: 22px; right: -46px; width: 170px; height: 20px; background: #111; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+ul.honor-ach { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .filters { margin: 0 0 20px; }
 .more-row { margin-top: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
 .more-row button { font: 600 15px var(--f-body); min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
@@ -427,6 +445,7 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
       <a href="#about">Про ліцей</a>
       <a href="#cabinets">Кабінети</a>
       <a href="#achievements">Досягнення</a>
+      <a id="navHonor" href="#honor" hidden>Дошки пошани</a>
       <a href="#admission">Вступ</a>
       <a href="#docs">Документи</a>
       <a class="keep" href="#contacts">Контакти</a>
@@ -1023,10 +1042,28 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
   }
  ]
 }</script>
+<script type="application/json" id="data-boards.json">{
+ "boards": [
+  {
+   "title": "Наші захисники",
+   "description": "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.",
+   "show": true,
+   "people": [],
+   "consent": false
+  },
+  {
+   "title": "Кращі учні",
+   "description": "",
+   "show": true,
+   "people": [],
+   "consent": true
+  }
+ ]
+}</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-11-23T00:00:00.000Z",
-  "source": "legacy",
-  "pageUrl": "https://kyshnica-soh.ucoz.ua/news/",
+  "updated": "2026-11-29T05:37:50.731Z",
+  "source": "facebook",
+  "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": []
 }</script>
 <script type="application/json" id="data-posts-manual.json">{ "posts": [] }</script>
@@ -4365,7 +4402,17 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Попереднє оголошення": "Previous announcement",
  "Наступне оголошення": "Next announcement",
  "Меню їдальні": "Canteen menu",
- "тиждень {n} меню": "menu week {n}"
+ "тиждень {n} меню": "menu week {n}",
+ "Дошки пошани": "Boards of honour",
+ "Ними пишається ліцей": "The pride of our lyceum",
+ "Дошка пошани": "Board of honour",
+ "Роки життя": "Years of life",
+ "Роки": "Years",
+ "Фото й дані учнів публікуються за згодою батьків.": "Students' photos and details are published with parental consent.",
+ "Наші захисники": "Our defenders",
+ "Кращі учні": "Top students",
+ "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.": "Graduates, teachers and staff of the lyceum who defended and are defending Ukraine.",
+ "Вічна пам'ять Герою": "Eternal memory to the Hero"
 }</script>
 <!--/I18N-->
 <script>
@@ -4513,6 +4560,16 @@ window.__sheetOr = function (name, fallback) {
     </div>
   </section>
 
+  <section id="honor" hidden>
+    <div class="wrap">
+      <span class="eyebrow">Дошки пошани</span>
+      <h2>Ними пишається ліцей</h2>
+      <div class="chips filters" id="honorTabs" role="group" aria-label="Дошка пошани"></div>
+      <p class="note" id="honorNote" hidden></p>
+      <div id="honorBody"></div>
+    </div>
+  </section>
+
   <section id="cabinets" hidden>
     <div class="wrap">
       <span class="eyebrow">Кабінети й напрями</span>
@@ -4526,7 +4583,7 @@ window.__sheetOr = function (name, fallback) {
     <div class="wrap">
       <span class="eyebrow">Про нас</span>
       <h2>Школа з історією з 1953 року</h2>
-      <div class="chips quick"><a class="chip" href="#staff">Вчителі</a><a class="chip" id="qlClasses" href="#classes" hidden>Класи</a><a class="chip" id="qlGallery" href="#gallery" hidden>Фотогалерея</a><a class="chip" id="qlCanteen" href="#canteen" hidden>Їдальня</a><a class="chip" id="qlEvents" href="#events" hidden>Події</a><a class="chip" id="qlPolls" href="#polls" hidden>Опитування</a></div>
+      <div class="chips quick"><a class="chip" href="#staff">Вчителі</a><a class="chip" id="qlClasses" href="#classes" hidden>Класи</a><a class="chip" id="qlGallery" href="#gallery" hidden>Фотогалерея</a><a class="chip" id="qlCanteen" href="#canteen" hidden>Їдальня</a><a class="chip" id="qlEvents" href="#events" hidden>Події</a><a class="chip" id="qlPolls" href="#polls" hidden>Опитування</a><a class="chip" id="qlHonor" href="#honor" hidden>Дошки пошани</a></div>
       <div class="cols">
         <div>
           <p>Ліцей заснований у 1953 році, у нинішньому будинку працює з 1979 року. Тут навчаються діти 1–11 класів: початкова, основна та старша школа.</p>
@@ -4984,7 +5041,7 @@ window.__sheetOr = function (name, fallback) {
     else { ph.className = "ph none"; ph.textContent = _t("К"); }
     var b = document.createElement("div"); b.className = "body";
     if (p.pinned) { var pn = document.createElement("span"); pn.className = "pin"; pn.textContent = _t("Закріплено"); b.appendChild(pn); }
-    if (p.sample || p.legacy) { var tg = document.createElement("span"); tg.className = "tag"; tg.textContent = p.legacy ? _t("Зі старого сайту") : _t("Приклад"); b.appendChild(tg); }
+    if (p.sample) { var tg = document.createElement("span"); tg.className = "tag"; tg.textContent = _t("Приклад"); b.appendChild(tg); }
     if (window.__lang === "en" && (p.manual ? p.ua : !p.text_en)) { var ub = document.createElement("span"); ub.className = "badge-ua"; ub.textContent = _t("Українською"); b.appendChild(ub); }
     var t = document.createElement("time"); t.dateTime = isNaN(d) ? "" : d.toISOString(); t.textContent = isNaN(d) ? "" : fmt.format(d); b.appendChild(t);
     var h = document.createElement("h3"); h.textContent = title; b.appendChild(h);
@@ -5733,6 +5790,59 @@ window.__sheetOr = function (name, fallback) {
         });
       } });
     window.__addIdx(items.map(function (i) { return { k: "Досягнення", title: _tx(i, "title"), text: [_tn(i.student), i.class, i.level ? _t(i.level) : "", _tx(i, "place"), i.teacher ? _tn(i.teacher) : ""].join(" "), hash: "achievements" }; }));
+  }).catch(function () {});
+
+  // ---------- дошки пошани
+  // Люди показуються в тому порядку, як їх внесено. Прапорець «Загинув» додає траурну стрічку на фото.
+  // Поле «Група» (напр., навчальний рік) за бажанням ділить дошку на підзаголовки.
+  window.loadData("boards.json").then(function (d) {
+    var boards = (d.boards || []).filter(function (b) { return b && b.title && b.show !== false; }).map(function (b) {
+      return { b: b, people: (b.people || []).filter(function (p) { return p && p.name && p.show !== false; }) };
+    }).filter(function (x) { return x.people.length; });
+    if (!boards.length) return;
+    $("honor").hidden = false; $("navHonor").hidden = false; $("qlHonor").hidden = false;
+    var tabs = $("honorTabs"), body = $("honorBody"), note = $("honorNote"), cur = 0;
+    function isFallen(p) { return p.fallen === true || p.status === "fallen"; }
+    function card(p, b) {
+      var fallen = isFallen(p);
+      var c = albumCard(p.photo, false, _tn(p.name), [_tx(p, "caption"), p.years], p.sample, function () {
+        var h = el("h3", "", _tn(p.name)); h.id = "mTitle"; var nodes = [h];
+        if (_tx(p, "caption")) nodes.push(el("p", "honor-caption", _tx(p, "caption")));
+        if (fallen) nodes.push(el("p", "honor-memory", _t("Вічна пам'ять Герою")));
+        if (p.photo) { var fr = el("div", "honor-photo" + (fallen ? " fallen" : "")); var im = el("img", "big portrait"); im.src = p.photo; im.alt = _tn(p.name); fr.appendChild(im); nodes.push(fr); }
+        var kv = kvRows([[fallen ? "Роки життя" : "Роки", p.years]]);
+        if (kv.childNodes.length) nodes.push(kv);
+        var ach = (EN && p.achievements_en && p.achievements_en.length) ? p.achievements_en : (p.achievements || []);
+        if (ach.length) { nodes.push(el("b", "", _t("Досягнення"))); var ul = el("ul", "honor-ach"); ach.forEach(function (a) { if (a) ul.appendChild(el("li", "", a)); }); nodes.push(ul); }
+        if (_tx(p, "details")) nodes.push(el("p", "mtext", _tx(p, "details")));
+        ui.openModal(_tx(b, "title"), nodes);
+      });
+      c.classList.add("hcard"); if (fallen) { c.classList.add("fallen"); c.setAttribute("aria-label", _tn(p.name) + ". " + _t("Вічна пам'ять Герою")); }
+      return c;
+    }
+    function grid(list, b) { var g = el("div", "albums honor-grid"); list.forEach(function (p) { g.appendChild(card(p, b)); }); return g; }
+    function render() {
+      var x = boards[cur], b = x.b; body.textContent = "";
+      note.hidden = !_tx(b, "description"); note.textContent = _tx(b, "description") || "";
+      var groups = [];
+      x.people.forEach(function (p) { var g = _tx(p, "group") || ""; if (groups.indexOf(g) < 0) groups.push(g); });
+      groups.forEach(function (g) {
+        if (g) body.appendChild(el("h3", "honor-group", g));
+        body.appendChild(grid(x.people.filter(function (p) { return (_tx(p, "group") || "") === g; }), b));
+      });
+      if (b.consent) body.appendChild(el("p", "note", _t("Фото й дані учнів публікуються за згодою батьків.")));
+    }
+    function drawTabs() {
+      tabs.textContent = ""; if (boards.length < 2) return;
+      boards.forEach(function (x, n) {
+        var t = el("button", "chip", _tx(x.b, "title")); t.type = "button"; t.setAttribute("aria-pressed", String(n === cur));
+        t.addEventListener("click", function () { cur = n; drawTabs(); render(); }); tabs.appendChild(t);
+      });
+    }
+    drawTabs(); render();
+    window.__addIdx([].concat.apply([], boards.map(function (x) { return x.people.map(function (p) {
+      return { k: "Дошки пошани", title: _tn(p.name), text: [_tx(x.b, "title"), _tx(p, "caption"), p.years, _tx(p, "group"), (p.achievements || []).join(" "), _tx(p, "details")].join(" "), hash: "honor" };
+    }); })));
   }).catch(function () {});
 
   // ---------- кабінети й напрями

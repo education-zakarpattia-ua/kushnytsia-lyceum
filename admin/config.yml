@@ -389,9 +389,60 @@ collections:
                 required: false
                 field: { label: Фото, name: photo, widget: image }
 
+  - name: boards
+    label: Дошки пошани
+    files:
+      - name: list
+        label: Дошки пошани
+        file: boards.json
+        format: json
+        fields:
+          - label: Дошки
+            name: boards
+            widget: list
+            label_singular: дошку
+            summary: "{{title}}"
+            fields:
+              - { label: Назва дошки, name: title, widget: string, hint: "Наприклад: Наші захисники, Кращі учні, Відмінники навчання." }
+              - { label: Опис під назвою, name: description, widget: text, required: false }
+              - { label: Показувати на сайті, name: show, widget: boolean, default: true }
+              - { label: Примітка про згоду батьків, name: consent, widget: boolean, default: false, required: false, hint: "Увімкніть для дошок з учнями: під дошкою з'явиться «Фото й дані учнів публікуються за згодою батьків»." }
+              - label: Люди
+                name: people
+                widget: list
+                label_singular: людину
+                summary: "{{name}} — {{caption}}"
+                required: false
+                fields:
+                  - { label: "Прізвище, ім'я, по батькові", name: name, widget: string }
+                  - { label: Фото, name: photo, widget: image, required: false, hint: "Краще вертикальне, як на дошці (3:4). Для військових, які служать зараз, не вказуйте підрозділ, позивний і місце служби; публікуйте лише за згодою людини або родини." }
+                  - { label: Підпис під фото, name: caption, widget: string, required: false, hint: "Наприклад: випускник 2012 року; учениця 9-А класу; вчитель фізкультури." }
+                  - { label: Загинув / загинула, name: fallen, widget: boolean, default: false, required: false, hint: "На фото з'явиться чорна траурна стрічка в кутку, а у вікні — «Вічна пам'ять Герою» й роки життя." }
+                  - { label: Роки, name: years, widget: string, required: false, hint: "Для загиблих: роки життя, напр. 1990–2023. Для учнів можна навчальний рік." }
+                  - { label: Група на дошці, name: group, widget: string, required: false, hint: "Необов'язково: підзаголовок на дошці, напр. «2025/2026 навчальний рік». Люди з однаковою групою стоять разом." }
+                  - label: Досягнення
+                    name: achievements
+                    widget: list
+                    required: false
+                    field: { label: Досягнення, name: item, widget: string }
+                    hint: "Кожне досягнення окремим рядком, напр. «ІІ місце, ІІ етап олімпіади з математики, 2025»."
+                  - { label: Додаткова інформація, name: details, widget: text, required: false, hint: "Відкривається при натисканні на фото." }
+                  - { label: Показувати на сайті, name: show, widget: boolean, default: true }
+
   - name: settings
     label: Налаштування сайту
     files:
+      - name: fbhidden
+        label: Приховані дописи з Facebook
+        file: data/fb-hidden.json
+        format: json
+        fields:
+          - label: Дописи, які не показувати на сайті
+            name: items
+            widget: list
+            required: false
+            field: { label: Посилання на допис у Facebook, name: url, widget: string }
+            hint: "Вставте посилання на допис (у Facebook: «…» → «Копіювати посилання»). Допис зникне з сайту після найближчої синхронізації й більше не з'явиться. У Telegram і Viber уже надіслане треба видалити вручну."
       - name: site
         label: Вигляд сайту, контакти й форма
         file: site.json
