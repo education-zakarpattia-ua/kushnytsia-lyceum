@@ -39,6 +39,18 @@
 - Кількість фото з новини: змінна `UCOZ_PHOTOS` (Settings → Variables), наприклад `1` або `6`.
 - Якщо та сама новина є і в Facebook, і на старому сайті, на сайті й у месенджерах вона показується один раз.
 
+## Надійний запуск синхронізацій (Cloudflare)
+
+Розклад GitHub Actions спрацьовує ненадійно: запізнюється на години або пропускає запуски. Тому синхронізації з Facebook і старим сайтом запускає Cloudflare Worker `lyceum-sync` (код: `cloudflare/sync-worker.js`). Щогодини він перевіряє час за Києвом і о рівних годинах натискає «Run workflow» для обох синхронізацій. Розклад GitHub лишається запасним: повторний запуск нічого не дублює.
+
+Налаштування (один раз):
+1. **Токен GitHub.** github.com → аватар → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token. Назва `lyceum-sync-worker`. Expiration — найдовший доступний строк (і нагадування в календарі продовжити). Repository access → **Only select repositories** → `ostolosh/kushnytsia-lyceum`. Permissions → Repository permissions → **Actions: Read and write** (решту не чіпати). Generate token, скопіювати.
+2. **Worker.** Cloudflare → Workers & Pages → Create → Start with Hello World → назва `lyceum-sync` → Deploy → **Edit code**: замінити весь код вмістом `cloudflare/sync-worker.js` → Deploy.
+3. **Секрет.** Worker → Settings → Variables and Secrets → Add → Type **Secret**, Name `GITHUB_TOKEN`, Value — токен із пункту 1 → Deploy.
+4. **Розклад.** Worker → Settings → Trigger events → Add → **Cron Triggers** → `0 * * * *` (щогодини) → Add.
+
+Перевірка: протягом двох годин у GitHub → Actions з'являться запуски «Синхронізація новин з Facebook» і «Новини зі старого сайту» з позначкою `workflow_dispatch`. Журнал Worker'а: Cloudflare → lyceum-sync → Logs (рядки `sync-facebook.yml: 204 запущено`). Код 401 — токен недійсний або прострочений; 403/404 — токен без дозволу Actions або не для цього репозиторію.
+
 ## Підключення Facebook (один раз)
 
 Сайт сам забирає дописи зі сторінки ліцею у Facebook кожні 2 години, у рівні години за Києвом (00:00, 02:00, … 22:00; GitHub може запускати із запізненням на кілька хвилин). Для цього потрібні два секрети: **ID сторінки** і **токен сторінки**, який не має терміну дії. Усе робиться в браузері, від імені адміністратора сторінки.

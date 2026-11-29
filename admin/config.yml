@@ -164,7 +164,16 @@ collections:
                     required: false
                     options: [Старший учитель, Учитель-методист, Вихователь-методист, Педагог-організатор-методист, Практичний психолог-методист, Старший вихователь]
                   - { label: Працює в ліцеї з (рік), name: since, widget: number, value_type: int, required: false }
-                  - { label: Фото, name: photo, widget: image, required: false, hint: "Лише за згодою працівника." }
+                  - { label: Фото, name: photo, widget: image, required: false, hint: "Лише за згодою працівника. Краще вертикальне (3:4)." }
+                  - { label: Освіта, name: education, widget: string, required: false, hint: "Наприклад: Ужгородський національний університет, 2005, вчитель математики." }
+                  - label: Досягнення
+                    name: achievements
+                    widget: list
+                    required: false
+                    field: { label: Досягнення, name: item, widget: string }
+                    hint: "Кожне окремим рядком: нагороди, перемоги учнів, конкурси, публікації."
+                  - { label: Про себе, name: about, widget: text, required: false, hint: "Кілька речень: досвід, захоплення, гуртки. Відкривається при натисканні на картку." }
+                  - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
       - name: former
         label: Вони працювали в ліцеї
         file: former-staff.json

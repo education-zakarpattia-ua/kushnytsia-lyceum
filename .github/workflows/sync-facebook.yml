@@ -46,6 +46,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # найсвіжіший main у момент старту (а не на момент запиту): інакше два запуски поспіль
+          # бачили б старий список надісланого й дублювали б новини в Telegram/Viber
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
