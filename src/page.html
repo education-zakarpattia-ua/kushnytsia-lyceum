@@ -295,7 +295,19 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 #viewSchedule #schedule .btn.primary { display: none; }
 #viewSchedule #schedule { margin-top: 24px; }
 .memo .albums { margin-top: 4px; }
+.linkgroup { margin: 0 0 22px; }
+.linkgroup h3 { font-size: 16px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+.links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.links a { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: inherit; text-decoration: none; min-width: 0; }
+.links a:hover { border-color: var(--accent); }
+.links img { width: 36px; height: 36px; object-fit: contain; flex: none; border-radius: 8px; }
+.links .lnk-i { width: 36px; height: 36px; flex: none; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); font: 700 16px var(--f-display); }
+.links b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.links small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 #honorNote { margin: 0 0 18px; }
+.club-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+@media (max-width: 560px) { .club-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.club-grid .album .meta b { font-size: 15px; }
 .staff-grid .album.hcard .ph.none { font-size: 34px; letter-spacing: .04em; }
 .album.staffcard .meta .subj { font-size: 12.5px; }
 #staffList > .chips { margin-bottom: 6px; }
@@ -1099,6 +1111,130 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
       ]
     }
   ]
+}</script>
+<script type="application/json" id="data-clubs.json">{
+ "items": [
+  {
+   "title": "Патріотично-військовий",
+   "area": "Патріотичний",
+   "short": "Військово-патріотичне виховання.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Козацько-лицарський",
+   "area": "Патріотичний",
+   "short": "Традиції козацтва та лицарства.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Вокал і фольклор",
+   "area": "Мистецький",
+   "short": "Вокальний та фольклорний гуртки.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Чирлідинг і дизайн",
+   "area": "Спортивний",
+   "short": "Спортивний та творчий напрями.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Християнська етика",
+   "area": "Духовно-моральний",
+   "short": "Курс і гурток.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Квант",
+   "area": "Науковий",
+   "short": "Гурток «Квант».",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  }
+ ]
+}</script>
+<script type="application/json" id="data-links.json">{
+ "items": [
+  {
+   "title": "Міністерство освіти і науки України",
+   "url": "https://mon.gov.ua",
+   "description": "Новини й документи МОН",
+   "group": "Освіта в Україні",
+   "logo": "",
+   "show": true
+  },
+  {
+   "title": "Нова українська школа",
+   "url": "https://nus.org.ua",
+   "description": "Реформа НУШ: матеріали для батьків і вчителів",
+   "group": "Освіта в Україні",
+   "logo": "",
+   "show": true
+  },
+  {
+   "title": "Український центр оцінювання якості освіти",
+   "url": "https://testportal.gov.ua",
+   "description": "НМТ, ДПА, реєстрація",
+   "group": "Освіта в Україні",
+   "logo": "",
+   "show": true
+  },
+  {
+   "title": "Державна служба якості освіти",
+   "url": "https://sqe.gov.ua",
+   "description": "",
+   "group": "Освіта в Україні",
+   "logo": "",
+   "show": true
+  }
+ ]
 }</script>
 <script type="application/json" id="data-posts.json">{
   "updated": "2026-11-29T16:53:23.164Z",
@@ -4891,7 +5027,32 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Групи працівників": "Staff groups",
  "На головну": "Home",
  "Роки роботи в ліцеї": "Years at the lyceum",
- "Причина": "Reason"
+ "Причина": "Reason",
+ "Керівник": "Leader",
+ "Напрям": "Area",
+ "Для кого": "For",
+ "Коли": "When",
+ "Де": "Where",
+ "{g} кл.": "Grades {g}",
+ "{g} класи": "Grades {g}",
+ "Гуртки": "Clubs",
+ "Патріотичний": "Patriotic",
+ "Мистецький": "Arts",
+ "Спортивний": "Sports",
+ "Духовно-моральний": "Ethics",
+ "Науковий": "Science",
+ "Технічний": "Technology",
+ "Екологічний": "Ecology",
+ "Корисні посилання": "Useful links",
+ "Освіта в Україні": "Education in Ukraine",
+ "Міністерство освіти і науки України": "Ministry of Education and Science of Ukraine",
+ "Нова українська школа": "New Ukrainian School",
+ "Український центр оцінювання якості освіти": "Ukrainian Center for Educational Quality Assessment",
+ "Державна служба якості освіти": "State Service of Education Quality",
+ "Новини й документи МОН": "Ministry news and documents",
+ "Реформа НУШ: матеріали для батьків і вчителів": "NUS reform: materials for parents and teachers",
+ "НМТ, ДПА, реєстрація": "NMT, final exams, registration",
+ "Ресурси": "Resources"
 }</script>
 <!--/I18N-->
 <script>
@@ -5086,15 +5247,9 @@ window.__sheetOr = function (name, fallback) {
           <div class="fact"><b>1–11</b><span>класи</span></div>
         </div>
       </div>
-      <h3 style="font-size:19px;margin-top:40px">Гуртки та секції</h3>
-      <div class="tracks" style="margin-top:16px">
-        <div class="track"><h3>Патріотично-військовий</h3><p>Військово-патріотичне виховання.</p></div>
-        <div class="track"><h3>Козацько-лицарський</h3><p>Традиції козацтва та лицарства.</p></div>
-        <div class="track"><h3>Вокал і фольклор</h3><p>Вокальний та фольклорний гуртки.</p></div>
-        <div class="track"><h3>Чирлідинг і дизайн</h3><p>Спортивний та творчий напрями.</p></div>
-        <div class="track"><h3>Християнська етика</h3><p>Курс і гурток.</p></div>
-        <div class="track"><h3>Квант</h3><p>Гурток «Квант».</p></div>
-      </div>
+      <h3 id="clubs" style="font-size:19px;margin-top:40px">Гуртки та секції</h3>
+      <div class="chips filters" id="clubFilter" role="group" aria-label="Напрям" style="margin-top:16px"></div>
+      <div class="albums club-grid" id="clubGrid" style="margin-top:16px"></div>
     </div>
   </section>
 
@@ -5211,6 +5366,14 @@ window.__sheetOr = function (name, fallback) {
           <div class="status" id="fStatus" role="status" aria-live="polite"></div>
         </form>
       </div>
+    </div>
+  </section>
+
+  <section id="links" hidden>
+    <div class="wrap">
+      <span class="eyebrow">Ресурси</span>
+      <h2>Корисні посилання</h2>
+      <div id="linkList"></div>
     </div>
   </section>
 </main>
@@ -6410,6 +6573,56 @@ window.__sheetOr = function (name, fallback) {
     window.__addIdx([].concat.apply([], boards.map(function (x) { return x.people.map(function (p) {
       return { k: "Дошки пошани", title: _tn(p.name), text: [_tx(x.b, "title"), _tx(p, "caption"), p.years, _tx(p, "group"), (p.achievements || []).join(" "), _tx(p, "details")].join(" "), hash: "honor" };
     }); })));
+  }).catch(function () {});
+
+  // ---------- корисні посилання (адмін-панель → «Корисні посилання»)
+  window.loadData("links.json").then(function (d) {
+    var items = ((d && d.items) || []).filter(function (l) { return l && l.title && safeUrl(l.url) && l.show !== false; });
+    if (!items.length) return;
+    var host = $("linkList"), groups = [];
+    items.forEach(function (l) { var g = _tx(l, "group") || ""; if (groups.indexOf(g) < 0) groups.push(g); });
+    groups.forEach(function (g) {
+      var box = el("div", "linkgroup"); if (g && groups.length > 1) box.appendChild(el("h3", "", g));
+      var list = el("div", "links");
+      items.filter(function (l) { return (_tx(l, "group") || "") === g; }).forEach(function (l) {
+        var a = el("a"); a.href = safeUrl(l.url); a.target = "_blank"; a.rel = "noopener";
+        if (l.logo) { var im = el("img"); im.src = l.logo; im.alt = ""; im.loading = "lazy"; a.appendChild(im); } else a.appendChild(el("span", "lnk-i", initial(_tx(l, "title"))));
+        var t = el("span"); t.appendChild(el("b", "", _tx(l, "title")));
+        var host2 = ""; try { host2 = new URL(l.url).hostname.replace(/^www\./, ""); } catch (e) {}
+        t.appendChild(el("small", "", _tx(l, "description") || host2)); a.appendChild(t); list.appendChild(a);
+      });
+      box.appendChild(list); host.appendChild(box);
+    });
+    $("links").hidden = false;
+    window.__addIdx(items.map(function (l) { return { k: "Корисні посилання", title: _tx(l, "title"), text: [_tx(l, "description"), _tx(l, "group"), l.url].join(" "), hash: "links" }; }));
+  }).catch(function () {});
+
+  // ---------- гуртки та секції
+  Promise.all([window.loadData("clubs.json"), window.loadData("staff.json").catch(function () { return { groups: [] }; })]).then(function (r) {
+    var items = ((r[0] && r[0].items) || []).filter(function (c) { return c && c.title && c.show !== false; });
+    if (!items.length) return;
+    var roles = {};
+    ((r[1] && r[1].groups) || []).forEach(function (g) { (g.people || []).forEach(function (p) { if (p && p.name) roles[norm(p.name)] = p.role; }); });
+    gallerySection({ items: items, section: "about", grid: "clubGrid", filter: "clubFilter",
+      group: function (c) { return c.area; },
+      card: function (c) {
+        var photos = [c.photo].concat(c.gallery || []).filter(function (x, n, a) { return x && a.indexOf(x) === n; });
+        var lines = [c.teacher ? _tn(c.teacher) : _tx(c, "short"), [c.grades ? _tf("{g} кл.", { g: c.grades }) : "", _tx(c, "when")].filter(Boolean).join(" · ")];
+        return albumCard(photos[0], false, _tx(c, "title"), lines, c.sample, function () {
+          var h = el("h3", "", _tx(c, "title")); h.id = "mTitle"; var nodes = [h];
+          if (_tx(c, "short")) nodes.push(el("p", "honor-caption", _tx(c, "short")));
+          if (photos.length) nodes.push(ui.carousel(photos));
+          var role = c.teacher ? roles[norm(c.teacher)] : "";
+          var kv = kvRows([["Керівник", c.teacher ? _tn(c.teacher) + (role ? " (" + _t(role) + ")" : "") : ""], ["Напрям", c.area ? _t(c.area) : ""],
+            ["Для кого", c.grades ? _tf("{g} класи", { g: c.grades }) : ""], ["Коли", _tx(c, "when")], ["Де", _tx(c, "place")]]);
+          if (kv.childNodes.length) nodes.push(kv);
+          if (_tx(c, "description")) nodes.push(el("p", "mtext", _tx(c, "description")));
+          var ach = (EN && c.achievements_en && c.achievements_en.length) ? c.achievements_en : (c.achievements || []);
+          if (ach.length) { nodes.push(el("b", "", _t("Досягнення"))); var ul = el("ul", "honor-ach"); ach.forEach(function (a) { if (a) ul.appendChild(el("li", "", a)); }); nodes.push(ul); }
+          ui.openModal(_t("Гуртки та секції"), nodes);
+        });
+      } });
+    window.__addIdx(items.map(function (c) { return { k: "Гуртки", title: _tx(c, "title"), text: [c.area ? _t(c.area) : "", c.teacher ? _tn(c.teacher) : "", _tx(c, "short"), _tx(c, "description")].join(" "), hash: "clubs" }; }));
   }).catch(function () {});
 
   // ---------- кабінети й напрями

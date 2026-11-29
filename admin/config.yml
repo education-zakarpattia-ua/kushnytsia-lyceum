@@ -384,6 +384,67 @@ collections:
                 required: false
                 field: { label: Фото, name: photo, widget: image }
 
+  - name: clubs
+    label: Гуртки та секції
+    files:
+      - name: list
+        label: Гуртки та секції
+        file: clubs.json
+        format: json
+        fields:
+          - label: Гуртки
+            name: items
+            widget: list
+            label_singular: гурток
+            summary: "{{title}} — {{teacher}}"
+            fields:
+              - { label: Назва, name: title, widget: string }
+              - label: Напрям
+                name: area
+                widget: select
+                required: false
+                options: [Спортивний, Мистецький, Науковий, Технічний, Патріотичний, Духовно-моральний, Екологічний, Інше]
+              - { label: Коротко (під назвою), name: short, widget: string, required: false, hint: "Одне речення, напр. «Військово-патріотичне виховання»." }
+              - { label: Керівник, name: teacher, widget: string, required: false, hint: "ПІБ, як у списку вчителів: тоді в картці з'явиться посада." }
+              - { label: Для кого (класи), name: grades, widget: string, required: false, hint: "Напр. 5–9 або 1–4." }
+              - { label: Коли, name: when, widget: string, required: false, hint: "Напр. Вівторок і четвер, 14:30–15:15." }
+              - { label: Де, name: place, widget: string, required: false, hint: "Напр. спортивна зала, кабінет 12." }
+              - { label: Опис, name: description, widget: text, required: false, hint: "Чим займаються, як записатися." }
+              - { label: Головне фото, name: photo, widget: image, required: false }
+              - label: Додаткові фото (карусель)
+                name: gallery
+                widget: list
+                required: false
+                field: { label: Фото, name: photo, widget: image }
+              - label: Досягнення
+                name: achievements
+                widget: list
+                required: false
+                field: { label: Досягнення, name: item, widget: string }
+              - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
+
+  - name: links
+    label: Корисні посилання
+    files:
+      - name: list
+        label: Корисні посилання
+        file: links.json
+        format: json
+        fields:
+          - label: Посилання
+            name: items
+            widget: list
+            label_singular: посилання
+            summary: "{{title}}"
+            hint: "Показуються в кінці головної сторінки в тому порядку, як тут (перетягуйте, щоб змінити)."
+            fields:
+              - { label: Назва, name: title, widget: string, hint: "Напр. Відділ освіти Керецьківської громади." }
+              - { label: Адреса (посилання), name: url, widget: string, hint: "Повністю, з https://" }
+              - { label: Короткий опис, name: description, widget: string, required: false, hint: "Без опису під назвою показується адреса сайту." }
+              - { label: Група, name: group, widget: string, required: false, hint: "Напр. «Наша громада» або «Освіта в Україні». Посилання з однаковою групою стоять разом." }
+              - { label: Логотип, name: logo, widget: image, required: false, hint: "Необов'язково; без логотипа — перша літера назви." }
+              - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
+
   - name: boards
     label: Дошки пошани
     files:
