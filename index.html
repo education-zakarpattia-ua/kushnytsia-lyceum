@@ -300,6 +300,8 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 #top[data-page] > :not(.pageon) { display: none !important; }
 #top[data-page] > .pageon { padding-top: 28px; }
 .backlink { display: flex; width: fit-content; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 14px; color: var(--accent); text-decoration: none; }
+.cols.no-form { grid-template-columns: 1fr; }
+#contactForm[hidden] { display: none !important; }
 .backlink:hover { text-decoration: underline; }
 #viewSchedule #schedule .btn.primary { display: none; }
 #viewSchedule #schedule { margin-top: 24px; }
@@ -5162,10 +5164,6 @@ window.__sheetOr = function (name, fallback) {
           </ul>
         </div>
       </div>
-      <details class="acc" style="margin-top:32px">
-        <summary>Територія обслуговування</summary>
-        <p id="streets" style="margin:12px 0 4px;color:var(--muted)"></p>
-      </details>
     </div>
   </section>
 
@@ -5182,7 +5180,7 @@ window.__sheetOr = function (name, fallback) {
     <div class="wrap">
       <span class="eyebrow">Контакти</span>
       <h2>Зв'яжіться з нами</h2>
-      <div class="cols">
+      <div class="cols no-form">
         <dl class="contacts" id="contactList">
           <dt>Адреса</dt><dd>90151, Закарпатська область, Хустський район, с. Кушниця, вул. Шкільна, 29</dd>
           <dt>Телефон</dt><dd>(031-44) 73-393 (приймальня)</dd>
@@ -5190,7 +5188,8 @@ window.__sheetOr = function (name, fallback) {
           <dt>Старий сайт</dt><dd><a href="https://kyshnica-soh.ucoz.ua/" target="_blank" rel="noopener">kyshnica-soh.ucoz.ua</a></dd>
           <dt>Facebook</dt><dd><a id="fbLink" href="https://www.facebook.com/" rel="noopener">Сторінка ліцею</a></dd>
         </dl>
-        <form class="form" id="contactForm" novalidate>
+        <!-- Форму звернень тимчасово вимкнено: щоб повернути, приберіть hidden і клас no-form -->
+        <form class="form" id="contactForm" novalidate hidden>
           <h3 style="font-size:19px">Написати до ліцею</h3>
           <label for="fName">Ваше ім'я<input id="fName" name="name" autocomplete="name" required></label>
           <label for="fContact">Телефон або пошта для відповіді<input id="fContact" name="contact" autocomplete="email" required></label>
@@ -5754,7 +5753,7 @@ window.__sheetOr = function (name, fallback) {
         else if (/^#page-/.test(l.url)) a.addEventListener("click", function (e) { if (window.__openPageById && window.__openPageById(l.url.slice(6))) { e.preventDefault(); try { history.replaceState(null, "", l.url); } catch (x) {} } });
         li.appendChild(a); return li;
       });
-      host.appendChild(acc(_t(g.title), String(g.links.length), items, i === 0));
+      host.appendChild(acc(_t(g.title), String(g.links.length), items, false));
     });
   }).catch(function () { document.getElementById("docList").textContent = _t("Документи тимчасово недоступні."); });
   getJSON("gallery.json").then(function (data) {
@@ -5778,6 +5777,7 @@ window.__sheetOr = function (name, fallback) {
     });
   }).catch(function () {});
   getJSON("streets.json").then(function (a) {
+    if (!document.getElementById("streets")) return; // блок «Територія обслуговування» прибрано з головної
     document.getElementById("streets").textContent = _tf("Вулиці села Кушниця: {list}.", { list: a.map(_tn).join(", ") });
   }).catch(function () {});
 })();
