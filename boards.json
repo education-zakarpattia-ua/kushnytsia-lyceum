@@ -1,0 +1,18 @@
+{
+ "boards": [
+  {
+   "title": "Наші захисники",
+   "kind": "military",
+   "description": "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.",
+   "show": true,
+   "people": []
+  },
+  {
+   "title": "Кращі учні",
+   "kind": "regular",
+   "description": "",
+   "show": true,
+   "people": []
+  }
+ ]
+}
