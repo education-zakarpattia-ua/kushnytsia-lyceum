@@ -174,29 +174,15 @@ collections:
                     hint: "Кожне окремим рядком: нагороди, перемоги учнів, конкурси, публікації."
                   - { label: Про себе, name: about, widget: text, required: false, hint: "Кілька речень: досвід, захоплення, гуртки. Відкривається при натисканні на картку." }
                   - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
-      - name: former
-        label: Вони працювали в ліцеї
-        file: former-staff.json
-        format: json
-        fields:
-          - label: Колишні працівники
-            name: items
-            widget: list
-            label_singular: працівника
-            summary: "{{name}} ({{from}}–{{to}})"
-            fields:
-              - { label: ПІБ, name: name, widget: string }
-              - { label: Посада або предмет, name: role, widget: string, required: false }
-              - { label: Працював(ла) з (рік), name: from, widget: number, value_type: int, required: false }
-              - { label: Працював(ла) до (рік), name: to, widget: number, value_type: int, required: false }
-              - label: Причина
-                name: reason
-                widget: select
-                required: false
-                options: [На заслуженому відпочинку, Перейшов(ла) на іншу роботу, Переїхав(ла), Звільнення, Світла пам'ять, Інше]
-              - { label: Показувати причину на сайті, name: showReason, widget: boolean, default: false, required: false, hint: "Без позначки причину бачать лише в адмін-панелі." }
-              - { label: Кілька слів про людину, name: note, widget: text, required: false }
-              - { label: Фото, name: photo, widget: image, required: false, hint: "Лише за згодою людини або родини." }
+                  - { label: Більше не працює в ліцеї, name: left, widget: boolean, default: false, required: false, hint: "Увімкніть, коли людина звільнилася чи пішла на пенсію: вона зникне зі списку вчителів і з'явиться в блоці «Вони працювали в ліцеї». Видаляти не потрібно." }
+                  - { label: Працював(ла) до (рік), name: leftYear, widget: number, value_type: int, required: false, hint: "Лише для тих, хто більше не працює." }
+                  - label: Причина
+                    name: leftReason
+                    widget: select
+                    required: false
+                    options: [На заслуженому відпочинку, Перейшов(ла) на іншу роботу, Переїхав(ла), Звільнення, Світла пам'ять, Інше]
+                    hint: "Лише для тих, хто більше не працює."
+                  - { label: Показувати причину на сайті, name: showReason, widget: boolean, default: false, required: false, hint: "Без позначки причину бачать лише в адмін-панелі." }
 
   - name: classes
     label: Класи

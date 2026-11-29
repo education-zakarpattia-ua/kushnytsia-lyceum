@@ -1047,25 +1047,49 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  ]
 }</script>
 <script type="application/json" id="data-boards.json">{
- "boards": [
-  {
-   "title": "Наші захисники",
-   "description": "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.",
-   "show": true,
-   "people": [],
-   "consent": false
-  },
-  {
-   "title": "Кращі учні",
-   "description": "",
-   "show": true,
-   "people": [],
-   "consent": true
-  }
- ]
+  "boards": [
+    {
+      "title": "Кращі учні",
+      "description": "Ми пишаємось вами",
+      "show": true,
+      "consent": true,
+      "people": [
+        {
+          "name": "Метенько Дарія Василівна",
+          "photo": "",
+          "caption": "Метенько Дарія",
+          "fallen": false,
+          "years": "",
+          "group": "",
+          "achievements": [],
+          "details": "",
+          "show": true
+        }
+      ]
+    },
+    {
+      "title": "Наші захисники",
+      "description": "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.",
+      "show": true,
+      "consent": false,
+      "people": [
+        {
+          "name": "Костраба Василь Дмитрович",
+          "photo": "",
+          "caption": "Костраба Василь",
+          "fallen": true,
+          "years": "1988 - 2022",
+          "group": "1994/2005",
+          "achievements": [],
+          "details": "",
+          "show": true
+        }
+      ]
+    }
+  ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-11-29T05:37:50.731Z",
+  "updated": "2026-11-29T15:03:19.006Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": []
@@ -1401,7 +1425,7 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": 2025,
-          "photo": ""
+          "photo": "/uploads/files/pasted-image-1795957414839.png"
         }
       ]
     },
@@ -4432,7 +4456,18 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
 window.__idx = [];
 window.__addIdx = function (list) { window.__idx = window.__idx.concat(list); };
 window.__hash = function (s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+// Адмін-панель записує шляхи до файлів з «/» на початку (/uploads/files/фото.jpg). Сайт може жити в підпапці
+// (…github.io/kushnytsia-lyceum/), тож такі шляхи робимо відносними: uploads/files/фото.jpg.
+window.__fixPaths = function fix(v) {
+  if (typeof v === "string") return /^\/(uploads|images|archive|fonts|calendar)\//.test(v) ? v.slice(1) : v;
+  if (Array.isArray(v)) return v.map(fix);
+  if (v && typeof v === "object") { Object.keys(v).forEach(function (k) { v[k] = fix(v[k]); }); return v; }
+  return v;
+};
 window.loadData = function (name) {
+  return window.__loadDataRaw(name).then(window.__fixPaths);
+};
+window.__loadDataRaw = function (name) {
   return window.__sheetOr(name, function () {
     return fetch(name, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () {
       var n = document.getElementById("data-" + name);
@@ -5170,7 +5205,7 @@ window.__sheetOr = function (name, fallback) {
     ((r[2] && r[2].items) || []).forEach(function (c) { if (c && c.teacher && c.title && !c.sample) (cabOf[c.teacher.trim()] = cabOf[c.teacher.trim()] || []).push(_tx(c, "title")); });
     ((r[1] && r[1].items) || []).forEach(function (c) { if (c && c.teacher && c.name && !c.sample) (led[c.teacher.trim()] = led[c.teacher.trim()] || []).push(c.name); });
     var host = document.getElementById("staffList"), all = [];
-    var groups = (data.groups || []).map(function (g) { return { title: g.title, people: (g.people || []).filter(function (p) { return p && p.name && p.show !== false; }) }; }).filter(function (g) { return g.people.length; });
+    var groups = (data.groups || []).map(function (g) { return { title: g.title, people: (g.people || []).filter(function (p) { return p && p.name && p.show !== false && !p.left; }) }; }).filter(function (g) { return g.people.length; });
     window.__addIdx([].concat.apply([], groups.map(function (g) { return g.people.map(function (p) { return { k: "Вчителі", title: _tn(p.name), text: [_t(p.role), _t(g.title), p.subjects || "", (p.achievements || []).join(" ")].join(" "), hash: "staff" }; }); })));
     groups.forEach(function (g) { all = all.concat(g.people); });
     var chips = node("div", "chips filters"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", _t("Групи працівників"));
@@ -5197,7 +5232,13 @@ window.__sheetOr = function (name, fallback) {
   }).catch(function () { document.getElementById("staffList").textContent = _t("Список вчителів тимчасово недоступний."); });
 
   // ---------- вчителі, які працювали в ліцеї
-  getJSON("former-staff.json").then(function (d) {
+  // «Вони працювали в ліцеї»: працівники з позначкою «Більше не працює» + старий окремий список former-staff.json
+  Promise.all([getJSON("former-staff.json").catch(function () { return { items: [] }; }), getJSON("staff.json").catch(function () { return { groups: [] }; })]).then(function (r) {
+    var left = [];
+    ((r[1] && r[1].groups) || []).forEach(function (g) { (g.people || []).forEach(function (p) {
+      if (p && p.name && p.left && p.show !== false) left.push({ name: p.name, role: p.role || p.subjects, from: p.since, to: p.leftYear, reason: p.leftReason, showReason: p.showReason, note: p.about, note_en: p.about_en, photo: p.photo });
+    }); });
+    var d = { items: ((r[0] && r[0].items) || []).concat(left) };
     var items = ((d && d.items) || []).filter(function (p) { return p && p.name; });
     if (!items.length) return;
     items.sort(function (a, b) { return (+b.to || 0) - (+a.to || 0) || String(a.name).localeCompare(String(b.name), "uk"); });
