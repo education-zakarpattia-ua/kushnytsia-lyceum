@@ -2,17 +2,17 @@
  "boards": [
   {
    "title": "Наші захисники",
-   "kind": "military",
    "description": "Випускники, вчителі й працівники ліцею, які захищали та захищають Україну.",
    "show": true,
-   "people": []
+   "people": [],
+   "consent": false
   },
   {
    "title": "Кращі учні",
-   "kind": "regular",
    "description": "",
    "show": true,
-   "people": []
+   "people": [],
+   "consent": true
   }
  ]
 }
