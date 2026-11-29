@@ -306,6 +306,15 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 #viewSchedule #schedule .btn.primary { display: none; }
 #viewSchedule #schedule { margin-top: 24px; }
 .memo .albums { margin-top: 4px; }
+.linkgroup { margin: 0 0 22px; }
+.linkgroup h3 { font-size: 16px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+.links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.links a { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: inherit; text-decoration: none; min-width: 0; }
+.links a:hover { border-color: var(--accent); }
+.links img { width: 36px; height: 36px; object-fit: contain; flex: none; border-radius: 8px; }
+.links .lnk-i { width: 36px; height: 36px; flex: none; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); font: 700 16px var(--f-display); }
+.links b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.links small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 #honorNote { margin: 0 0 18px; }
 .club-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 @media (max-width: 560px) { .club-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
@@ -1198,6 +1207,42 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
    "photo": "",
    "gallery": [],
    "achievements": [],
+   "show": true
+  }
+ ]
+}</script>
+<script type="application/json" id="data-links.json">{
+ "items": [
+  {
+   "title": "Міністерство освіти і науки України",
+   "url": "https://mon.gov.ua",
+   "description": "Новини й документи МОН",
+   "group": "Освіта в Україні",
+   "logo": "",
+   "show": true
+  },
+  {
+   "title": "Нова українська школа",
+   "url": "https://nus.org.ua",
+   "description": "Реформа НУШ: матеріали для батьків і вчителів",
+   "group": "Освіта в Україні",
+   "logo": "",
+   "show": true
+  },
+  {
+   "title": "Український центр оцінювання якості освіти",
+   "url": "https://testportal.gov.ua",
+   "description": "НМТ, ДПА, реєстрація",
+   "group": "Освіта в Україні",
+   "logo": "",
+   "show": true
+  },
+  {
+   "title": "Державна служба якості освіти",
+   "url": "https://sqe.gov.ua",
+   "description": "",
+   "group": "Освіта в Україні",
+   "logo": "",
    "show": true
   }
  ]
@@ -5008,7 +5053,17 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Духовно-моральний": "Ethics",
  "Науковий": "Science",
  "Технічний": "Technology",
- "Екологічний": "Ecology"
+ "Екологічний": "Ecology",
+ "Корисні посилання": "Useful links",
+ "Освіта в Україні": "Education in Ukraine",
+ "Міністерство освіти і науки України": "Ministry of Education and Science of Ukraine",
+ "Нова українська школа": "New Ukrainian School",
+ "Український центр оцінювання якості освіти": "Ukrainian Center for Educational Quality Assessment",
+ "Державна служба якості освіти": "State Service of Education Quality",
+ "Новини й документи МОН": "Ministry news and documents",
+ "Реформа НУШ: матеріали для батьків і вчителів": "NUS reform: materials for parents and teachers",
+ "НМТ, ДПА, реєстрація": "NMT, final exams, registration",
+ "Ресурси": "Resources"
 }</script>
 <!--/I18N-->
 <script>
@@ -5322,6 +5377,14 @@ window.__sheetOr = function (name, fallback) {
           <div class="status" id="fStatus" role="status" aria-live="polite"></div>
         </form>
       </div>
+    </div>
+  </section>
+
+  <section id="links" hidden>
+    <div class="wrap">
+      <span class="eyebrow">Ресурси</span>
+      <h2>Корисні посилання</h2>
+      <div id="linkList"></div>
     </div>
   </section>
 </main>
@@ -6521,6 +6584,28 @@ window.__sheetOr = function (name, fallback) {
     window.__addIdx([].concat.apply([], boards.map(function (x) { return x.people.map(function (p) {
       return { k: "Дошки пошани", title: _tn(p.name), text: [_tx(x.b, "title"), _tx(p, "caption"), p.years, _tx(p, "group"), (p.achievements || []).join(" "), _tx(p, "details")].join(" "), hash: "honor" };
     }); })));
+  }).catch(function () {});
+
+  // ---------- корисні посилання (адмін-панель → «Корисні посилання»)
+  window.loadData("links.json").then(function (d) {
+    var items = ((d && d.items) || []).filter(function (l) { return l && l.title && safeUrl(l.url) && l.show !== false; });
+    if (!items.length) return;
+    var host = $("linkList"), groups = [];
+    items.forEach(function (l) { var g = _tx(l, "group") || ""; if (groups.indexOf(g) < 0) groups.push(g); });
+    groups.forEach(function (g) {
+      var box = el("div", "linkgroup"); if (g && groups.length > 1) box.appendChild(el("h3", "", g));
+      var list = el("div", "links");
+      items.filter(function (l) { return (_tx(l, "group") || "") === g; }).forEach(function (l) {
+        var a = el("a"); a.href = safeUrl(l.url); a.target = "_blank"; a.rel = "noopener";
+        if (l.logo) { var im = el("img"); im.src = l.logo; im.alt = ""; im.loading = "lazy"; a.appendChild(im); } else a.appendChild(el("span", "lnk-i", initial(_tx(l, "title"))));
+        var t = el("span"); t.appendChild(el("b", "", _tx(l, "title")));
+        var host2 = ""; try { host2 = new URL(l.url).hostname.replace(/^www\./, ""); } catch (e) {}
+        t.appendChild(el("small", "", _tx(l, "description") || host2)); a.appendChild(t); list.appendChild(a);
+      });
+      box.appendChild(list); host.appendChild(box);
+    });
+    $("links").hidden = false;
+    window.__addIdx(items.map(function (l) { return { k: "Корисні посилання", title: _tx(l, "title"), text: [_tx(l, "description"), _tx(l, "group"), l.url].join(" "), hash: "links" }; }));
   }).catch(function () {});
 
   // ---------- гуртки та секції

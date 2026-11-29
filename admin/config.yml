@@ -423,6 +423,28 @@ collections:
                 field: { label: Досягнення, name: item, widget: string }
               - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
 
+  - name: links
+    label: Корисні посилання
+    files:
+      - name: list
+        label: Корисні посилання
+        file: links.json
+        format: json
+        fields:
+          - label: Посилання
+            name: items
+            widget: list
+            label_singular: посилання
+            summary: "{{title}}"
+            hint: "Показуються в кінці головної сторінки в тому порядку, як тут (перетягуйте, щоб змінити)."
+            fields:
+              - { label: Назва, name: title, widget: string, hint: "Напр. Відділ освіти Керецьківської громади." }
+              - { label: Адреса (посилання), name: url, widget: string, hint: "Повністю, з https://" }
+              - { label: Короткий опис, name: description, widget: string, required: false, hint: "Без опису під назвою показується адреса сайту." }
+              - { label: Група, name: group, widget: string, required: false, hint: "Напр. «Наша громада» або «Освіта в Україні». Посилання з однаковою групою стоять разом." }
+              - { label: Логотип, name: logo, widget: image, required: false, hint: "Необов'язково; без логотипа — перша літера назви." }
+              - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
+
   - name: boards
     label: Дошки пошани
     files:
