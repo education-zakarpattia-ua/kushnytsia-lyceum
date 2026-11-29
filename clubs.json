@@ -1,0 +1,88 @@
+{
+ "items": [
+  {
+   "title": "Патріотично-військовий",
+   "area": "Патріотичний",
+   "short": "Військово-патріотичне виховання.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Козацько-лицарський",
+   "area": "Патріотичний",
+   "short": "Традиції козацтва та лицарства.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Вокал і фольклор",
+   "area": "Мистецький",
+   "short": "Вокальний та фольклорний гуртки.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Чирлідинг і дизайн",
+   "area": "Спортивний",
+   "short": "Спортивний та творчий напрями.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Християнська етика",
+   "area": "Духовно-моральний",
+   "short": "Курс і гурток.",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  },
+  {
+   "title": "Квант",
+   "area": "Науковий",
+   "short": "Гурток «Квант».",
+   "teacher": "",
+   "grades": "",
+   "when": "",
+   "place": "",
+   "description": "",
+   "photo": "",
+   "gallery": [],
+   "achievements": [],
+   "show": true
+  }
+ ]
+}
