@@ -295,6 +295,17 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .album .ph.cert { background: var(--surface); }
 .album .ph.cert img { object-fit: contain; }
 /* дошки пошани */
+/* окремі сторінки всередині головної (Вчителі, Їдальня): на головній сховані */
+#top:not([data-page]) > .pagesec { display: none !important; }
+#top[data-page] > :not(.pageon) { display: none !important; }
+#top[data-page] > .pageon { padding-top: 28px; }
+.backlink { display: flex; width: fit-content; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 14px; color: var(--accent); text-decoration: none; }
+.cols.no-form { grid-template-columns: 1fr; }
+#contactForm[hidden] { display: none !important; }
+.backlink:hover { text-decoration: underline; }
+#viewSchedule #schedule .btn.primary { display: none; }
+#viewSchedule #schedule { margin-top: 24px; }
+.memo .albums { margin-top: 4px; }
 #honorNote { margin: 0 0 18px; }
 .staff-grid .album.hcard .ph.none { font-size: 34px; letter-spacing: .04em; }
 .album.staffcard .meta .subj { font-size: 12.5px; }
@@ -458,6 +469,7 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
       <a class="keep" href="#rozklad">Розклад</a>
       <a href="#about">Про ліцей</a>
       <a href="#staff">Вчителі</a>
+      <a id="navCanteen" href="#canteen" hidden>Їдальня</a>
       <a href="#cabinets">Кабінети</a>
       <a href="#achievements">Досягнення</a>
       <a id="navHonor" href="#honor" hidden>Дошки пошани</a>
@@ -1119,7 +1131,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Самолюк Ганна Федорівна",
@@ -1128,7 +1148,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Дочинець Вікторія Юріївна",
@@ -1137,7 +1165,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         }
       ]
     },
@@ -1151,7 +1187,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Митиньканич Мар'яна Степанівна",
@@ -1160,7 +1204,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Гецко Наталія Григорівна",
@@ -1169,7 +1221,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Трина Ганна Василівна",
@@ -1178,7 +1238,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Буркуш Ганна Михайлівна",
@@ -1187,7 +1255,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Павлович Марія Дмитрівна",
@@ -1196,7 +1272,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Трина Марія Михайлівна",
@@ -1205,7 +1289,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Лолин Наталія Василівна",
@@ -1214,7 +1306,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Будул Ганна Михайлівна",
@@ -1223,7 +1323,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         }
       ]
     },
@@ -1237,7 +1345,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Гецко Марія Іванівна",
@@ -1246,7 +1362,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Батрин Валерій Іванович",
@@ -1255,7 +1379,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Бокоч Руслана Дмитрівна",
@@ -1264,7 +1396,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Продан Лілія Родіонівна",
@@ -1273,7 +1413,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         }
       ]
     },
@@ -1287,7 +1435,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Ньорба Віра Іванівна",
@@ -1296,7 +1452,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Дочинець Світлана Григорівна",
@@ -1305,7 +1469,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Петришинець Руслана Михайлівна",
@@ -1314,7 +1486,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Гецко Ірина Іванівна",
@@ -1323,7 +1503,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Дочинець Ярослава Іванівна",
@@ -1332,7 +1520,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Кікало Анжеліка Георгіївна",
@@ -1341,7 +1537,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         }
       ]
     },
@@ -1355,7 +1559,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Будул Мар'яна Іванівна",
@@ -1364,7 +1576,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Городній Наталія Юріївна",
@@ -1373,7 +1593,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": true,
+          "leftYear": 2020,
+          "leftReason": "Звільнення",
+          "showReason": false
         },
         {
           "name": "Калинич Людмила Юріївна",
@@ -1382,7 +1610,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Барна Ганна Іванівна",
@@ -1391,7 +1627,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Косик Ганна Дмитрівна",
@@ -1400,7 +1644,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Гартавел Іванна Василівна",
@@ -1409,7 +1661,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Лапко Ганна Василівна",
@@ -1418,7 +1678,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Штефко Марія Михайлівна",
@@ -1427,7 +1695,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Остолош Владислав Васильович",
@@ -1436,7 +1712,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": 2025,
-          "photo": "/uploads/files/pasted-image-1795957414839.png"
+          "photo": "/uploads/files/pasted-image-1795957414839.png",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         }
       ]
     },
@@ -1450,7 +1734,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Вовчук Віра Іванівна",
@@ -1459,7 +1751,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         }
       ]
     },
@@ -1473,7 +1773,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Губаль Наталія Василівна",
@@ -1482,7 +1790,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Дерин Дмитро Васильович",
@@ -1491,7 +1807,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Райда Михайло Михайлович",
@@ -1500,7 +1824,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Куртинець Наталія Іванівна",
@@ -1509,7 +1841,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         }
       ]
     },
@@ -1523,7 +1863,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Ільканич Марина Іванівна",
@@ -1532,7 +1880,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Борбіль Тетяна Василівна",
@@ -1541,7 +1897,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Нитка Ганна Михайлівна",
@@ -1550,7 +1914,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Лолин Софія Іванівна",
@@ -1559,7 +1931,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Гецко Ольга Юріївна",
@@ -1568,7 +1948,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Вішован Марія Василівна",
@@ -1577,7 +1965,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Денчиля Ганна Михайлівна",
@@ -1586,7 +1982,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Гецко Світлана Іванівна",
@@ -1595,7 +1999,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         },
         {
           "name": "Бучмей Олександра Василівна",
@@ -1604,7 +2016,15 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
           "category": "",
           "rank": "",
           "since": null,
-          "photo": ""
+          "photo": "",
+          "education": "",
+          "achievements": [],
+          "about": "",
+          "show": true,
+          "left": false,
+          "leftYear": null,
+          "leftReason": "",
+          "showReason": false
         }
       ]
     }
@@ -4459,7 +4879,10 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Відповідає за": "In charge of",
  "У ліцеї з": "At the lyceum since",
  "{y} р.": "{y}",
- "Групи працівників": "Staff groups"
+ "Групи працівників": "Staff groups",
+ "На головну": "Home",
+ "Роки роботи в ліцеї": "Years at the lyceum",
+ "Причина": "Reason"
 }</script>
 <!--/I18N-->
 <script>
@@ -4683,7 +5106,7 @@ window.__sheetOr = function (name, fallback) {
       <div class="memo" id="memo" hidden>
         <h3>Вони працювали в ліцеї</h3>
         <p>Пам'ятаємо і дякуємо вчителям, які віддали ліцею роки своєї праці.</p>
-        <ul id="memoList"></ul>
+        <div id="memoList" class="albums honor-grid staff-grid"></div>
       </div>
     </div>
   </section>
@@ -4741,10 +5164,6 @@ window.__sheetOr = function (name, fallback) {
           </ul>
         </div>
       </div>
-      <details class="acc" style="margin-top:32px">
-        <summary>Територія обслуговування</summary>
-        <p id="streets" style="margin:12px 0 4px;color:var(--muted)"></p>
-      </details>
     </div>
   </section>
 
@@ -4761,7 +5180,7 @@ window.__sheetOr = function (name, fallback) {
     <div class="wrap">
       <span class="eyebrow">Контакти</span>
       <h2>Зв'яжіться з нами</h2>
-      <div class="cols">
+      <div class="cols no-form">
         <dl class="contacts" id="contactList">
           <dt>Адреса</dt><dd>90151, Закарпатська область, Хустський район, с. Кушниця, вул. Шкільна, 29</dd>
           <dt>Телефон</dt><dd>(031-44) 73-393 (приймальня)</dd>
@@ -4769,7 +5188,8 @@ window.__sheetOr = function (name, fallback) {
           <dt>Старий сайт</dt><dd><a href="https://kyshnica-soh.ucoz.ua/" target="_blank" rel="noopener">kyshnica-soh.ucoz.ua</a></dd>
           <dt>Facebook</dt><dd><a id="fbLink" href="https://www.facebook.com/" rel="noopener">Сторінка ліцею</a></dd>
         </dl>
-        <form class="form" id="contactForm" novalidate>
+        <!-- Форму звернень тимчасово вимкнено: щоб повернути, приберіть hidden і клас no-form -->
+        <form class="form" id="contactForm" novalidate hidden>
           <h3 style="font-size:19px">Написати до ліцею</h3>
           <label for="fName">Ваше ім'я<input id="fName" name="name" autocomplete="name" required></label>
           <label for="fContact">Телефон або пошта для відповіді<input id="fContact" name="contact" autocomplete="email" required></label>
@@ -5188,13 +5608,15 @@ window.__sheetOr = function (name, fallback) {
     rows.forEach(function (r) { if (!r[1]) return; var row = node("span"); row.appendChild(node("b", "", _t(r[0]) + ": ")); row.appendChild(document.createTextNode(r[1])); box.appendChild(row); box.appendChild(document.createElement("br")); });
     return box;
   }
-  function staffCard(p, group, ledClasses, cabs) {
+  function staffYears(p) { return p.from && p.to ? p.from + "–" + p.to : p.from ? _tf("з {y} р.", { y: p.from }) : p.to ? _tf("до {y} р.", { y: p.to }) : ""; }
+  function staffCard(p, group, ledClasses, cabs, former) {
     var b = node("button", "album hcard staffcard"); b.type = "button";
     var ph = node("div", "ph" + (p.photo ? "" : " none"));
     if (p.photo) { var im = node("img"); im.loading = "lazy"; im.alt = ""; im.src = p.photo; ph.appendChild(im); } else ph.textContent = initials(p.name);
     b.appendChild(ph);
     var m = node("div", "meta"); m.appendChild(node("b", "", _tn(p.name))); if (p.role) m.appendChild(node("span", "", _t(p.role)));
-    if (p.subjects) m.appendChild(node("span", "subj", _t(p.subjects)));
+    if (former) { var yl = [staffYears(p), p.showReason && p.reason ? _t(p.reason) : ""].filter(Boolean).join(" · "); if (yl) m.appendChild(node("span", "subj", yl)); }
+    else if (p.subjects) m.appendChild(node("span", "subj", _t(p.subjects)));
     b.appendChild(m);
     b.addEventListener("click", function () {
       var h = node("h3", "", _tn(p.name)); h.id = "mTitle"; var nodes = [h];
@@ -5202,7 +5624,8 @@ window.__sheetOr = function (name, fallback) {
       if (p.photo) { var fr = node("div", "honor-photo"); var im2 = node("img", "big portrait"); im2.src = p.photo; im2.alt = _tn(p.name); fr.appendChild(im2); nodes.push(fr); }
       var k = kv([["Предмети", p.subjects ? _t(p.subjects) : ""], ["Кваліфікаційна категорія", p.category ? _t(p.category) : ""], ["Педагогічне звання", p.rank ? _t(p.rank) : ""],
         ["Освіта", _tx(p, "education")], ["Класний керівник", ledClasses && ledClasses.length ? ledClasses.join(", ") : ""],
-        ["Відповідає за", cabs && cabs.length ? cabs.join(", ") : ""], ["У ліцеї з", p.since ? _tf("{y} р.", { y: p.since }) : ""]]);
+        ["Відповідає за", cabs && cabs.length ? cabs.join(", ") : ""], ["У ліцеї з", !former && p.since ? _tf("{y} р.", { y: p.since }) : ""],
+        ["Роки роботи в ліцеї", former ? staffYears(p) : ""], ["Причина", former && p.showReason && p.reason ? _t(p.reason) : ""]]);
       if (k.childNodes.length) nodes.push(k);
       var ach = (window.__lang === "en" && p.achievements_en && p.achievements_en.length) ? p.achievements_en : (p.achievements || []);
       if (ach.length) { nodes.push(node("b", "", _t("Досягнення"))); var ul = node("ul", "honor-ach"); ach.forEach(function (a) { if (a) ul.appendChild(node("li", "", a)); }); nodes.push(ul); }
@@ -5247,22 +5670,17 @@ window.__sheetOr = function (name, fallback) {
   Promise.all([getJSON("former-staff.json").catch(function () { return { items: [] }; }), getJSON("staff.json").catch(function () { return { groups: [] }; })]).then(function (r) {
     var left = [];
     ((r[1] && r[1].groups) || []).forEach(function (g) { (g.people || []).forEach(function (p) {
-      if (p && p.name && p.left && p.show !== false) left.push({ name: p.name, role: p.role || p.subjects, from: p.since, to: p.leftYear, reason: p.leftReason, showReason: p.showReason, note: p.about, note_en: p.about_en, photo: p.photo });
+      if (p && p.name && p.left && p.show !== false) left.push(Object.assign({}, p, { from: p.since, to: p.leftYear, reason: p.leftReason, __group: g.title }));
     }); });
     var d = { items: ((r[0] && r[0].items) || []).concat(left) };
     var items = ((d && d.items) || []).filter(function (p) { return p && p.name; });
     if (!items.length) return;
     items.sort(function (a, b) { return (+b.to || 0) - (+a.to || 0) || String(a.name).localeCompare(String(b.name), "uk"); });
-    var ul = document.getElementById("memoList");
+    var box = document.getElementById("memoList");
     items.forEach(function (p) {
-      var li = node("li"); if (p.photo) li.appendChild(avatar(p.photo));
-      var b = node("div"); b.appendChild(document.createTextNode(_tn(p.name)));
-      if (p.role) b.appendChild(node("span", "", _t(p.role)));
-      var yrs = p.from && p.to ? p.from + "–" + p.to : p.from ? _tf("з {y} р.", { y: p.from }) : p.to ? _tf("до {y} р.", { y: p.to }) : "";
-      var line = [yrs, p.showReason && p.reason ? _t(p.reason) : ""].filter(Boolean).join(" · ");
-      if (line) b.appendChild(node("span", "yrs", line));
-      if (_tx(p, "note")) b.appendChild(node("small", "", _tx(p, "note")));
-      li.appendChild(b); ul.appendChild(li);
+      // старий список former-staff.json мав поле note замість about
+      if (!p.about && p.note) { p.about = p.note; p.about_en = p.note_en; }
+      box.appendChild(staffCard(p, _t("Вони працювали в ліцеї"), null, null, true));
     });
     document.getElementById("memo").hidden = false;
     window.__addIdx(items.map(function (p) { return { k: "Вчителі", title: _tn(p.name), text: [_t("Вони працювали в ліцеї"), p.role || ""].join(" "), hash: "staff" }; }));
@@ -5335,7 +5753,7 @@ window.__sheetOr = function (name, fallback) {
         else if (/^#page-/.test(l.url)) a.addEventListener("click", function (e) { if (window.__openPageById && window.__openPageById(l.url.slice(6))) { e.preventDefault(); try { history.replaceState(null, "", l.url); } catch (x) {} } });
         li.appendChild(a); return li;
       });
-      host.appendChild(acc(_t(g.title), String(g.links.length), items, i === 0));
+      host.appendChild(acc(_t(g.title), String(g.links.length), items, false));
     });
   }).catch(function () { document.getElementById("docList").textContent = _t("Документи тимчасово недоступні."); });
   getJSON("gallery.json").then(function (data) {
@@ -5359,6 +5777,7 @@ window.__sheetOr = function (name, fallback) {
     });
   }).catch(function () {});
   getJSON("streets.json").then(function (a) {
+    if (!document.getElementById("streets")) return; // блок «Територія обслуговування» прибрано з головної
     document.getElementById("streets").textContent = _tf("Вулиці села Кушниця: {list}.", { list: a.map(_tn).join(", ") });
   }).catch(function () {});
 })();
@@ -5577,8 +5996,37 @@ window.__sheetOr = function (name, fallback) {
 (function () {
   "use strict";
   var mainV = document.getElementById("top"), schedV = document.getElementById("viewSchedule");
+  // Розділи, що відкриваються окремою сторінкою (з меню), а на головній не показуються
+  var PAGES = ["staff", "canteen"];
+  PAGES.forEach(function (id) {
+    var sec = document.getElementById(id); if (!sec) return;
+    sec.classList.add("pagesec");
+    var a = document.createElement("a"); a.className = "backlink"; a.href = "#top"; a.textContent = "← " + _t("На головну");
+    var w = sec.querySelector(".wrap"); if (w) w.insertBefore(a, w.firstChild);
+  });
+  // розклад дзвінків переїжджає на сторінку розкладу уроків
+  var bells = document.getElementById("schedule"); if (bells) schedV.appendChild(bells);
+  function setPage(id) {
+    PAGES.forEach(function (x) { var e = document.getElementById(x); if (e) e.classList.toggle("pageon", x === id); });
+    if (id) mainV.setAttribute("data-page", id); else mainV.removeAttribute("data-page");
+  }
   function route(hash) {
     var h = decodeURIComponent(typeof hash === "string" ? hash : location.hash.slice(1));
+    if (PAGES.indexOf(h) >= 0) {
+      mainV.hidden = false; schedV.hidden = true;
+      try { if (window.__sched) window.__sched.show(false, h); } catch (e) {}
+      setPage(h);
+      var hd = document.querySelector("#" + h + " h2");
+      document.title = (hd ? hd.textContent + " — " : "") + _t("Кушницький ліцей");
+      window.scrollTo(0, 0); return;
+    }
+    setPage(null);
+    if (h === "schedule") {
+      mainV.hidden = true; schedV.hidden = false;
+      try { if (window.__sched) window.__sched.show(true, "rozklad"); } catch (e) {}
+      document.title = _t("Розклад уроків Кушницького ліцею");
+      if (bells) bells.scrollIntoView(); return;
+    }
     var isSched = /^rozklad(-\w+)?$/.test(h), pm = /^post-([\w-]+)$/.exec(h), pg = /^page-([\w-]+)$/.exec(h);
     if (pg) {
       mainV.hidden = false; schedV.hidden = true;
@@ -5780,7 +6228,7 @@ window.__sheetOr = function (name, fallback) {
   Promise.all([window.loadData("menu.json"), window.loadData("schedule.json").catch(function () { return {}; })]).then(function (res) {
     var m = res[0], sch = res[1] || {};
     if (!m || !m.days || !m.days.length) return;
-    $("canteen").hidden = false; $("qlCanteen").hidden = false;
+    $("canteen").hidden = false; $("qlCanteen").hidden = false; $("navCanteen").hidden = false;
     var two = m.days.some(function (d) { return String(d.week || 1) === "2"; });
     $("canteenTitle").textContent = _tx(m, "title") || _t(two ? "Меню їдальні" : "Меню на тиждень");
     $("canteenNote").textContent = _tx(m, "note");
