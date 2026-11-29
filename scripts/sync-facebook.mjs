@@ -72,11 +72,14 @@ function photoUrls(p) {
   return out;
 }
 
+// Репост із групи чи закритого профілю Facebook віддає заглушку «Цей матеріал недоступний».
+const UNAVAILABLE = /матеріал недоступний|content isn't available|content is not available|this content isn.t available/i;
 function textOf(p) {
   const t = (p.message || "").trim();
   if (t) return t;
   const a = p.attachments?.data?.[0];
-  return [a?.title, a?.description].filter(Boolean).join("\n").trim();
+  const x = [a?.title, a?.description].filter(Boolean).join("\n").trim();
+  return UNAVAILABLE.test(x) ? "" : x;
 }
 
 async function main() {
@@ -96,7 +99,7 @@ async function main() {
     return hiddenList.some((h) => h === q.id || h === num || h === q.url || (num.length > 8 && h.includes(num)) || (q.url && h.length > 20 && q.url.startsWith(h)));
   };
   const known = new Map(
-    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p)).map((p) => [p.id, p])
+    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p) && !(UNAVAILABLE.test(p.text || "") && !p.image)).map((p) => [p.id, p])
   );
 
   const fields = "id,message,created_time,permalink_url,full_picture,status_type," +
