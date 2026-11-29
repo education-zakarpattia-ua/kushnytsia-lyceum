@@ -72,11 +72,24 @@ function photoUrls(p) {
   return out;
 }
 
+// Посилання на допис. permalink_url від Graph API для сторінок нового типу має вигляд
+// facebook.com/<ID профілю>/posts/<номер> і без входу у Facebook показує «Цей матеріал недоступний».
+// Надійно відкривається facebook.com/<ID сторінки>/posts/<номер> — будуємо його з ID допису (сторінка_номер).
+function postUrl(id, fallback) {
+  const m = /^(\d+)_(\d+)$/.exec(String(id || ""));
+  return m ? `https://www.facebook.com/${m[1]}/posts/${m[2]}` : (fallback || "");
+}
+
+// Репост допису з групи: Graph API не віддає сторінці вміст груп (навіть публічних) і замість нього
+// повертає заглушку «Цей матеріал недоступний». Такий допис показуємо з нейтральним заголовком і посиланням.
+const SHARED_TITLE = "Нова публікація на сторінці ліцею у Facebook";
+const UNAVAILABLE = /матеріал недоступний|content isn't available|content is not available|this content isn.t available/i;
 function textOf(p) {
   const t = (p.message || "").trim();
   if (t) return t;
   const a = p.attachments?.data?.[0];
-  return [a?.title, a?.description].filter(Boolean).join("\n").trim();
+  const x = [a?.title, a?.description].filter(Boolean).join("\n").trim();
+  return UNAVAILABLE.test(x) ? SHARED_TITLE : x;
 }
 
 async function main() {
@@ -96,7 +109,7 @@ async function main() {
     return hiddenList.some((h) => h === q.id || h === num || h === q.url || (num.length > 8 && h.includes(num)) || (q.url && h.length > 20 && q.url.startsWith(h)));
   };
   const known = new Map(
-    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p)).map((p) => [p.id, p])
+    (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p)).map((p) => [p.id, { ...p, text: UNAVAILABLE.test(p.text || "") ? SHARED_TITLE : p.text, url: postUrl(p.id, p.url) }])
   );
 
   const fields = "id,message,created_time,permalink_url,full_picture,status_type," +
@@ -160,7 +173,7 @@ async function main() {
       }
     }
     const video = (p.attachments?.data || []).some((a) => /video/.test(a.media_type || "")) || /video/.test(p.status_type || "");
-    const item = { id: p.id, date: p.created_time, text, image: gallery[0] || "", gallery, url: p.permalink_url || "" };
+    const item = { id: p.id, date: p.created_time, text, image: gallery[0] || "", gallery, url: postUrl(p.id, p.permalink_url) };
     if (video) item.video = true;
     if (all.length > gallery.length) item.morePhotos = all.length; // решта фото лише у Facebook
     if (urls[0]) remote["fb:" + p.id] = urls[0];
