@@ -1201,43 +1201,51 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  ]
 }</script>
 <script type="application/json" id="data-links.json">{
- "items": [
-  {
-   "title": "Міністерство освіти і науки України",
-   "url": "https://mon.gov.ua",
-   "description": "Новини й документи МОН",
-   "group": "Освіта в Україні",
-   "logo": "",
-   "show": true
-  },
-  {
-   "title": "Нова українська школа",
-   "url": "https://nus.org.ua",
-   "description": "Реформа НУШ: матеріали для батьків і вчителів",
-   "group": "Освіта в Україні",
-   "logo": "",
-   "show": true
-  },
-  {
-   "title": "Український центр оцінювання якості освіти",
-   "url": "https://testportal.gov.ua",
-   "description": "НМТ, ДПА, реєстрація",
-   "group": "Освіта в Україні",
-   "logo": "",
-   "show": true
-  },
-  {
-   "title": "Державна служба якості освіти",
-   "url": "https://sqe.gov.ua",
-   "description": "",
-   "group": "Освіта в Україні",
-   "logo": "",
-   "show": true
-  }
- ]
+  "items": [
+    {
+      "title": "Відділ освіти, молоді та спорту, культури і туризму",
+      "url": "https://www.facebook.com/share/g/1E1rZ9q3tj/?mibextid=wwXIfr",
+      "description": "",
+      "group": "Керецьківська громада",
+      "logo": "",
+      "show": true
+    },
+    {
+      "title": "Міністерство освіти і науки України",
+      "url": "https://mon.gov.ua",
+      "description": "Новини й документи МОН",
+      "group": "Освіта в Україні",
+      "logo": "",
+      "show": true
+    },
+    {
+      "title": "Нова українська школа",
+      "url": "https://nus.org.ua",
+      "description": "Реформа НУШ: матеріали для батьків і вчителів",
+      "group": "Освіта в Україні",
+      "logo": "",
+      "show": true
+    },
+    {
+      "title": "Український центр оцінювання якості освіти",
+      "url": "https://testportal.gov.ua",
+      "description": "НМТ, ДПА, реєстрація",
+      "group": "Освіта в Україні",
+      "logo": "",
+      "show": true
+    },
+    {
+      "title": "Державна служба якості освіти",
+      "url": "https://sqe.gov.ua",
+      "description": "",
+      "group": "Освіта в Україні",
+      "logo": "",
+      "show": true
+    }
+  ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-11-29T16:53:23.164Z",
+  "updated": "2026-11-30T06:10:56.352Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -5052,7 +5060,10 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Новини й документи МОН": "Ministry news and documents",
  "Реформа НУШ: матеріали для батьків і вчителів": "NUS reform: materials for parents and teachers",
  "НМТ, ДПА, реєстрація": "NMT, final exams, registration",
- "Ресурси": "Resources"
+ "Ресурси": "Resources",
+ "Копіювати посилання": "Copy link",
+ "Посилання скопійовано ✓": "Link copied ✓",
+ "Скопіюйте посилання:": "Copy the link:"
 }</script>
 <!--/I18N-->
 <script>
@@ -5640,6 +5651,14 @@ window.__sheetOr = function (name, fallback) {
       [["Telegram", "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(p.title)], ["Viber", "viber://forward?text=" + encodeURIComponent(p.title + " " + link)]].forEach(function (x) {
         var a = document.createElement("a"); a.href = x[1]; a.target = "_blank"; a.rel = "noopener"; a.textContent = _tf("Поділитися: {n}", { n: x[0] }); sh.appendChild(a);
       });
+      // посилання на новину: щоб поділитися або вставити в адмін-панель для редагування
+      var cp = document.createElement("a"); cp.href = link; cp.textContent = _t("Копіювати посилання");
+      cp.addEventListener("click", function (e) {
+        e.preventDefault();
+        var done = function () { cp.textContent = _t("Посилання скопійовано ✓"); setTimeout(function () { cp.textContent = _t("Копіювати посилання"); }, 2500); };
+        try { navigator.clipboard.writeText(link).then(done, function () { window.prompt(_t("Скопіюйте посилання:"), link); }); } catch (err) { window.prompt(_t("Скопіюйте посилання:"), link); }
+      });
+      sh.appendChild(cp);
       nodes.push(sh);
     }
     openModal(isNaN(d) ? "" : fmt.format(d), nodes);
@@ -5717,23 +5736,40 @@ window.__sheetOr = function (name, fallback) {
   Promise.all([loadData("posts.json").catch(function () { return { posts: [] }; }), loadData("posts-manual.json").catch(function () { return { posts: [] }; }),
     loadData("data/fb-overrides.json").catch(function () { return { items: [] }; })]).then(function (res) {
     var data = res[0], manual = (res[1].posts || []).filter(function (m) { return m && m.title; }).map(fromManual);
-    // власні заголовок, текст і обкладинка для дописів з Facebook (адмін-панель → «Дописи з Facebook: заголовок і фото»)
+    // Редагування новин із Facebook і зі старого сайту (адмін-панель → Новини → «Редагування новин з Facebook і старого сайту»).
+    // Новину знаходимо за посиланням: «Копіювати посилання» у вікні новини (…#post-<id>), посилання на допис у Facebook
+    // (з номером допису) або адреса новини на старому сайті (…-626).
     var over = ((res[2] && res[2].items) || []).filter(function (o) { return o && o.post; });
-    function overFor(q) { var num = String(q.id).split("_").pop(); return num.length > 8 ? over.filter(function (o) { return String(o.post).indexOf(num) >= 0; })[0] : null; }
+    function editFor(siteId, fbNum, oldId) {
+      return over.filter(function (o) {
+        var s = String(o.post).trim(), m = /#post-([\w-]+)/.exec(s);
+        if (m) return m[1] === siteId;
+        if (fbNum && fbNum.length > 8 && s.indexOf(fbNum) >= 0) return true;
+        if (oldId) { var mm = /old-(\d+)/.exec(s) || (/ucoz/.test(s) ? /-(\d+)\/?(?:[?#].*)?$/.exec(s) : null); if (mm && "old-" + mm[1] === oldId) return true; }
+        return false;
+      })[0] || null;
+    }
+    // застосовує правку до новини; повертає null, якщо новину сховано
+    function applyEdit(p, ov) {
+      if (!ov) return p;
+      if (ov.hide) return null;
+      if (ov.title) p.title = String(ov.title).trim();
+      if (ov.text) p.body = String(ov.text).trim();
+      if (ov.title || ov.text) p.text = p.title + "\n" + (p.body || "");
+      if (ov.image) { p.image = ov.image; p.gallery = [ov.image].concat((p.gallery || []).filter(function (x) { return x !== ov.image; })); }
+      if (ov.pinned) p.pinned = true;
+      return p;
+    }
     // допис із Facebook: перший рядок стає заголовком, решта тексту й усі фото відкриваються у вікні
     var fb = (data.posts || []).map(function (q) {
       if (q.sample || q.legacy) return q;
       var tx = String(window.__lang === "en" && q.text_en ? q.text_en : (q.text || "")).trim(), lines = tx.split(/\n+/), ti = lines.shift() || _t("Публікація"), bo = lines.join("\n\n");
       if (ti.length > 110) { bo = ti.slice(110) + (bo ? "\n\n" + bo : ""); ti = ti.slice(0, 110).replace(/\s+\S*$/, "") + "…"; }
-      var ov = overFor(q), img = q.image || "", gal = q.gallery || (q.image ? [q.image] : []);
-      if (ov) {
-        if (ov.title) ti = String(ov.title).trim();
-        if (ov.text) { bo = String(ov.text).trim(); tx = ti + "\n" + bo; } else if (ov.title) tx = ti + (bo ? "\n" + bo : "");
-        if (ov.image) { img = ov.image; gal = [ov.image].concat(gal.filter(function (x) { return x !== ov.image; })); }
-      }
-      return { id: "fb" + String(q.id).replace(/\W/g, ""), date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: img, gallery: gal,
-        links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true };
-    });
+      var sid = "fb" + String(q.id).replace(/\W/g, "");
+      return applyEdit({ id: sid, date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []),
+        links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true },
+        editFor(sid, String(q.id).split("_").pop(), ""));
+    }).filter(Boolean);
     POSTS = manual.concat(fb).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });
     if (!POSTS.length) grid.textContent = _t("Поки що немає публікацій."); else render();
     window.__addIdx(POSTS.map(function (p) { var tt = String(window.__lang === "en" && p.text_en ? p.text_en : (p.text || "")); var e = { k: "Новини", title: p.manual ? p.title : tt.trim().split(/\n+/)[0], text: p.manual ? p.body : tt }; if (p.manual) e.act = function () { openPost(p); }; else e.href = p.url; return e; }));
@@ -5744,8 +5780,9 @@ window.__sheetOr = function (name, fallback) {
       var key = function (d, t) { return String(d || "").slice(0, 10) + "|" + String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, "").slice(0, 24); };
       var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; });
       var add = (arc.posts || []).filter(function (a) { return a && a.title && !have[a.id] && !have[key(a.date, a.title)]; }).map(function (a) {
-        return { id: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true };
-      });
+        return applyEdit({ id: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true },
+          editFor(a.id, "", a.id));
+      }).filter(Boolean);
       if (!add.length) return;
       POSTS = POSTS.concat(add).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });
       var keep = Math.max(shown, STEP); shown = 0; grid.textContent = "";
