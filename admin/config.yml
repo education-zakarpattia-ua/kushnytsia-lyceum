@@ -1,6 +1,6 @@
 # Адмін-панель сайту ліцею (Sveltia CMS, сумісна з Decap CMS).
 # Адреса панелі: https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/admin/
-# (після підключення власного домену: https://ДОМЕН/admin/ — тоді оновіть і site_url нижче)
+# Після підключення домену: https://kushnytsia-lyceum.education.zakarpattia.ua/admin/ — тоді оновіть і site_url нижче
 
 backend:
   name: github

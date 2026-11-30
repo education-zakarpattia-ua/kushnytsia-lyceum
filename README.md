@@ -142,15 +142,14 @@ FB_PAGE_ID=... FB_PAGE_TOKEN=... node scripts/sync-facebook.mjs
 
 Репозиторій: `education-zakarpattia-ua/kushnytsia-lyceum`. Сайт на GitHub Pages: `https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/`.
 
-Щоб підключити власний домен (далі `ДОМЕН`, напр. `kushnytsia-lyceum.edu.ua`):
-1. **Підтвердити домен в організації** (захищає від перехоплення домену): Organization → Settings → **Pages** → Add a domain → `ДОМЕН`. GitHub покаже TXT-запис `_github-pages-challenge-education-zakarpattia-ua.ДОМЕН` — додайте його в DNS і натисніть Verify.
-2. **DNS** у реєстратора домену:
-   - `ДОМЕН` → чотири записи **A**: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (за бажання ще AAAA: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`);
-   - `www.ДОМЕН` → **CNAME** `education-zakarpattia-ua.github.io` (без назви репозиторію).
-   Якщо DNS у Cloudflare, для цих записів вимкніть проксі (сіра хмарка), інакше GitHub не видасть сертифікат.
-3. **Репозиторій → Settings → Pages → Custom domain** → `ДОМЕН` → Save (GitHub перевірить DNS). Коли з'явиться сертифікат (від кількох хвилин до доби), увімкніть **Enforce HTTPS**.
-4. **Змінна** `SITE_URL` (Settings → Secrets and variables → Actions → Variables) = `https://ДОМЕН` без слеша в кінці.
-5. У `admin/config.yml` замініть `site_url` на `https://ДОМЕН/`, а в Cloudflare у Worker'і `sveltia-cms-auth` допишіть `ДОМЕН` у `ALLOWED_DOMAINS`.
+Власний домен: **`kushnytsia-lyceum.education.zakarpattia.ua`** (піддомен `education.zakarpattia.ua`; DNS-записи додає той, хто керує DNS цієї зони). Підключення:
+1. **Підтвердити домен в організації** (захищає від перехоплення домену): Organization → Settings → **Pages** → Add a domain → `kushnytsia-lyceum.education.zakarpattia.ua`. GitHub покаже TXT-запис на імені `_github-pages-challenge-education-zakarpattia-ua.kushnytsia-lyceum.education.zakarpattia.ua` зі значенням-кодом — його треба додати в DNS, після чого натиснути Verify.
+2. **DNS**: оскільки це піддомен, потрібен один запис **CNAME** `kushnytsia-lyceum.education.zakarpattia.ua` → `education-zakarpattia-ua.github.io` (без назви репозиторію). Записи A `185.199.108–111.153` потрібні лише для кореневого домену (без піддомену), тут їх не додають; `www`-запис теж не потрібен. Якщо DNS у Cloudflare, для запису вимкніть проксі (сіра хмарка), інакше GitHub не видасть сертифікат.
+3. **Репозиторій → Settings → Pages → Custom domain** → `kushnytsia-lyceum.education.zakarpattia.ua` → Save (GitHub перевірить DNS і сам додасть файл `CNAME` у репозиторій). Коли з'явиться сертифікат (від кількох хвилин до доби), увімкніть **Enforce HTTPS**.
+4. **Змінна** `SITE_URL` (Settings → Secrets and variables → Actions → Variables) = `https://kushnytsia-lyceum.education.zakarpattia.ua` без слеша в кінці.
+5. У `admin/config.yml` замініть `site_url` на `https://kushnytsia-lyceum.education.zakarpattia.ua/`, а в Cloudflare у Worker'і `sveltia-cms-auth` допишіть `kushnytsia-lyceum.education.zakarpattia.ua` у `ALLOWED_DOMAINS`.
+
+Кроки 3–5 робіть після того, як запрацює DNS: інакше github.io-адреса почне перенаправляти на домен, який ще не відкривається.
 
 Старі адреси `…github.io/kushnytsia-lyceum/` GitHub автоматично перенаправляє на домен.
 
