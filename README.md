@@ -44,7 +44,7 @@
 Розклад GitHub Actions спрацьовує ненадійно: запізнюється на години або пропускає запуски. Тому синхронізації з Facebook і старим сайтом запускає Cloudflare Worker `lyceum-sync` (код: `cloudflare/sync-worker.js`). Щогодини він перевіряє час за Києвом і о рівних годинах натискає «Run workflow» для обох синхронізацій. Розклад GitHub лишається запасним: повторний запуск нічого не дублює.
 
 Налаштування (один раз):
-1. **Токен GitHub.** github.com → аватар → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token. Назва `lyceum-sync-worker`. Expiration — найдовший доступний строк (і нагадування в календарі продовжити). Repository access → **Only select repositories** → `ostolosh/kushnytsia-lyceum`. Permissions → Repository permissions → **Actions: Read and write** (решту не чіпати). Generate token, скопіювати.
+1. **Токен GitHub.** github.com → аватар → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token. Назва `lyceum-sync-worker`. Expiration — найдовший доступний строк (і нагадування в календарі продовжити). **Resource owner → `education-zakarpattia-ua`** (організація, а не особистий акаунт; токен може створити будь-який учасник організації, якщо організація дозволяє fine-grained токени: Organization → Settings → Personal access tokens). Repository access → **Only select repositories** → `education-zakarpattia-ua/kushnytsia-lyceum`. Permissions → Repository permissions → **Actions: Read and write** (решту не чіпати). Generate token, скопіювати. Якщо організація вимагає схвалення токенів, власник організації має схвалити його: Organization → Settings → Personal access tokens → Pending requests.
 2. **Worker.** Cloudflare → Workers & Pages → Create → Start with Hello World → назва `lyceum-sync` → Deploy → **Edit code**: замінити весь код вмістом `cloudflare/sync-worker.js` → Deploy.
 3. **Секрет.** Worker → Settings → Variables and Secrets → Add → Type **Secret**, Name `GITHUB_TOKEN`, Value — токен із пункту 1 → Deploy.
 4. **Розклад.** Worker → Settings → Trigger events → Add → **Cron Triggers** → `0 * * * *` (щогодини) → Add.
@@ -138,6 +138,22 @@ FB_PAGE_ID=... FB_PAGE_TOKEN=... node scripts/sync-facebook.mjs
 
 Перед першою публікацією Viber вимагає зареєструвати **вебхук**: https-адресу, яка відповідає кодом 200. Найпростіше зробити її в Cloudflare: **Workers & Pages → Create → Start with Hello World → Deploy** (назва, напр., `viber-hook`). Адресу на кшталт `https://viber-hook.<ваш-акаунт>.workers.dev` додайте в **Settings → Secrets and variables → Actions → Variables** як змінну `VIBER_WEBHOOK_URL`. Скрипт сам зареєструє її під час першої публікації. Скрипт підписує вебхук лише на службові події про помилки доставки; Worker «Hello World» їх просто ігнорує.
 
+## Адреса сайту і власний домен
+
+Репозиторій: `education-zakarpattia-ua/kushnytsia-lyceum`. Сайт на GitHub Pages: `https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/`.
+
+Щоб підключити власний домен (далі `ДОМЕН`, напр. `kushnytsia-lyceum.edu.ua`):
+1. **Підтвердити домен в організації** (захищає від перехоплення домену): Organization → Settings → **Pages** → Add a domain → `ДОМЕН`. GitHub покаже TXT-запис `_github-pages-challenge-education-zakarpattia-ua.ДОМЕН` — додайте його в DNS і натисніть Verify.
+2. **DNS** у реєстратора домену:
+   - `ДОМЕН` → чотири записи **A**: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (за бажання ще AAAA: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`);
+   - `www.ДОМЕН` → **CNAME** `education-zakarpattia-ua.github.io` (без назви репозиторію).
+   Якщо DNS у Cloudflare, для цих записів вимкніть проксі (сіра хмарка), інакше GitHub не видасть сертифікат.
+3. **Репозиторій → Settings → Pages → Custom domain** → `ДОМЕН` → Save (GitHub перевірить DNS). Коли з'явиться сертифікат (від кількох хвилин до доби), увімкніть **Enforce HTTPS**.
+4. **Змінна** `SITE_URL` (Settings → Secrets and variables → Actions → Variables) = `https://ДОМЕН` без слеша в кінці.
+5. У `admin/config.yml` замініть `site_url` на `https://ДОМЕН/`, а в Cloudflare у Worker'і `sveltia-cms-auth` допишіть `ДОМЕН` у `ALLOWED_DOMAINS`.
+
+Старі адреси `…github.io/kushnytsia-lyceum/` GitHub автоматично перенаправляє на домен.
+
 ## Адмін-панель: новини, документи, фото вручну
 
 Панель відкривається за адресою `https://ВАШ-САЙТ/admin/`. Входити потрібно через обліковий запис GitHub. Усе, що ви збережете, потрапляє в репозиторій, а сайт оновлюється за хвилину-дві.
@@ -151,8 +167,8 @@ FB_PAGE_ID=... FB_PAGE_TOKEN=... node scripts/sync-facebook.mjs
 Пости з Facebook та ручні новини не заважають одне одному: перші живуть у `posts.json`, другі в `posts-manual.json`.
 
 **Налаштування (один раз)**
-1. У `admin/config.yml` замініть `repo` на свій репозиторій (`логін/назва`), `site_url` на адресу сайту.
-2. Панель входить через GitHub, для цього потрібен безкоштовний сервіс авторизації. Найпростіше розгорнути [sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth) на Cloudflare Workers за інструкцією в його README: створіть OAuth App у GitHub (Settings → Developer settings → OAuth Apps), де callback це адреса воркера з `/callback`, а потім додайте Client ID і Secret у змінні воркера. Адресу воркера вставте в `base_url` у `config.yml`. **Налаштовано:** сервіс `https://sveltia-cms-auth.ostolosh.workers.dev` (Cloudflare, акаунт ostolosh), OAuth App «Сайт Кушницького ліцею» на GitHub; змінні воркера `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ALLOWED_DOMAINS=ostolosh.github.io`. Щоб людина могла увійти, додайте її акаунт GitHub у репозиторій: Settings → Collaborators.
+1. У `admin/config.yml` замініть `repo` на свій репозиторій (`власник/назва`, зараз `education-zakarpattia-ua/kushnytsia-lyceum`), `site_url` на адресу сайту (зараз `https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/`, після підключення домену — власний домен).
+2. Панель входить через GitHub, для цього потрібен безкоштовний сервіс авторизації. Найпростіше розгорнути [sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth) на Cloudflare Workers за інструкцією в його README: створіть OAuth App у GitHub (Settings → Developer settings → OAuth Apps), де callback це адреса воркера з `/callback`, а потім додайте Client ID і Secret у змінні воркера. Адресу воркера вставте в `base_url` у `config.yml`. **Налаштовано:** сервіс `https://sveltia-cms-auth.ostolosh.workers.dev` (Cloudflare, акаунт ostolosh), OAuth App «Сайт Кушницького ліцею» на GitHub; змінні воркера `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ALLOWED_DOMAINS` — домени, з яких дозволено вхід (через кому): `education-zakarpattia-ua.github.io` і власний домен сайту. Оскільки репозиторій належить організації, власник організації має дозволити цей OAuth-застосунок: Organization → Settings → **Third-party Access → OAuth application policy** (або схвалити запит, який з'явиться після першого входу). Щоб людина могла увійти, додайте її акаунт GitHub у репозиторій: Settings → Collaborators (або через команду організації).
 3. Кожному, хто має редагувати сайт, дайте доступ до репозиторію: **Settings → Collaborators** з правом Write. Усі зміни записуються в історію з іменем автора.
 
 **Чого панель не робить**: розклад уроків редагується файлом `data/schedule.csv`, а Facebook-пости оновлюються самі за розкладом.

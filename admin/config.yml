@@ -1,14 +1,15 @@
 # Адмін-панель сайту ліцею (Sveltia CMS, сумісна з Decap CMS).
-# Адреса панелі: https://ostolosh.github.io/kushnytsia-lyceum/admin/
+# Адреса панелі: https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/admin/
+# (після підключення власного домену: https://ДОМЕН/admin/ — тоді оновіть і site_url нижче)
 
 backend:
   name: github
-  repo: ostolosh/kushnytsia-lyceum
+  repo: education-zakarpattia-ua/kushnytsia-lyceum
   branch: main
   base_url: https://sveltia-cms-auth.ostolosh.workers.dev  # сервіс входу через GitHub (Cloudflare Workers)
 
 locale: uk
-site_url: https://ostolosh.github.io/kushnytsia-lyceum/
+site_url: https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/
 media_folder: uploads/files       # куди потрапляють завантажені фото й документи
 public_folder: uploads/files
 

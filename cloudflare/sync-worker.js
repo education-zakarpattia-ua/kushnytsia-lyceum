@@ -3,12 +3,12 @@
 //
 // Запускає workflow о рівних годинах за Києвом (00:00, 02:00 … 22:00), у будь-який сезон.
 // Налаштування в Cloudflare (Workers & Pages → lyceum-sync → Settings):
-//   • Variables and Secrets: секрет GITHUB_TOKEN — fine-grained токен GitHub лише для цього
-//     репозиторію з одним дозволом Actions: Read and write;
+//   • Variables and Secrets: секрет GITHUB_TOKEN — fine-grained токен GitHub, власник (Resource owner)
+//     організація education-zakarpattia-ua, лише для цього репозиторію, з одним дозволом Actions: Read and write;
 //   • Trigger events → Cron Triggers: 0 * * * *  (щогодини; непарні години Worker сам пропускає).
 // Інструкція: README.md, розділ «Надійний запуск синхронізацій (Cloudflare)».
 
-const REPO = "ostolosh/kushnytsia-lyceum";
+const REPO = "education-zakarpattia-ua/kushnytsia-lyceum";
 const WORKFLOWS = ["sync-facebook.yml", "sync-ucoz.yml"];
 
 function kyivHour(time) {
