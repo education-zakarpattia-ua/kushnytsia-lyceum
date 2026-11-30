@@ -415,6 +415,29 @@ tr.now td { background: color-mix(in srgb, var(--sun) 30%, var(--surface)); font
 dl.contacts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 24px; margin: 0; }
 dl.contacts dt { color: var(--muted); }
 dl.contacts dd { margin: 0; overflow-wrap: anywhere; }
+/* кнопки соцмереж */
+.social { display: flex; flex-wrap: wrap; gap: 10px; }
+.soc { --brand: #1877f2; display: inline-flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 18px 8px 8px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.soc[hidden] { display: none; }
+.soc.tg { --brand: #1d93d2; }
+.soc.vb { --brand: #7360f2; }
+.soc .ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--brand); color: #fff; }
+.soc .ic svg { width: 22px; height: 22px; }
+.soc .tx { display: flex; flex-direction: column; line-height: 1.15; }
+.soc .tx b { font-size: 16px; }
+.soc .tx small { font-size: 13px; color: var(--muted); }
+.soc:hover { border-color: var(--brand); transform: translateY(-1px); box-shadow: 0 6px 18px -10px var(--brand); }
+.soc:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.social.compact .soc { min-height: 48px; padding-right: 16px; }
+.social.compact .soc .ic { width: 34px; height: 34px; }
+.social.compact .soc .ic svg { width: 19px; height: 19px; }
+.follow { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-top: 28px; padding: 18px 20px; border-radius: var(--r); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border: 1px solid var(--line); }
+.follow > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.follow > div:first-child b { font-size: 18px; }
+.follow > div:first-child span { color: var(--muted); font-size: 15px; }
+.soc-wrap { margin-top: 22px; }
+.soc-wrap .eyebrow { display: block; margin-bottom: 10px; }
+@media (max-width: 520px) { .follow .social, .follow .soc { width: 100%; } }
 footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(safe-area-inset-bottom, 0px)); color: var(--muted); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 /* розклад */
@@ -896,8 +919,8 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
   "formAccessKey": "",
   "email": "kyshnica-soh@ukr.net",
   "phone": "(031-44) 73-393",
-  "telegram": "",
-  "viber": "",
+  "telegram": "https://t.me/kushnytsia_liceum",
+  "viber": "https://invite.viber.com/?g2=AQA6BQifv4%2BRVVeHRkajfSRUXm%2BycuOoZBJoF14ZORd0YrxOBo%2BVpXI9aYbnb2T7",
   "facebook": "",
   "palette": "sky",
   "sheets": {
@@ -1245,7 +1268,7 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-11-30T06:10:56.352Z",
+  "updated": "2026-11-30T20:49:12.914Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -5063,7 +5086,10 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Ресурси": "Resources",
  "Копіювати посилання": "Copy link",
  "Посилання скопійовано ✓": "Link copied ✓",
- "Скопіюйте посилання:": "Copy the link:"
+ "Скопіюйте посилання:": "Copy the link:",
+ "Ми в мережах": "Follow us",
+ "Новини ліцею — у вашому телефоні": "Lyceum news on your phone",
+ "Підпишіться, і нові публікації приходитимуть самі.": "Subscribe and new posts will reach you automatically."
 }</script>
 <!--/I18N-->
 <script>
@@ -5182,6 +5208,14 @@ window.__sheetOr = function (name, fallback) {
       <div class="newsfoot">
         <button type="button" id="moreBtn" hidden>Показати ще</button>
         <span id="syncInfo"></span>
+      </div>
+      <div class="follow">
+        <div><b>Новини ліцею — у вашому телефоні</b><span>Підпишіться, і нові публікації приходитимуть самі.</span></div>
+        <div class="social">
+          <a class="soc fb" data-net="facebook" href="https://www.facebook.com/" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21.5v-7.7h2.6l.4-3.1h-3V8.8c0-.9.3-1.5 1.5-1.5h1.6V4.6c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3.1h2.6v7.7z"/></svg></span><span class="tx"><b>Facebook</b><small>Сторінка ліцею</small></span></a>
+          <a class="soc tg" data-net="telegram" href="#" target="_blank" rel="noopener" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4 3.2 11c-1.2.5-1.1 1.1-.2 1.4l4.4 1.4 1.7 5.2c.2.6.4.8.8.8s.6-.2.9-.5l2.1-2 4.4 3.3c.8.4 1.4.2 1.6-.8l2.9-13.7c.3-1.2-.5-1.7-1.5-1.3zM9.5 14.2l8.2-5.2c.4-.2.7-.1.4.2l-7 6.3-.3 3-1.3-4.3z"/></svg></span><span class="tx"><b>Telegram</b><small>Канал ліцею</small></span></a>
+          <a class="soc vb" data-net="viber" href="#" target="_blank" rel="noopener" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 3C7 3 3.8 5.4 3.8 10.2c0 2.8 1.1 4.7 3 5.8v3.6l3-2.4c.7.1 1.4.2 2.2.2 5 0 8.2-2.4 8.2-7.2S17 3 12 3z"/><path fill="currentColor" d="M9.4 6.9c.3-.3.8-.3 1 .1l1 1.3c.2.3.2.7-.1 1l-.5.5c.4.9 1.1 1.6 2 2l.5-.5c.3-.3.7-.3 1-.1l1.3 1c.3.3.4.7.1 1l-.6.6c-.6.6-1.6.7-2.4.2a10 10 0 0 1-3.7-3.7c-.5-.8-.4-1.8.2-2.4z"/></svg></span><span class="tx"><b>Viber</b><small>Канал ліцею</small></span></a>
+        </div>
       </div>
     </div>
   </section>
@@ -5361,8 +5395,14 @@ window.__sheetOr = function (name, fallback) {
           <dt>Телефон</dt><dd>(031-44) 73-393 (приймальня)</dd>
           <dt>Пошта</dt><dd>kyshnica-soh@ukr.net</dd>
           <dt>Старий сайт</dt><dd><a href="https://kyshnica-soh.ucoz.ua/" target="_blank" rel="noopener">kyshnica-soh.ucoz.ua</a></dd>
-          <dt>Facebook</dt><dd><a id="fbLink" href="https://www.facebook.com/" rel="noopener">Сторінка ліцею</a></dd>
         </dl>
+        <div class="soc-wrap"><span class="eyebrow">Ми в мережах</span>
+        <div class="social compact">
+          <a class="soc fb" data-net="facebook" href="https://www.facebook.com/" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21.5v-7.7h2.6l.4-3.1h-3V8.8c0-.9.3-1.5 1.5-1.5h1.6V4.6c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3.1h2.6v7.7z"/></svg></span><span class="tx"><b>Facebook</b><small>Сторінка ліцею</small></span></a>
+          <a class="soc tg" data-net="telegram" href="#" target="_blank" rel="noopener" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4 3.2 11c-1.2.5-1.1 1.1-.2 1.4l4.4 1.4 1.7 5.2c.2.6.4.8.8.8s.6-.2.9-.5l2.1-2 4.4 3.3c.8.4 1.4.2 1.6-.8l2.9-13.7c.3-1.2-.5-1.7-1.5-1.3zM9.5 14.2l8.2-5.2c.4-.2.7-.1.4.2l-7 6.3-.3 3-1.3-4.3z"/></svg></span><span class="tx"><b>Telegram</b><small>Канал ліцею</small></span></a>
+          <a class="soc vb" data-net="viber" href="#" target="_blank" rel="noopener" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 3C7 3 3.8 5.4 3.8 10.2c0 2.8 1.1 4.7 3 5.8v3.6l3-2.4c.7.1 1.4.2 2.2.2 5 0 8.2-2.4 8.2-7.2S17 3 12 3z"/><path fill="currentColor" d="M9.4 6.9c.3-.3.8-.3 1 .1l1 1.3c.2.3.2.7-.1 1l-.5.5c.4.9 1.1 1.6 2 2l.5-.5c.3-.3.7-.3 1-.1l1.3 1c.3.3.4.7.1 1l-.6.6c-.6.6-1.6.7-2.4.2a10 10 0 0 1-3.7-3.7c-.5-.8-.4-1.8.2-2.4z"/></svg></span><span class="tx"><b>Viber</b><small>Канал ліцею</small></span></a>
+        </div>
+        </div>
         <!-- Форму звернень тимчасово вимкнено: щоб повернути, приберіть hidden і клас no-form -->
         <form class="form" id="contactForm" novalidate hidden>
           <h3 style="font-size:19px">Написати до ліцею</h3>
@@ -5794,7 +5834,7 @@ window.__sheetOr = function (name, fallback) {
     var u = new Date(data.updated);
     info.textContent = manual.length && data.source !== "facebook" ? "" : data.source === "legacy" ? _t("Показано новини зі старого сайту. Нові публікації з'являться після підключення Facebook.") : (isNaN(u) ? "" : _tf("Оновлено {d}", { d: fmt.format(u) }));
     if (window.__lang === "en" && POSTS.length) info.textContent = (info.textContent ? info.textContent + " " : "") + _t("Більшість новин опубліковано українською.");
-    if (data.pageUrl && data.source === "facebook") document.getElementById("fbLink").href = data.pageUrl;
+    if (data.pageUrl && data.source === "facebook" && !window.__fbSet) [].forEach.call(document.querySelectorAll('.soc[data-net="facebook"]'), function (a) { a.href = data.pageUrl; });
   }).catch(function () { grid.textContent = _t("Не вдалося завантажити новини. Спробуйте оновити сторінку."); });
 
   // допоміжні списки
@@ -6727,11 +6767,12 @@ window.__sheetOr = function (name, fallback) {
   }).catch(function () {});
   window.loadData("site.json").then(function (s) {
     site = s || {};
-    var dl = $("contactList");
-    [["Telegram", site.telegram], ["Viber", site.viber]].forEach(function (r) {
-      var u = safeUrl(r[1]); if (!u) return; var dt = el("dt", "", r[0]), dd = el("dd"), a = el("a", "", _t("Канал ліцею")); a.href = u; a.target = "_blank"; a.rel = "noopener"; dd.appendChild(a); dl.appendChild(dt); dl.appendChild(dd);
+    // кнопки соцмереж (під новинами й у контактах): Telegram і Viber показуються, лише якщо посилання задано
+    if (safeUrl(site.facebook)) window.__fbSet = true;
+    ["facebook", "telegram", "viber"].forEach(function (net) {
+      var u = safeUrl(site[net]);
+      [].forEach.call(document.querySelectorAll('.soc[data-net="' + net + '"]'), function (a) { if (u) { a.href = u; a.hidden = false; } else if (net !== "facebook") a.hidden = true; });
     });
-    if (safeUrl(site.facebook)) $("fbLink").href = site.facebook;
   }).catch(function () {});
   var form = $("contactForm"), st = $("fStatus"), btn = $("fSend");
   function say(msg, cls) { st.textContent = msg; st.className = "status " + (cls || ""); }
