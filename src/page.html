@@ -284,7 +284,7 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .album .ph.cert { background: var(--surface); }
 .album .ph.cert img { object-fit: contain; }
 /* дошки пошани */
-/* окремі сторінки всередині головної (Вчителі, Їдальня): на головній сховані */
+/* окремі сторінки всередині головної (Вчителі, Їдальня, Гуртки, Класи): на головній сховані */
 #top:not([data-page]) > .pagesec { display: none !important; }
 #top[data-page] > :not(.pageon) { display: none !important; }
 #top[data-page] > .pageon { padding-top: 28px; }
@@ -493,6 +493,8 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
       <a class="keep" href="#rozklad">Розклад</a>
       <a href="#about">Про ліцей</a>
       <a href="#staff">Вчителі</a>
+      <a id="navClubs" href="#clubs" hidden>Гуртки</a>
+      <a id="navClasses" href="#classes" hidden>Класи</a>
       <a id="navCanteen" href="#canteen" hidden>Їдальня</a>
       <a href="#cabinets">Кабінети</a>
       <a href="#achievements">Досягнення</a>
@@ -5089,7 +5091,8 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Скопіюйте посилання:": "Copy the link:",
  "Ми в мережах": "Follow us",
  "Новини ліцею — у вашому телефоні": "Lyceum news on your phone",
- "Підпишіться, і нові публікації приходитимуть самі.": "Subscribe and new posts will reach you automatically."
+ "Підпишіться, і нові публікації приходитимуть самі.": "Subscribe and new posts will reach you automatically.",
+ "Позакласна діяльність": "Extracurricular activities"
 }</script>
 <!--/I18N-->
 <script>
@@ -5279,7 +5282,7 @@ window.__sheetOr = function (name, fallback) {
     <div class="wrap">
       <span class="eyebrow">Про нас</span>
       <h2>Школа з історією з 1953 року</h2>
-      <div class="chips quick"><a class="chip" href="#staff">Вчителі</a><a class="chip" id="qlClasses" href="#classes" hidden>Класи</a><a class="chip" id="qlGallery" href="#gallery" hidden>Фотогалерея</a><a class="chip" id="qlCanteen" href="#canteen" hidden>Їдальня</a><a class="chip" id="qlEvents" href="#events" hidden>Події</a><a class="chip" id="qlPolls" href="#polls" hidden>Опитування</a><a class="chip" id="qlHonor" href="#honor" hidden>Дошки пошани</a></div>
+      <div class="chips quick"><a class="chip" href="#staff">Вчителі</a><a class="chip" id="qlClubs" href="#clubs" hidden>Гуртки та секції</a><a class="chip" id="qlClasses" href="#classes" hidden>Класи</a><a class="chip" id="qlGallery" href="#gallery" hidden>Фотогалерея</a><a class="chip" id="qlCanteen" href="#canteen" hidden>Їдальня</a><a class="chip" id="qlEvents" href="#events" hidden>Події</a><a class="chip" id="qlPolls" href="#polls" hidden>Опитування</a><a class="chip" id="qlHonor" href="#honor" hidden>Дошки пошани</a></div>
       <div class="cols">
         <div>
           <p>Ліцей заснований у 1953 році, у нинішньому будинку працює з 1979 року. Тут навчаються діти 1–11 класів: початкова, основна та старша школа.</p>
@@ -5292,8 +5295,14 @@ window.__sheetOr = function (name, fallback) {
           <div class="fact"><b>1–11</b><span>класи</span></div>
         </div>
       </div>
-      <h3 id="clubs" style="font-size:19px;margin-top:40px">Гуртки та секції</h3>
-      <div class="chips filters" id="clubFilter" role="group" aria-label="Напрям" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <section id="clubs" hidden>
+    <div class="wrap">
+      <span class="eyebrow">Позакласна діяльність</span>
+      <h2>Гуртки та секції</h2>
+      <div class="chips filters" id="clubFilter" role="group" aria-label="Напрям"></div>
       <div class="albums club-grid" id="clubGrid" style="margin-top:16px"></div>
     </div>
   </section>
@@ -5964,7 +5973,7 @@ window.__sheetOr = function (name, fallback) {
     });
     document.getElementById("clsTotal").textContent = total || "—";
     if (d.asOf) { var dt = new Date(d.asOf), el = document.getElementById("clsAsOf"); if (!isNaN(dt)) { el.textContent = _tf("Станом на {d}", { d: dt.toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { day: "numeric", month: "long", year: "numeric" }) }); el.hidden = false; } }
-    document.getElementById("classes").hidden = false; document.getElementById("qlClasses").hidden = false;
+    document.getElementById("classes").hidden = false; document.getElementById("qlClasses").hidden = false; document.getElementById("navClasses").hidden = false;
     window.__addIdx(items.map(function (c) { return { k: "Класи", title: c.name, text: [_t("Класний керівник"), c.teacher ? _tn(c.teacher) : ""].join(" "), hash: "classes" }; }));
   }).catch(function () {});
   // ---------- сторінки з текстом (перенесені зі старого сайту й створені в адмін-панелі)
@@ -6256,7 +6265,7 @@ window.__sheetOr = function (name, fallback) {
   "use strict";
   var mainV = document.getElementById("top"), schedV = document.getElementById("viewSchedule");
   // Розділи, що відкриваються окремою сторінкою (з меню), а на головній не показуються
-  var PAGES = ["staff", "canteen"];
+  var PAGES = ["staff", "canteen", "clubs", "classes"];
   PAGES.forEach(function (id) {
     var sec = document.getElementById(id); if (!sec) return;
     sec.classList.add("pagesec");
@@ -6678,9 +6687,10 @@ window.__sheetOr = function (name, fallback) {
   Promise.all([window.loadData("clubs.json"), window.loadData("staff.json").catch(function () { return { groups: [] }; })]).then(function (r) {
     var items = ((r[0] && r[0].items) || []).filter(function (c) { return c && c.title && c.show !== false; });
     if (!items.length) return;
+    $("qlClubs").hidden = false; $("navClubs").hidden = false;
     var roles = {};
     ((r[1] && r[1].groups) || []).forEach(function (g) { (g.people || []).forEach(function (p) { if (p && p.name) roles[norm(p.name)] = p.role; }); });
-    gallerySection({ items: items, section: "about", grid: "clubGrid", filter: "clubFilter",
+    gallerySection({ items: items, section: "clubs", grid: "clubGrid", filter: "clubFilter",
       group: function (c) { return c.area; },
       card: function (c) {
         var photos = [c.photo].concat(c.gallery || []).filter(function (x, n, a) { return x && a.indexOf(x) === n; });
