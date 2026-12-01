@@ -463,6 +463,15 @@ footer .fbottom { display: flex; justify-content: space-between; gap: 12px; flex
 footer .fbottom a { color: var(--muted); text-decoration: none; }
 footer .fcopy { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 footer .fbottom a:hover { color: var(--accent); }
+@media (max-width: 760px) { footer .fbottom { padding-right: 68px; } }
+/* плаваюча кнопка «Нагору» */
+.totop { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 40; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 24px -8px rgba(0,0,0,.45); opacity: 0; transform: translateY(16px) scale(.9); pointer-events: none; transition: opacity .2s, transform .2s; }
+.totop.on { opacity: 1; transform: none; pointer-events: auto; }
+.totop:hover { transform: translateY(-2px); }
+.totop:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.totop svg { width: 26px; height: 26px; }
+@media (min-width: 761px) { .totop { right: 24px; bottom: 24px; } }
+@media print { .totop { display: none; } }
 @media (max-width: 760px) { footer .fgrid { grid-template-columns: 1fr 1fr; } footer .fgrid > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 420px) { footer .fgrid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
@@ -5120,11 +5129,11 @@ footer .fbottom a:hover { color: var(--accent); }
  "Досягнення учнів": "Student achievements",
  "Відвідувачам": "For visitors",
  "Документи й публічна інформація": "Documents and public information",
- "Нагору ↑": "Back to top ↑",
  "Заклад загальної середньої освіти, 1–11 класи. Працює з 1953 року.": "General secondary school, grades 1–11. Founded in 1953.",
  "Кушницький ліцей Керецьківської сільської ради": "Kushnytsia Lyceum of Keretsky Village Council",
  "Код ЄДРПОУ 22100096": "EDRPOU code 22100096",
- "Вхід для адміністратора": "Administrator login"
+ "Вхід для адміністратора": "Administrator login",
+ "Нагору": "Back to top"
 }</script>
 <!--/I18N-->
 <script>
@@ -5551,9 +5560,23 @@ window.__sheetOr = function (name, fallback) {
     <div class="fbottom">
       <span class="fcopy"><span>© <span id="footYear">2026</span> Кушницький ліцей Керецьківської сільської ради</span><span>Код ЄДРПОУ 22100096</span></span>
       <script>document.getElementById("footYear").textContent = new Date().getFullYear();</script>
-      <a href="#top">Нагору ↑</a>
     </div>
   </div>
+  <button type="button" class="totop" data-totop aria-label="Нагору" title="Нагору" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  <script>
+  // кнопка «Нагору»: з'являється, коли сторінку прогорнуто на півтора екрана; гортає вгору, не змінюючи сторінку
+  (function () {
+    var b = document.querySelector(".totop"), on = false;
+    function upd() { var v = window.scrollY > window.innerHeight * 1.5; if (v !== on) { on = v; b.classList.toggle("on", v); b.tabIndex = v ? 0 : -1; } }
+    window.addEventListener("scroll", upd, { passive: true }); window.addEventListener("resize", upd); upd();
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest("[data-totop]")) return;
+      var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+      var f = document.querySelector(".brand"); if (f) f.focus({ preventScroll: true });
+    });
+  })();
+  </script>
 </footer>
 
 <script>
