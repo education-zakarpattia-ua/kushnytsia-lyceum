@@ -1,6 +1,6 @@
 # Адмін-панель сайту ліцею (Sveltia CMS, сумісна з Decap CMS).
-# Адреса панелі: https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/admin/
-# Після підключення домену: https://kushnytsia-lyceum.education.zakarpattia.ua/admin/ — тоді оновіть і site_url нижче
+# Адреса панелі: https://kushnytsia-lyceum.education.zakarpattia.ua/admin/
+# (вхід працює лише з доменів, перелічених у змінній ALLOWED_DOMAINS Worker'а sveltia-cms-auth у Cloudflare)
 
 backend:
   name: github
@@ -9,7 +9,7 @@ backend:
   base_url: https://sveltia-cms-auth.ostolosh.workers.dev  # сервіс входу через GitHub (Cloudflare Workers)
 
 locale: uk
-site_url: https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/
+site_url: https://kushnytsia-lyceum.education.zakarpattia.ua/
 media_folder: uploads/files       # куди потрапляють завантажені фото й документи
 public_folder: uploads/files
 
