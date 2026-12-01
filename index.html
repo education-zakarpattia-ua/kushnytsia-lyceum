@@ -453,7 +453,23 @@ dl.contacts dd { margin: 0; overflow-wrap: anywhere; }
 .soc-wrap { margin-top: 22px; }
 .soc-wrap .eyebrow { display: block; margin-bottom: 10px; }
 @media (max-width: 520px) { .follow .social, .follow .soc { width: 100%; } }
-footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(safe-area-inset-bottom, 0px)); color: var(--muted); font-size: 14px; }
+footer { border-top: 1px solid var(--line); padding-block: 40px max(24px, env(safe-area-inset-bottom, 0px)); color: var(--muted); font-size: 14px; }
+footer .fgrid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px 40px; }
+footer .fcol { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+footer .fcol p { margin: 0; max-width: 40ch; }
+footer .fcol b { color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+footer .fcol a:not(.brand):not(.soc) { color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+footer .fcol a:not(.brand):not(.soc):hover { color: var(--accent); text-decoration: underline; }
+footer .brand { margin-bottom: 4px; }
+footer .fsoc { display: flex; gap: 8px; margin-top: 6px; }
+.soc.icon-only { padding: 0; min-height: 0; border: 0; background: none; border-radius: 50%; }
+.soc.icon-only .ic { width: 36px; height: 36px; }
+.soc.icon-only .ic svg { width: 20px; height: 20px; }
+footer .fbottom { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); }
+footer .fbottom a { color: var(--muted); text-decoration: none; }
+footer .fbottom a:hover { color: var(--accent); }
+@media (max-width: 760px) { footer .fgrid { grid-template-columns: 1fr 1fr; } footer .fgrid > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 420px) { footer .fgrid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 /* розклад */
 .pagehead { padding-block: 40px 8px; }
@@ -4632,7 +4648,6 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Google Календар": "Google Calendar",
  "{n} фото": "{n} photos",
  "{n} хв": "{n} min",
- "© Кушницький ліцей. Новини публікуються на сайті та синхронізуються зі сторінки у Facebook.": "© Kushnytsia Lyceum. News is published on this site and synchronised from our Facebook page.",
  "Інше": "Other",
  "Їдальня": "Canteen",
  "Адреса": "Address",
@@ -5106,7 +5121,11 @@ footer { border-top: 1px solid var(--line); padding-block: 28px max(28px, env(sa
  "Підпишіться, і нові публікації приходитимуть самі.": "Subscribe and new posts will reach you automatically.",
  "Позакласна діяльність": "Extracurricular activities",
  "Навчання": "Learning",
- "Досягнення учнів": "Student achievements"
+ "Досягнення учнів": "Student achievements",
+ "Заклад загальної середньої освіти I–III ступенів. Працює з 1953 року.": "General secondary school (grades 1–11). Founded in 1953.",
+ "Відвідувачам": "For visitors",
+ "Документи й публічна інформація": "Documents and public information",
+ "Нагору ↑": "Back to top ↑"
 }</script>
 <!--/I18N-->
 <script>
@@ -5508,7 +5527,35 @@ window.__sheetOr = function (name, fallback) {
   <div class="mbody"><input type="search" id="q" placeholder="Новини, документи, вчителі, предмети…" autocomplete="off" aria-label="Запит"><div class="res" id="results"></div></div>
 </dialog>
 
-<footer><div class="wrap">© Кушницький ліцей. Новини публікуються на сайті та синхронізуються зі сторінки у Facebook.</div></footer>
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fcol">
+        <a class="brand" href="#top"><span class="mark">К</span><span>Кушницький<br>ліцей</span></a>
+        <p>Заклад загальної середньої освіти I–III ступенів. Працює з 1953 року.</p>
+        <p>90151, Закарпатська область, Хустський район, с. Кушниця, вул. Шкільна, 29</p>
+      </div>
+      <div class="fcol">
+        <b>Контакти</b>
+        <a href="tel:+380314473393">(031-44) 73-393</a>
+        <a href="mailto:kyshnica-soh@ukr.net">kyshnica-soh@ukr.net</a>
+        <div class="fsoc"><a class="soc fb icon-only" data-net="facebook" href="https://www.facebook.com/" target="_blank" rel="noopener" aria-label="Facebook"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21.5v-7.7h2.6l.4-3.1h-3V8.8c0-.9.3-1.5 1.5-1.5h1.6V4.6c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3.1h2.6v7.7z"/></svg></span></a><a class="soc tg icon-only" data-net="telegram" href="#" target="_blank" rel="noopener" aria-label="Telegram" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4 3.2 11c-1.2.5-1.1 1.1-.2 1.4l4.4 1.4 1.7 5.2c.2.6.4.8.8.8s.6-.2.9-.5l2.1-2 4.4 3.3c.8.4 1.4.2 1.6-.8l2.9-13.7c.3-1.2-.5-1.7-1.5-1.3zM9.5 14.2l8.2-5.2c.4-.2.7-.1.4.2l-7 6.3-.3 3-1.3-4.3z"/></svg></span></a><a class="soc vb icon-only" data-net="viber" href="#" target="_blank" rel="noopener" aria-label="Viber" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 3C7 3 3.8 5.4 3.8 10.2c0 2.8 1.1 4.7 3 5.8v3.6l3-2.4c.7.1 1.4.2 2.2.2 5 0 8.2-2.4 8.2-7.2S17 3 12 3z"/><path fill="currentColor" d="M9.4 6.9c.3-.3.8-.3 1 .1l1 1.3c.2.3.2.7-.1 1l-.5.5c.4.9 1.1 1.6 2 2l.5-.5c.3-.3.7-.3 1-.1l1.3 1c.3.3.4.7.1 1l-.6.6c-.6.6-1.6.7-2.4.2a10 10 0 0 1-3.7-3.7c-.5-.8-.4-1.8.2-2.4z"/></svg></span></a></div>
+      </div>
+      <div class="fcol">
+        <b>Відвідувачам</b>
+        <a href="#docs">Документи й публічна інформація</a>
+        <a href="#admission">Вступ</a>
+        <a href="#rozklad">Розклад уроків</a>
+        <a href="#staff">Вчителі</a>
+      </div>
+    </div>
+    <div class="fbottom">
+      <span>© <span id="footYear">2026</span> Кушницький ліцей</span>
+      <script>document.getElementById("footYear").textContent = new Date().getFullYear();</script>
+      <a href="#top">Нагору ↑</a>
+    </div>
+  </div>
+</footer>
 
 <script>
 /* Мова (UA/EN), тема (авто/світла/темна) і допоміжні функції перекладу.
@@ -6823,7 +6870,7 @@ window.__sheetOr = function (name, fallback) {
   }).catch(function () {});
   window.loadData("site.json").then(function (s) {
     site = s || {};
-    // кнопки соцмереж (під новинами й у контактах): Telegram і Viber показуються, лише якщо посилання задано
+    // кнопки соцмереж (під новинами, у контактах і внизу сторінки): Telegram і Viber показуються, лише якщо посилання задано
     if (safeUrl(site.facebook)) window.__fbSet = true;
     ["facebook", "telegram", "viber"].forEach(function (net) {
       var u = safeUrl(site[net]);
