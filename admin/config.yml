@@ -254,6 +254,7 @@ collections:
                   - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: Вчитель, name: teacher, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Список береться з розділу «Вчителі»: новий працівник з'явиться тут за 1–2 хвилини після збереження." }
+                  - { label: "Вчитель через тиждень", name: teacher2, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель." }
                   - { label: Кабінет, name: room, widget: string, required: false }
               - label: Вівторок
                 name: tue
@@ -265,6 +266,7 @@ collections:
                   - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: Вчитель, name: teacher, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Список береться з розділу «Вчителі»: новий працівник з'явиться тут за 1–2 хвилини після збереження." }
+                  - { label: "Вчитель через тиждень", name: teacher2, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель." }
                   - { label: Кабінет, name: room, widget: string, required: false }
               - label: Середа
                 name: wed
@@ -276,6 +278,7 @@ collections:
                   - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: Вчитель, name: teacher, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Список береться з розділу «Вчителі»: новий працівник з'явиться тут за 1–2 хвилини після збереження." }
+                  - { label: "Вчитель через тиждень", name: teacher2, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель." }
                   - { label: Кабінет, name: room, widget: string, required: false }
               - label: Четвер
                 name: thu
@@ -287,6 +290,7 @@ collections:
                   - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: Вчитель, name: teacher, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Список береться з розділу «Вчителі»: новий працівник з'явиться тут за 1–2 хвилини після збереження." }
+                  - { label: "Вчитель через тиждень", name: teacher2, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель." }
                   - { label: Кабінет, name: room, widget: string, required: false }
               - label: П'ятниця
                 name: fri
@@ -298,6 +302,7 @@ collections:
                   - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: Вчитель, name: teacher, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Список береться з розділу «Вчителі»: новий працівник з'явиться тут за 1–2 хвилини після збереження." }
+                  - { label: "Вчитель через тиждень", name: teacher2, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель." }
                   - { label: Кабінет, name: room, widget: string, required: false }
           - label: Дзвінки
             name: bells
