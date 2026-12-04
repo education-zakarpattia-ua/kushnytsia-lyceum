@@ -2,28 +2,28 @@
  "asOf": "2026-11-23",
  "items": [
   {
-   "name": "1-А",
+   "name": "1",
    "teacher": "",
    "students": 0,
    "boys": 0,
    "girls": 0
   },
   {
-   "name": "2-А",
+   "name": "2",
    "teacher": "",
    "students": 0,
    "boys": 0,
    "girls": 0
   },
   {
-   "name": "3-А",
+   "name": "3",
    "teacher": "",
    "students": 0,
    "boys": 0,
    "girls": 0
   },
   {
-   "name": "4-А",
+   "name": "4",
    "teacher": "",
    "students": 0,
    "boys": 0,
@@ -58,7 +58,7 @@
    "girls": 0
   },
   {
-   "name": "7-А",
+   "name": "7",
    "teacher": "",
    "students": 0,
    "boys": 0,
@@ -93,14 +93,14 @@
    "girls": 0
   },
   {
-   "name": "10-А",
+   "name": "10",
    "teacher": "Калинич Людмила Юріївна",
    "students": 21,
    "boys": 10,
    "girls": 11
   },
   {
-   "name": "11-А",
+   "name": "11",
    "teacher": "",
    "students": 0,
    "boys": 0,

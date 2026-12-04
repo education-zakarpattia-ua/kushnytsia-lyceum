@@ -116,7 +116,6 @@
  "Погоджуюся на обробку моїх персональних даних для відповіді на звернення.": "I agree to the processing of my personal data in order to receive a reply.",
  "Поділитися: {n}": "Share: {n}",
  "Події": "Events",
- "Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею додається файлом data/schedule.csv.": "A sample timetable is shown to check the page layout. The real timetable is added as the file data/schedule.csv.",
  "Показано новини зі старого сайту. Нові публікації з'являться після підключення Facebook.": "News from the old website is shown. New posts will appear once Facebook is connected.",
  "Показати ще": "Show more",
  "Поки що немає публікацій.": "No posts yet.",
@@ -485,5 +484,14 @@
  "Кушницький ліцей Керецьківської сільської ради": "Kushnytsia Lyceum of Keretsky Village Council",
  "Код ЄДРПОУ 22100096": "EDRPOU code 22100096",
  "Вхід для адміністратора": "Administrator login",
- "Нагору": "Back to top"
+ "Нагору": "Back to top",
+ "Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею вноситься в адмін-панелі.": "A sample timetable is shown to check the page layout. The real timetable is entered in the admin panel.",
+ "За вчителем": "By teacher",
+ "Оберіть вчителя.": "Choose a teacher.",
+ "На цьому тижні уроків у розкладі немає.": "No lessons in the timetable this week.",
+ "клас {c}": "class {c}",
+ "Розклад: {t}": "Timetable: {t}",
+ "уроки вчитель розклад": "lessons teacher timetable",
+ "Підпишіться на свій календар уроків: у телефоні з'являться всі ваші уроки в усіх класах (предмет, клас, кабінет), і календар сам оновлюватиметься, коли ліцей змінить розклад. Google Календар може оновлювати підписки з затримкою до доби.": "Subscribe to your lesson calendar: all your lessons in every class (subject, class, room) will appear on your phone and update automatically when the lyceum changes the timetable. Google Calendar may take up to a day to refresh subscriptions.",
+ "Календар уроків: {t}": "Lesson calendar: {t}"
 }

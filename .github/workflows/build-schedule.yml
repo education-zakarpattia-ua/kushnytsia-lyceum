@@ -1,36 +1,57 @@
 name: Оновлення розкладу й календарів
 
-# Запускається, коли хтось змінює data/schedule.csv (наприклад, завантажив новий файл на GitHub).
+# Запускається, коли розклад змінено в адмін-панелі («Розклад уроків» → data/rozklad.json)
+# або змінено список працівників (staff.json): тоді оновлюється й список вчителів для вибору в розкладі.
+# Збирає schedule.json (його показує сайт) і календарі класів calendar/<клас>.ics.
 on:
   push:
     branches: [main]
     paths:
-      - "data/schedule.csv"
+      - "data/rozklad.json"
+      - "staff.json"
+      - "scripts/teachers-list.mjs"
+      - "scripts/build-schedule.mjs"
+      - "scripts/make-calendars.mjs"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+  pages: write
+
+concurrency:
+  group: content-sync
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Створити schedule.json і календарі класів
         run: |
-          node scripts/schedule-from-csv.mjs
+          node scripts/teachers-list.mjs
+          node scripts/build-schedule.mjs
           node scripts/make-calendars.mjs
       - name: Зберегти зміни
+        id: save
         run: |
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
-          git add schedule.json calendar
+          git add -A schedule.json calendar data/teachers.json
           if git diff --cached --quiet; then
             echo "Змін немає"
           else
             git commit -m "Оновлення розкладу й календарів"
-            git push
+            for i in 1 2 3; do git pull --rebase --quiet && git push && break; sleep 5; done
+            echo "changed=1" >> "$GITHUB_OUTPUT"
           fi
+      - name: Оновити сайт
+        if: steps.save.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null || echo "Не вдалося запустити збирання Pages (сайт оновиться з наступним комітом)."
