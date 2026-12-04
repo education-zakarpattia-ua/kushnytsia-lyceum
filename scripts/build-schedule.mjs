@@ -3,9 +3,9 @@
 // Запуск: node scripts/build-schedule.mjs && node scripts/make-calendars.mjs
 //
 // data/rozklad.json:
-//   classes:  [{ class: "7" або "5-А", mon|tue|wed|thu|fri: [{ subject, subject2, teacher: [ПІБ…], teacher2: [ПІБ…], room: [кабінет…] }] }]
+//   classes:  [{ class: "7" або "5-А", mon|tue|wed|thu|fri: [{ subject, subject2, teacher: [ПІБ…], teacher2: [ПІБ…], room: [кабінет…], room2: [кабінет…] }] }]
 //             порядок уроків у дні = номер уроку; урок без предмета = вікно;
-//             subject2 — предмет на другому тижні, якщо уроки чергуються щотижня; teacher2 — його вчитель, якщо інший;
+//             subject2 — предмет на другому тижні, якщо уроки чергуються щотижня; teacher2 і room2 — його вчитель і кабінет, якщо інші;
 //             кілька вчителів в уроці — заняття за групами (кожен веде свою групу); кабінети груп — у room
 //             в тому ж порядку, що й вчителі (список кабінетів — data/rooms.json, scripts/rooms-list.mjs).
 //             предмет, що починається з «—», означає «уроку немає» (для чергування).
@@ -62,10 +62,13 @@ for (const p of parsed) {
       else return null; // вікно
       if (s === "— / —") return null;
       // кабінети — список (за групами — кілька, у порядку вчителів); на сайті й у календарях — рядок через кому
-      const t = names(l.teacher), r = (Array.isArray(l.room) ? l.room : [l.room]).map(str).filter(Boolean).join(", ");
+      const rooms = (x) => (Array.isArray(x) ? x : [x]).map(str).filter(Boolean).join(", ");
+      const t = names(l.teacher), r = rooms(l.room);
       // t2 — хто веде предмет другого тижня, якщо не ті самі вчителі (лише для уроків, що чергуються)
       const t2 = s.includes(" / ") ? names(l.teacher2) : [];
-      return { s, ...(t.length && { t }), ...(t2.length && t2.join() !== t.join() && { t2 }), ...(r && { r }) };
+      // r2 — кабінет предмета другого тижня, якщо інший (напр. фізкультура в спортзалі)
+      const r2 = s.includes(" / ") ? rooms(l.room2) : "";
+      return { s, ...(t.length && { t }), ...(t2.length && t2.join() !== t.join() && { t2 }), ...(r && { r }), ...(r2 && r2 !== r && { r2 }) };
     });
     while (lessons.length && !lessons[lessons.length - 1]) lessons.pop();
     if (lessons.length) days[String(di + 1)] = lessons;

@@ -66,9 +66,10 @@ let files = 0;
 
 // хто веде урок у тиждень варіанта v (t2 — вчителі предмета другого тижня, якщо інші); кілька — заняття за групами
 const teachersOf = (l, v) => (v === 2 && l.t2 ? l.t2 : l.t) || [];
-// кабінет: якщо групи в різних кабінетах («3, 12»), вчитель отримує кабінет своєї групи
+// кабінет тижня варіанта v (r2 — кабінет предмета другого тижня, якщо інший);
+// якщо групи в різних кабінетах («3, 12»), вчитель отримує кабінет своєї групи
 const roomOf = (l, v, who) => {
-  const rooms = String(l.r || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const rooms = String((v === 2 && l.r2) || l.r || "").split(",").map((x) => x.trim()).filter(Boolean);
   if (rooms.length < 2 || !who) return rooms.join(", ");
   const k = teachersOf(l, v).indexOf(who);
   return rooms[k] || rooms.join(", ");
@@ -82,7 +83,7 @@ async function writeCalendar(file, title, uidPrefix, slots, who) {
   const summary = (i, subj, cls, l, v) => `${i + 1}. ${subj}` + (who ? ` · ${cls.name}` + (groups(l, v) ? " (група)" : "") : "");
   const extra = (l, v, cls) => {
     const out = [], room = roomOf(l, v, who), ts = teachersOf(l, v);
-    if (room) out.push(`LOCATION:${esc(/^каб/i.test(room) ? room : "Кабінет " + room)}`);
+    if (room) out.push(`LOCATION:${esc(/^\d/.test(room) ? "Кабінет " + room : room)}`);
     if (!who && ts.length) out.push(`DESCRIPTION:${esc((ts.length > 1 ? "За групами: " : "") + ts.join(", "))}`);
     if (who) out.push(`DESCRIPTION:${esc("Клас " + cls.name + (ts.length > 1 ? ". Заняття за групами: " + ts.join(", ") : ""))}`);
     return out;

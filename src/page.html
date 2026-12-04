@@ -3579,7 +3579,8 @@ footer .fbottom a:hover { color: var(--accent); }
      {
       "s": "Інформатика",
       "t": [
-       "Остолош Владислав Васильович"
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
       ],
       "r": "Кабінет Інформатики"
      },
@@ -3621,7 +3622,11 @@ footer .fbottom a:hover { color: var(--accent); }
     ],
     "3": [
      {
-      "s": "Іноземна мова I / Інформатика"
+      "s": "Іноземна мова I / Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Українська мова"
@@ -3840,7 +3845,12 @@ footer .fbottom a:hover { color: var(--accent); }
     ],
     "2": [
      {
-      "s": "Зарубіжна література"
+      "s": "Інформатика / Фізична культура",
+      "t": [
+       "Остолош Владислав Васильович"
+      ],
+      "r": "Кабінет Інформатики",
+      "r2": "Спортзал"
      },
      {
       "s": "Хімія"
@@ -4570,7 +4580,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Фізика"
      },
      {
-      "s": "Інформатика"
+      "s": "Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Зарубіжна література"
@@ -4669,6 +4683,10 @@ footer .fbottom a:hover { color: var(--accent); }
   }
  ],
  "teachers": [
+  {
+   "id": "kalynych-li",
+   "name": "Калинич Людмила Юріївна"
+  },
   {
    "id": "ostolosh-vv",
    "name": "Остолош Владислав Васильович"
@@ -6229,13 +6247,13 @@ window.__sheetOr = function (name, fallback) {
     return a.getUTCMonth() === b.getUTCMonth() ? f(a, { day: "numeric" }) + "–" + f(b, { day: "numeric", month: "long" }) : f(a, { day: "numeric", month: "short" }) + " – " + f(b, { day: "numeric", month: "short" });
   }
   // вчителі уроку — список (кілька — заняття за групами); у старих даних — рядок
-  // «12» → «каб. 12»; «Кабінет інформатики» лишається як є
-  function cab(r) { return /^каб/i.test(String(r).trim()) ? String(r).trim() : _tf("каб. {n}", { n: r }); }
+  // «12» → «каб. 12»; «Кабінет інформатики», «Спортзал» лишаються як є
+  function cab(r) { r = String(r).trim(); return /^\d/.test(r) ? _tf("каб. {n}", { n: r }) : r; }
   function arr(x) { return x == null || x === "" ? [] : Array.isArray(x) ? x : [x]; }
   function whoOf(l, v) { return arr(v === 2 && l.t2 ? l.t2 : l.t); }
   // кабінет групи вчителя, якщо групи в різних кабінетах («3, 12»)
   function roomOf(l, v, name) {
-    var rooms = String(l.r || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    var rooms = String((v === 2 && l.r2) || l.r || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
     if (rooms.length < 2 || !name) return rooms.join(", ");
     return rooms[whoOf(l, v).indexOf(name)] || rooms.join(", ");
   }
@@ -6244,7 +6262,7 @@ window.__sheetOr = function (name, fallback) {
     var parts = String(l.s).split(" / ");
     if (parts.length !== 2) return { s: l.s, t: whoOf(l, 1), r: l.r };
     var s1 = parts[variant - 1].trim(), s2 = parts[2 - variant].trim();
-    return { s: s1 === "—" ? "" : s1, alt: s2 === "—" ? _t("немає уроку") : s2, t: whoOf(l, variant), r: l.r };
+    return { s: s1 === "—" ? "" : s1, alt: s2 === "—" ? _t("немає уроку") : s2, t: whoOf(l, variant), r: (variant === 2 && l.r2) || l.r };
   }
 
   function nowKyiv() {
@@ -6963,7 +6981,7 @@ window.__sheetOr = function (name, fallback) {
       if (r[2].sample) return [];
       ((r[2] && r[2].classes) || []).forEach(function (c) {
         Object.keys(c.days || {}).forEach(function (day) { (c.days[day] || []).forEach(function (l) {
-          if (l && l.r && (keys.indexOf(norm(l.r)) >= 0 || String(l.r).split(",").some(function (x) { return keys.indexOf(norm(x)) >= 0; }))) { var k = c.name; ids[k] = c.id; (out[k] = out[k] || {})[l.s] = ((out[k] || {})[l.s] || 0) + 1; }
+          if (l && [l.r, l.r2].some(function (r) { return r && (keys.indexOf(norm(r)) >= 0 || String(r).split(",").some(function (x) { return keys.indexOf(norm(x)) >= 0; })); })) { var k = c.name; ids[k] = c.id; (out[k] = out[k] || {})[l.s] = ((out[k] || {})[l.s] || 0) + 1; }
         }); });
       });
       return Object.keys(out).map(function (k) { return { cls: k, id: ids[k], subj: Object.keys(out[k]).map(function (s) { return _t(s) + " (" + out[k][s] + ")"; }).join(", ") }; });
