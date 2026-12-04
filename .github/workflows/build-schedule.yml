@@ -9,6 +9,9 @@ on:
     paths:
       - "data/rozklad.json"
       - "staff.json"
+      - "cabinets.json"
+      - "data/rooms.json"
+      - "scripts/rooms-list.mjs"
       - "scripts/teachers-list.mjs"
       - "scripts/build-schedule.mjs"
       - "scripts/make-calendars.mjs"
@@ -35,6 +38,7 @@ jobs:
       - name: Створити schedule.json і календарі класів
         run: |
           node scripts/teachers-list.mjs
+          node scripts/rooms-list.mjs
           node scripts/build-schedule.mjs
           node scripts/make-calendars.mjs
       - name: Зберегти зміни
@@ -42,7 +46,7 @@ jobs:
         run: |
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
-          git add -A schedule.json calendar data/teachers.json
+          git add -A schedule.json calendar data/teachers.json data/rooms.json
           if git diff --cached --quiet; then
             echo "Змін немає"
           else

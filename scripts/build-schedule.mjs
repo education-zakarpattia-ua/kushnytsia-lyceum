@@ -3,11 +3,11 @@
 // Запуск: node scripts/build-schedule.mjs && node scripts/make-calendars.mjs
 //
 // data/rozklad.json:
-//   classes:  [{ class: "7" або "5-А", mon|tue|wed|thu|fri: [{ subject, subject2, teacher: [ПІБ…], teacher2: [ПІБ…], room }] }]
+//   classes:  [{ class: "7" або "5-А", mon|tue|wed|thu|fri: [{ subject, subject2, teacher: [ПІБ…], teacher2: [ПІБ…], room: [кабінет…] }] }]
 //             порядок уроків у дні = номер уроку; урок без предмета = вікно;
 //             subject2 — предмет на другому тижні, якщо уроки чергуються щотижня; teacher2 — його вчитель, якщо інший;
-//             кілька вчителів в уроці — заняття за групами (кожен веде свою групу); кабінети груп — у room через кому
-//             в тому ж порядку, що й вчителі: «3, 12».
+//             кілька вчителів в уроці — заняття за групами (кожен веде свою групу); кабінети груп — у room
+//             в тому ж порядку, що й вчителі (список кабінетів — data/rooms.json, scripts/rooms-list.mjs).
 //             предмет, що починається з «—», означає «уроку немає» (для чергування).
 //   bells:    [{ from: "08:00", to: "08:45" }]   дзвінки, по порядку уроків
 //   terms:    [{ from: "2026-09-01", to: "2026-12-25" }]   навчальні періоди (для календарів)
@@ -61,7 +61,8 @@ for (const p of parsed) {
       else if (a && !isNone(a)) s = a;
       else return null; // вікно
       if (s === "— / —") return null;
-      const t = names(l.teacher), r = str(l.room);
+      // кабінети — список (за групами — кілька, у порядку вчителів); на сайті й у календарях — рядок через кому
+      const t = names(l.teacher), r = (Array.isArray(l.room) ? l.room : [l.room]).map(str).filter(Boolean).join(", ");
       // t2 — хто веде предмет другого тижня, якщо не ті самі вчителі (лише для уроків, що чергуються)
       const t2 = s.includes(" / ") ? names(l.teacher2) : [];
       return { s, ...(t.length && { t }), ...(t2.length && t2.join() !== t.join() && { t2 }), ...(r && { r }) };

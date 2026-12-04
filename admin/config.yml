@@ -255,7 +255,7 @@ collections:
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: "Вчитель (якщо урок за групами — кілька)", name: teacher, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Якщо клас ділиться на групи (напр. інформатика), виберіть усіх вчителів — кожен побачить урок у своєму розкладі. Список береться з розділу «Вчителі»." }
                   - { label: "Вчитель через тиждень", name: teacher2, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель (або інші вчителі груп)." }
-                  - { label: Кабінет, name: room, widget: string, required: false, hint: "Якщо групи в різних кабінетах — через кому в тому ж порядку, що й вчителі: 3, 12." }
+                  - { label: "Кабінет (якщо урок за групами — кілька)", name: room, widget: relation, multiple: true, collection: schedule, file: rooms, value_field: "rooms.*", search_fields: ["rooms.*"], required: false, hint: "Якщо групи в різних кабінетах, виберіть кабінети в тому ж порядку, що й вчителів. Список береться з розділу «Кабінети й напрями»; спортзал та інші приміщення — у «Список кабінетів»." }
               - label: Вівторок
                 name: tue
                 widget: list
@@ -267,7 +267,7 @@ collections:
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: "Вчитель (якщо урок за групами — кілька)", name: teacher, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Якщо клас ділиться на групи (напр. інформатика), виберіть усіх вчителів — кожен побачить урок у своєму розкладі. Список береться з розділу «Вчителі»." }
                   - { label: "Вчитель через тиждень", name: teacher2, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель (або інші вчителі груп)." }
-                  - { label: Кабінет, name: room, widget: string, required: false, hint: "Якщо групи в різних кабінетах — через кому в тому ж порядку, що й вчителі: 3, 12." }
+                  - { label: "Кабінет (якщо урок за групами — кілька)", name: room, widget: relation, multiple: true, collection: schedule, file: rooms, value_field: "rooms.*", search_fields: ["rooms.*"], required: false, hint: "Якщо групи в різних кабінетах, виберіть кабінети в тому ж порядку, що й вчителів. Список береться з розділу «Кабінети й напрями»; спортзал та інші приміщення — у «Список кабінетів»." }
               - label: Середа
                 name: wed
                 widget: list
@@ -279,7 +279,7 @@ collections:
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: "Вчитель (якщо урок за групами — кілька)", name: teacher, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Якщо клас ділиться на групи (напр. інформатика), виберіть усіх вчителів — кожен побачить урок у своєму розкладі. Список береться з розділу «Вчителі»." }
                   - { label: "Вчитель через тиждень", name: teacher2, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель (або інші вчителі груп)." }
-                  - { label: Кабінет, name: room, widget: string, required: false, hint: "Якщо групи в різних кабінетах — через кому в тому ж порядку, що й вчителі: 3, 12." }
+                  - { label: "Кабінет (якщо урок за групами — кілька)", name: room, widget: relation, multiple: true, collection: schedule, file: rooms, value_field: "rooms.*", search_fields: ["rooms.*"], required: false, hint: "Якщо групи в різних кабінетах, виберіть кабінети в тому ж порядку, що й вчителів. Список береться з розділу «Кабінети й напрями»; спортзал та інші приміщення — у «Список кабінетів»." }
               - label: Четвер
                 name: thu
                 widget: list
@@ -291,7 +291,7 @@ collections:
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: "Вчитель (якщо урок за групами — кілька)", name: teacher, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Якщо клас ділиться на групи (напр. інформатика), виберіть усіх вчителів — кожен побачить урок у своєму розкладі. Список береться з розділу «Вчителі»." }
                   - { label: "Вчитель через тиждень", name: teacher2, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель (або інші вчителі груп)." }
-                  - { label: Кабінет, name: room, widget: string, required: false, hint: "Якщо групи в різних кабінетах — через кому в тому ж порядку, що й вчителі: 3, 12." }
+                  - { label: "Кабінет (якщо урок за групами — кілька)", name: room, widget: relation, multiple: true, collection: schedule, file: rooms, value_field: "rooms.*", search_fields: ["rooms.*"], required: false, hint: "Якщо групи в різних кабінетах, виберіть кабінети в тому ж порядку, що й вчителів. Список береться з розділу «Кабінети й напрями»; спортзал та інші приміщення — у «Список кабінетів»." }
               - label: П'ятниця
                 name: fri
                 widget: list
@@ -303,7 +303,7 @@ collections:
                   - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
                   - { label: "Вчитель (якщо урок за групами — кілька)", name: teacher, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Якщо клас ділиться на групи (напр. інформатика), виберіть усіх вчителів — кожен побачить урок у своєму розкладі. Список береться з розділу «Вчителі»." }
                   - { label: "Вчитель через тиждень", name: teacher2, widget: relation, multiple: true, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Лише для уроків, що чергуються, якщо предмет другого тижня веде інший вчитель (або інші вчителі груп)." }
-                  - { label: Кабінет, name: room, widget: string, required: false, hint: "Якщо групи в різних кабінетах — через кому в тому ж порядку, що й вчителі: 3, 12." }
+                  - { label: "Кабінет (якщо урок за групами — кілька)", name: room, widget: relation, multiple: true, collection: schedule, file: rooms, value_field: "rooms.*", search_fields: ["rooms.*"], required: false, hint: "Якщо групи в різних кабінетах, виберіть кабінети в тому ж порядку, що й вчителів. Список береться з розділу «Кабінети й напрями»; спортзал та інші приміщення — у «Список кабінетів»." }
           - label: Дзвінки
             name: bells
             widget: list
@@ -345,6 +345,13 @@ collections:
         format: json
         fields:
           - { label: Вчителі, name: teachers, widget: list, label_singular: вчителя, hint: "Цей список складається автоматично з розділу «Вчителі» (крім тих, хто більше не працює) після кожного збереження там. Змінювати його вручну не потрібно: зміни буде перезаписано.", field: { label: ПІБ, name: name, widget: string } }
+      - name: rooms
+        label: Список кабінетів
+        file: data/rooms.json
+        format: json
+        fields:
+          - { label: Кабінети (оновлюється сам), name: rooms, widget: list, label_singular: кабінет, required: false, hint: "Складається автоматично з розділу «Кабінети й напрями» і списку нижче за 1–2 хвилини після збереження. Змінювати вручну не потрібно: зміни буде перезаписано.", field: { label: Кабінет, name: room, widget: string } }
+          - { label: Інші приміщення, name: extra, widget: list, label_singular: приміщення, required: false, hint: "Те, чого немає серед кабінетів, але де бувають уроки: Спортзал, Майстерня, Стадіон. Після збереження з'явиться у виборі кабінету в розкладі за 1–2 хвилини.", field: { label: Назва, name: room, widget: string } }
 
   - name: announcement
     label: Оголошення на сайті
@@ -508,7 +515,7 @@ collections:
                 widget: select
                 options: [Мовно-літературна, Математична, Природнича, "Соціальна і здоров'язбережувальна", Громадянська та історична, Технологічна, Інформатична, Мистецька, Фізкультурна, Інше]
               - { label: Номер кабінету, name: room, widget: string, required: false }
-              - { label: Назва в розкладі, name: scheduleRoom, widget: string, required: false, hint: "Як кабінет записаний у полі «Кабінет» уроків у розкладі. Тоді в картці буде видно, які класи тут навчаються." }
+              - { label: Назва в розкладі, name: scheduleRoom, widget: string, required: false, hint: "Під якою назвою кабінет з'являється у виборі кабінету в розкладі (якщо порожньо — береться «Назва»). Зміна назви не переносить уже вибрані в розкладі кабінети." }
               - { label: Кількість робочих місць, name: seats, widget: number, value_type: int, min: 0, required: false }
               - { label: Відповідальний вчитель, name: teacher, widget: string, required: false }
               - { label: Опис, name: description, widget: text, required: false }

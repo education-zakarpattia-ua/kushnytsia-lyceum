@@ -8,28 +8,28 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -38,28 +38,28 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Дизайн і технології",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -68,28 +68,28 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Дизайн і технології",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -98,28 +98,28 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Дизайн і технології",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -128,28 +128,28 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Дизайн і технології",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -161,35 +161,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -198,35 +198,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Англійська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -235,35 +235,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -272,35 +272,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -309,28 +309,28 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -342,35 +342,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -379,35 +379,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Англійська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -416,35 +416,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Англійська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -453,35 +453,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -490,28 +490,28 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Англійська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -523,35 +523,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -560,35 +560,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Англійська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -597,35 +597,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -634,35 +634,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -671,28 +671,28 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Я досліджую світ",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Англійська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -704,42 +704,42 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Здоров'я, безпека та добробут",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -748,49 +748,49 @@
           "subject2": "Інформатика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Природознавство",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -799,35 +799,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Природознавство",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -836,49 +836,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "Християнська етика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Образотворче мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -887,42 +887,42 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -934,42 +934,42 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -978,49 +978,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "Інформатика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Природознавство",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -1029,35 +1029,35 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -1066,49 +1066,49 @@
           "subject2": "Християнська етика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Образотворче мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Природознавство",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -1117,42 +1117,42 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Музичне мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -1164,14 +1164,14 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Образотворче мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
@@ -1181,35 +1181,37 @@
             "Калинич Людмила Юріївна"
           ],
           "teacher2": [],
-          "room": "Кабінет Інформатики"
+          "room": [
+            "Кабінет Інформатики"
+          ]
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Природознавство",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Здоров'я, безпека та добробут",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -1218,49 +1220,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -1272,49 +1274,49 @@
             "Калинич Людмила Юріївна"
           ],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Християнська етика",
           "subject2": "— немає уроку",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -1323,49 +1325,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -1374,49 +1376,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Музичне мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -1428,49 +1430,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Здоров'я, безпека та добробут",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -1479,49 +1481,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -1530,49 +1532,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "Інформатика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "— немає уроку",
           "subject2": "Християнська етика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -1581,49 +1583,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Математика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -1632,49 +1634,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Музичне мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Природознавство",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -1686,49 +1688,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -1737,49 +1739,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -1788,49 +1790,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -1839,49 +1841,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Образотворче мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Здоров'я, безпека та добробут",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -1890,49 +1892,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Музичне мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "Історія",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -1944,49 +1946,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -1995,56 +1997,56 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -2053,49 +2055,49 @@
           "subject2": "Громадянська освіта",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -2104,49 +2106,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "Фінансова грамотність",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -2155,49 +2157,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "Інформатика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -2209,49 +2211,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -2260,56 +2262,56 @@
           "subject2": "Громадянська освіта",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -2318,49 +2320,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -2369,49 +2371,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "Фінансова грамотність",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Здоров'я, безпека та добробут",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -2420,49 +2422,49 @@
           "subject2": "Інформатика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -2474,49 +2476,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -2525,56 +2527,56 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -2583,49 +2585,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Правознавство",
           "subject2": "Громадянська освіта",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -2634,49 +2636,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -2685,49 +2687,49 @@
           "subject2": "Фінансова грамотність",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -2739,49 +2741,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -2790,56 +2792,56 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Правознавство",
           "subject2": "Громадянська освіта",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова II",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -2848,49 +2850,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Трудове навчання",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -2899,49 +2901,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -2950,49 +2952,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Здоров'я, безпека та добробут",
           "subject2": "Фінансова грамотність",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова I",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -3004,49 +3006,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -3055,49 +3057,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Християнська етика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Громадянська освіта",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -3106,49 +3108,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "Інформатика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -3157,49 +3159,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -3208,49 +3210,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Алгебра",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Громадянська освіта",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "— немає уроку",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     },
@@ -3262,49 +3264,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Інформатика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Зарубіжна література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "tue": [
@@ -3313,42 +3315,42 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська література",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Геометрія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Християнська етика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "wed": [
@@ -3357,49 +3359,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Українська мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "Інформатика",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізична культура",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "thu": [
@@ -3408,49 +3410,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Фізика",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Іноземна мова",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "— немає уроку",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ],
       "fri": [
@@ -3459,49 +3461,49 @@
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Мистецтво",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Астрономія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Біологія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Хімія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Історія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         },
         {
           "subject": "Географія",
           "subject2": "",
           "teacher": [],
           "teacher2": [],
-          "room": ""
+          "room": []
         }
       ]
     }
