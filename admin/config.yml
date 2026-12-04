@@ -220,7 +220,7 @@ collections:
             summary: "{{name}} · {{teacher}} · {{students}}"
             hint: "Розділ з'явиться на сайті, щойно заповните класного керівника або кількість учнів."
             fields:
-              - { label: Клас, name: name, widget: string, hint: "Як у розкладі, наприклад 5-А." }
+              - { label: Клас, name: name, widget: string, hint: "Як на сайті, наприклад 5-А, або просто 7, якщо клас у паралелі один." }
               - { label: Класний керівник, name: teacher, widget: string, required: false, hint: "ПІБ як у списку вчителів, тоді на сайті біля вчителя з'явиться «Класний керівник»." }
               - { label: Кількість учнів, name: students, widget: number, value_type: int, min: 0, required: false }
               - { label: З них хлопців, name: boys, widget: number, value_type: int, min: 0, required: false }

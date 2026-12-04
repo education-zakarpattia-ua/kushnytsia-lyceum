@@ -51,9 +51,10 @@ rows.forEach((r, n) => {
   const di = DAYS.findIndex((d) => d.toLowerCase() === day.toLowerCase());
   const li = Number(lesson);
   if (!m || di < 0 || !(li >= 1 && li <= 12) || !subject) { problems.push(`рядок ${n + 2}: ${r.join(" | ")}`); return; }
-  const letter = (m[2] || "").toUpperCase();
+  // «7» і «7-А» — той самий клас (адреса розкладу й календаря лишається 7a)
+  const letter = (m[2] || "А").toUpperCase();
   const id = m[1] + (LAT[letter] || letter.toLowerCase());
-  const name = m[1] + (letter ? "-" + letter : "");
+  const name = m[1] + "-" + letter;
   if (!classes.has(id)) classes.set(id, { id, name, days: {} });
   const d = classes.get(id).days;
   (d[di + 1] ||= [])[li - 1] = { s: subject, ...(teacher && { t: teacher }), ...(room && { r: room }) };
@@ -61,6 +62,10 @@ rows.forEach((r, n) => {
 
 const prev = existsSync(outPath) ? JSON.parse(await readFile(outPath, "utf8")) : {};
 const list = [...classes.values()].sort((a, b) => parseInt(a.id) - parseInt(b.id) || a.id.localeCompare(b.id));
+// якщо клас у паралелі один, на сайті він називається просто номером: «7», а не «7-А»
+const perGrade = {};
+list.forEach((c) => { const g = parseInt(c.id); perGrade[g] = (perGrade[g] || 0) + 1; });
+list.forEach((c) => { if (perGrade[parseInt(c.id)] === 1) c.name = String(parseInt(c.id)); });
 // порожні місця між уроками стають null («вікно»)
 list.forEach((c) => Object.keys(c.days).forEach((k) => { c.days[k] = Array.from(c.days[k], (x) => x || null); }));
 
