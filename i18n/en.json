@@ -116,7 +116,6 @@
  "Погоджуюся на обробку моїх персональних даних для відповіді на звернення.": "I agree to the processing of my personal data in order to receive a reply.",
  "Поділитися: {n}": "Share: {n}",
  "Події": "Events",
- "Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею додається файлом data/schedule.csv.": "A sample timetable is shown to check the page layout. The real timetable is added as the file data/schedule.csv.",
  "Показано новини зі старого сайту. Нові публікації з'являться після підключення Facebook.": "News from the old website is shown. New posts will appear once Facebook is connected.",
  "Показати ще": "Show more",
  "Поки що немає публікацій.": "No posts yet.",
@@ -485,5 +484,6 @@
  "Кушницький ліцей Керецьківської сільської ради": "Kushnytsia Lyceum of Keretsky Village Council",
  "Код ЄДРПОУ 22100096": "EDRPOU code 22100096",
  "Вхід для адміністратора": "Administrator login",
- "Нагору": "Back to top"
+ "Нагору": "Back to top",
+ "Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею вноситься в адмін-панелі.": "A sample timetable is shown to check the page layout. The real timetable is entered in the admin panel."
 }

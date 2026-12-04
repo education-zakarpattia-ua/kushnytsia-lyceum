@@ -3003,7 +3003,7 @@ footer .fbottom a:hover { color: var(--accent); }
  "calendars": true,
  "classes": [
   {
-   "id": "1a",
+   "id": "1",
    "name": "1",
    "days": {
     "1": [
@@ -3079,7 +3079,7 @@ footer .fbottom a:hover { color: var(--accent); }
    }
   },
   {
-   "id": "2a",
+   "id": "2",
    "name": "2",
    "days": {
     "1": [
@@ -3167,7 +3167,7 @@ footer .fbottom a:hover { color: var(--accent); }
    }
   },
   {
-   "id": "3a",
+   "id": "3",
    "name": "3",
    "days": {
     "1": [
@@ -3255,7 +3255,7 @@ footer .fbottom a:hover { color: var(--accent); }
    }
   },
   {
-   "id": "4a",
+   "id": "4",
    "name": "4",
    "days": {
     "1": [
@@ -3805,7 +3805,7 @@ footer .fbottom a:hover { color: var(--accent); }
    }
   },
   {
-   "id": "7a",
+   "id": "7",
    "name": "7",
    "days": {
     "1": [
@@ -4422,7 +4422,7 @@ footer .fbottom a:hover { color: var(--accent); }
    }
   },
   {
-   "id": "10a",
+   "id": "10",
    "name": "10",
    "days": {
     "1": [
@@ -4543,7 +4543,7 @@ footer .fbottom a:hover { color: var(--accent); }
    }
   },
   {
-   "id": "11a",
+   "id": "11",
    "name": "11",
    "days": {
     "1": [
@@ -4788,7 +4788,6 @@ footer .fbottom a:hover { color: var(--accent); }
  "Погоджуюся на обробку моїх персональних даних для відповіді на звернення.": "I agree to the processing of my personal data in order to receive a reply.",
  "Поділитися: {n}": "Share: {n}",
  "Події": "Events",
- "Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею додається файлом data/schedule.csv.": "A sample timetable is shown to check the page layout. The real timetable is added as the file data/schedule.csv.",
  "Показано новини зі старого сайту. Нові публікації з'являться після підключення Facebook.": "News from the old website is shown. New posts will appear once Facebook is connected.",
  "Показати ще": "Show more",
  "Поки що немає публікацій.": "No posts yet.",
@@ -5157,7 +5156,8 @@ footer .fbottom a:hover { color: var(--accent); }
  "Кушницький ліцей Керецьківської сільської ради": "Kushnytsia Lyceum of Keretsky Village Council",
  "Код ЄДРПОУ 22100096": "EDRPOU code 22100096",
  "Вхід для адміністратора": "Administrator login",
- "Нагору": "Back to top"
+ "Нагору": "Back to top",
+ "Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею вноситься в адмін-панелі.": "A sample timetable is shown to check the page layout. The real timetable is entered in the admin panel."
 }</script>
 <!--/I18N-->
 <script>
@@ -5507,7 +5507,7 @@ window.__sheetOr = function (name, fallback) {
   <div class="wrap pagehead">
     <span class="eyebrow">Навчальний рік 2026/2027</span>
     <h1>Розклад уроків</h1>
-    <div class="banner" id="banner" hidden>Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею додається файлом data/schedule.csv.</div>
+    <div class="banner" id="banner" hidden>Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею вноситься в адмін-панелі.</div>
 
     <div class="controls">
       <div>
@@ -5962,7 +5962,7 @@ window.__sheetOr = function (name, fallback) {
     var ul = document.createElement("ul"); items.forEach(function (li) { ul.appendChild(li); }); d.appendChild(ul); return d;
   }
   var LAT = { "А": "a", "Б": "b", "В": "v", "Г": "g", "Д": "d", "Е": "e", "Є": "ye" };
-  function clsId(name) { var m = /^(\d+)\s*[-–]?\s*(\S*)$/.exec(String(name || "").trim().toUpperCase()); if (!m) return ""; var l = m[2] || "А"; return m[1] + (LAT[l] || l.toLowerCase()); }
+  function clsId(name) { var m = /^(\d+)\s*[-–]?\s*(\S*)$/.exec(String(name || "").trim().toUpperCase()); if (!m) return ""; var l = m[2]; return m[1] + (l ? (LAT[l] || l.toLowerCase()) : ""); }
   function node(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function avatar(src) { var im = node("img", "av"); im.src = src; im.alt = ""; im.loading = "lazy"; return im; }
   var classesP = getJSON("classes.json").catch(function () { return { items: [] }; });

@@ -226,6 +226,115 @@ collections:
               - { label: З них хлопців, name: boys, widget: number, value_type: int, min: 0, required: false }
               - { label: З них дівчат, name: girls, widget: number, value_type: int, min: 0, required: false }
 
+  - name: schedule
+    label: Розклад уроків
+    editor: { preview: false }
+    files:
+      - name: lessons
+        label: Розклад, дзвінки й канікули
+        file: data/rozklad.json
+        format: json
+        fields:
+          - label: Класи
+            name: classes
+            widget: list
+            label_singular: клас
+            summary: "{{class}}"
+            hint: "Після збереження сайт і календарі класів оновляться самі за 1–2 хвилини."
+            fields:
+              - { label: Клас, name: class, widget: string, hint: "Номер і літера: 5-А. Якщо клас у паралелі один, достатньо номера: 7." }
+              - label: Понеділок
+                name: mon
+                widget: list
+                required: false
+                label_singular: урок
+                hint: "Уроки йдуть по порядку: перший у списку — 1-й урок. Порожній предмет — вікно (уроку немає). Порядок можна змінювати перетягуванням."
+                summary: "{{subject}} {{subject2}}"
+                fields:
+                  - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
+                  - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
+                  - { label: Вчитель, name: teacher, widget: string, required: false }
+                  - { label: Кабінет, name: room, widget: string, required: false }
+              - label: Вівторок
+                name: tue
+                widget: list
+                required: false
+                label_singular: урок
+                summary: "{{subject}} {{subject2}}"
+                fields:
+                  - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
+                  - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
+                  - { label: Вчитель, name: teacher, widget: string, required: false }
+                  - { label: Кабінет, name: room, widget: string, required: false }
+              - label: Середа
+                name: wed
+                widget: list
+                required: false
+                label_singular: урок
+                summary: "{{subject}} {{subject2}}"
+                fields:
+                  - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
+                  - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
+                  - { label: Вчитель, name: teacher, widget: string, required: false }
+                  - { label: Кабінет, name: room, widget: string, required: false }
+              - label: Четвер
+                name: thu
+                widget: list
+                required: false
+                label_singular: урок
+                summary: "{{subject}} {{subject2}}"
+                fields:
+                  - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
+                  - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
+                  - { label: Вчитель, name: teacher, widget: string, required: false }
+                  - { label: Кабінет, name: room, widget: string, required: false }
+              - label: П'ятниця
+                name: fri
+                widget: list
+                required: false
+                label_singular: урок
+                summary: "{{subject}} {{subject2}}"
+                fields:
+                  - { label: "Предмет", name: subject, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false }
+                  - { label: "Через тиждень замість нього", name: subject2, widget: relation, collection: schedule, file: subjects, value_field: "subjects.*", search_fields: ["subjects.*"], required: false, hint: "Лише якщо уроки чергуються щотижня: тут предмет другого тижня. Якщо одного з тижнів уроку немає, виберіть «— немає уроку»." }
+                  - { label: Вчитель, name: teacher, widget: string, required: false }
+                  - { label: Кабінет, name: room, widget: string, required: false }
+          - label: Дзвінки
+            name: bells
+            widget: list
+            label_singular: урок
+            summary: "{{from}}–{{to}}"
+            hint: "По порядку: перший рядок — 1-й урок."
+            fields:
+              - { label: Початок, name: from, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:00"] }
+              - { label: Кінець, name: to, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:45"] }
+          - label: Навчальні періоди
+            name: terms
+            widget: list
+            label_singular: період
+            summary: "{{from}} – {{to}}"
+            hint: "Семестри: у календарях класів уроки стоять лише в ці дати."
+            fields:
+              - { label: З, name: from, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+              - { label: По, name: to, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+          - label: Канікули й вихідні
+            name: holidays
+            widget: list
+            label_singular: канікули
+            summary: "{{name}}: {{from}} – {{to}}"
+            hint: "У ці дні уроків немає ні на сайті, ні в календарях. Тижні канікул не рахуються в чергуванні тижнів."
+            fields:
+              - { label: Назва, name: name, widget: string, required: false }
+              - { label: З, name: from, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+              - { label: По, name: to, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+          - { label: "Перший навчальний тиждень (з 1 вересня)", name: firstVariant, widget: select, default: 1, options: [{ label: "Тиждень 1 (основний предмет)", value: 1 }, { label: "Тиждень 2 (предмет «через тиждень»)", value: 2 }] }
+      - name: subjects
+        label: Список предметів
+        file: data/subjects.json
+        format: json
+        fields:
+          - { label: Предмети, name: subjects, widget: list, label_singular: предмет, hint: "Предмети, які можна вибирати в розкладі. Перейменування тут не змінює вже вибрані в розкладі назви.", field: { label: Предмет, name: subject, widget: string } }
+
   - name: announcement
     label: Оголошення на сайті
     files:
@@ -388,7 +497,7 @@ collections:
                 widget: select
                 options: [Мовно-літературна, Математична, Природнича, "Соціальна і здоров'язбережувальна", Громадянська та історична, Технологічна, Інформатична, Мистецька, Фізкультурна, Інше]
               - { label: Номер кабінету, name: room, widget: string, required: false }
-              - { label: Назва в розкладі, name: scheduleRoom, widget: string, required: false, hint: "Як кабінет записаний у колонці «кабінет» розкладу (data/schedule.csv). Тоді в картці буде видно, які класи тут навчаються." }
+              - { label: Назва в розкладі, name: scheduleRoom, widget: string, required: false, hint: "Як кабінет записаний у полі «Кабінет» уроків у розкладі. Тоді в картці буде видно, які класи тут навчаються." }
               - { label: Кількість робочих місць, name: seats, widget: number, value_type: int, min: 0, required: false }
               - { label: Відповідальний вчитель, name: teacher, widget: string, required: false }
               - { label: Опис, name: description, widget: text, required: false }
