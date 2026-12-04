@@ -3,9 +3,11 @@
 // Запуск: node scripts/build-schedule.mjs && node scripts/make-calendars.mjs
 //
 // data/rozklad.json:
-//   classes:  [{ class: "7" або "5-А", mon|tue|wed|thu|fri: [{ subject, subject2, teacher, teacher2, room }] }]
+//   classes:  [{ class: "7" або "5-А", mon|tue|wed|thu|fri: [{ subject, subject2, teacher: [ПІБ…], teacher2: [ПІБ…], room }] }]
 //             порядок уроків у дні = номер уроку; урок без предмета = вікно;
 //             subject2 — предмет на другому тижні, якщо уроки чергуються щотижня; teacher2 — його вчитель, якщо інший;
+//             кілька вчителів в уроці — заняття за групами (кожен веде свою групу); кабінети груп — у room через кому
+//             в тому ж порядку, що й вчителі: «3, 12».
 //             предмет, що починається з «—», означає «уроку немає» (для чергування).
 //   bells:    [{ from: "08:00", to: "08:45" }]   дзвінки, по порядку уроків
 //   terms:    [{ from: "2026-09-01", to: "2026-12-25" }]   навчальні періоди (для календарів)
@@ -26,6 +28,8 @@ const KEYS = ["mon", "tue", "wed", "thu", "fri"];
 const LAT = { "А": "a", "Б": "b", "В": "v", "Г": "g", "Д": "d", "Е": "e", "Є": "ye" };
 const str = (x) => String(x ?? "").trim();
 const isNone = (s) => /^[—–-]/.test(s);
+// вчителі уроку: список ПІБ (у старих даних — один рядок)
+const names = (x) => [...new Set((Array.isArray(x) ? x : [x]).map(str).filter(Boolean))];
 const problems = [];
 
 // класи: номер паралелі й літера
@@ -57,10 +61,10 @@ for (const p of parsed) {
       else if (a && !isNone(a)) s = a;
       else return null; // вікно
       if (s === "— / —") return null;
-      const t = str(l.teacher), r = str(l.room);
-      // t2 — хто веде предмет другого тижня, якщо не той самий вчитель (лише для уроків, що чергуються)
-      const t2 = s.includes(" / ") ? str(l.teacher2) : "";
-      return { s, ...(t && { t }), ...(t2 && t2 !== t && { t2 }), ...(r && { r }) };
+      const t = names(l.teacher), r = str(l.room);
+      // t2 — хто веде предмет другого тижня, якщо не ті самі вчителі (лише для уроків, що чергуються)
+      const t2 = s.includes(" / ") ? names(l.teacher2) : [];
+      return { s, ...(t.length && { t }), ...(t2.length && t2.join() !== t.join() && { t2 }), ...(r && { r }) };
     });
     while (lessons.length && !lessons[lessons.length - 1]) lessons.pop();
     if (lessons.length) days[String(di + 1)] = lessons;
@@ -79,7 +83,7 @@ const date = (x) => str(x).slice(0, 10);
 // вчителі, що є в розкладі: для вигляду «За вчителем» і календарів calendar/vchytel-<id>.ics
 const TR = { а: "a", б: "b", в: "v", г: "h", ґ: "g", д: "d", е: "e", є: "ie", ж: "zh", з: "z", и: "y", і: "i", ї: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ь: "", ю: "iu", я: "ia", "'": "", "’": "", "ʼ": "" };
 const lat = (w) => [...w.toLowerCase()].map((ch) => (ch in TR ? TR[ch] : /[a-z0-9]/.test(ch) ? ch : "")).join("");
-const tNames = [...new Set(classes.flatMap((c) => Object.values(c.days).flat().filter(Boolean).flatMap((l) => [l.t, l.t2]).filter(Boolean)))]
+const tNames = [...new Set(classes.flatMap((c) => Object.values(c.days).flat().filter(Boolean).flatMap((l) => [...(l.t || []), ...(l.t2 || [])])))]
   .sort((a, b) => a.localeCompare(b, "uk"));
 const usedIds = new Set();
 const teachers = tNames.map((name) => {

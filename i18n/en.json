@@ -493,5 +493,7 @@
  "Розклад: {t}": "Timetable: {t}",
  "уроки вчитель розклад": "lessons teacher timetable",
  "Підпишіться на свій календар уроків: у телефоні з'являться всі ваші уроки в усіх класах (предмет, клас, кабінет), і календар сам оновлюватиметься, коли ліцей змінить розклад. Google Календар може оновлювати підписки з затримкою до доби.": "Subscribe to your lesson calendar: all your lessons in every class (subject, class, room) will appear on your phone and update automatically when the lyceum changes the timetable. Google Calendar may take up to a day to refresh subscriptions.",
- "Календар уроків: {t}": "Lesson calendar: {t}"
+ "Календар уроків: {t}": "Lesson calendar: {t}",
+ "за групами: {t}": "in groups: {t}",
+ "(група)": "(group)"
 }
