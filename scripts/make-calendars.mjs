@@ -64,20 +64,27 @@ const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "")
 const BYDAY = ["", "MO", "TU", "WE", "TH", "FR"];
 let files = 0;
 
-// хто веде урок у тиждень варіанта v (t2 — вчитель предмета другого тижня, якщо інший)
-const teacherOf = (l, v) => (v === 2 && l.t2 ? l.t2 : l.t) || "";
+// хто веде урок у тиждень варіанта v (t2 — вчителі предмета другого тижня, якщо інші); кілька — заняття за групами
+const teachersOf = (l, v) => (v === 2 && l.t2 ? l.t2 : l.t) || [];
+// кабінет: якщо групи в різних кабінетах («3, 12»), вчитель отримує кабінет своєї групи
+const roomOf = (l, v, who) => {
+  const rooms = String(l.r || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (rooms.length < 2 || !who) return rooms.join(", ");
+  const k = teachersOf(l, v).indexOf(who);
+  return rooms[k] || rooms.join(", ");
+};
 
 // Один календар. slots — уроки { cls, day, i, l }; who — ПІБ вчителя (календар вчителя) або null (календар класу).
 async function writeCalendar(file, title, uidPrefix, slots, who) {
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Кушницький ліцей//Розклад уроків//UK", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     `X-WR-CALNAME:${esc(title)}`, `X-WR-TIMEZONE:${TZ}`, "REFRESH-INTERVAL;VALUE=DURATION:PT12H", "X-PUBLISHED-TTL:PT12H", ...VTZ];
-  const summary = (i, subj, cls) => `${i + 1}. ${subj}` + (who ? ` · ${cls.name}` : "");
+  const groups = (l, v) => teachersOf(l, v).length > 1;
+  const summary = (i, subj, cls, l, v) => `${i + 1}. ${subj}` + (who ? ` · ${cls.name}` + (groups(l, v) ? " (група)" : "") : "");
   const extra = (l, v, cls) => {
-    const out = [];
-    if (l.r) out.push(`LOCATION:${esc("Кабінет " + l.r)}`);
-    const t = teacherOf(l, v);
-    if (!who && t) out.push(`DESCRIPTION:${esc(t)}`);
-    if (who) out.push(`DESCRIPTION:${esc("Клас " + cls.name)}`);
+    const out = [], room = roomOf(l, v, who), ts = teachersOf(l, v);
+    if (room) out.push(`LOCATION:${esc(/^каб/i.test(room) ? room : "Кабінет " + room)}`);
+    if (!who && ts.length) out.push(`DESCRIPTION:${esc((ts.length > 1 ? "За групами: " : "") + ts.join(", "))}`);
+    if (who) out.push(`DESCRIPTION:${esc("Клас " + cls.name + (ts.length > 1 ? ". Заняття за групами: " + ts.join(", ") : ""))}`);
     return out;
   };
   (data.terms || []).forEach((term, ti) => {
@@ -91,21 +98,21 @@ async function writeCalendar(file, title, uidPrefix, slots, who) {
       if (first > to) continue;
       const uid = `${uidPrefix}-${cls.id}-t${ti}-d${day}-l${i + 1}`;
       const vs = variantsOf(l.s);
-      if (vs || (who && l.t2 && l.t2 !== l.t)) {
+      if (vs || (who && l.t2)) {
         // урок за варіантами: окрема подія на кожну дату з предметом (і вчителем) свого тижня
         for (let d = new Date(first); d <= to; d = new Date(d.getTime() + 7 * DAY)) {
           if (!isSchoolDay(d)) continue;
           const v = weekVariant.get(ymd(mondayOf(d))) || 1;
           const subj = vs ? vs[v - 1] : l.s;
           if (!subj || subj === "—") continue;
-          if (who && teacherOf(l, v) !== who) continue;
+          if (who && !teachersOf(l, v).includes(who)) continue;
           L.push("BEGIN:VEVENT", `UID:${uid}-${ymd(d)}@kushnytsia-lyceum`, `DTSTAMP:${stamp}`,
             `DTSTART;TZID=${TZ}:${ymd(d)}T${hm(bell[0])}`, `DTEND;TZID=${TZ}:${ymd(d)}T${hm(bell[1])}`,
-            `SUMMARY:${esc(summary(i, subj, cls))}`, ...extra(l, v, cls), "END:VEVENT");
+            `SUMMARY:${esc(summary(i, subj, cls, l, v))}`, ...extra(l, v, cls), "END:VEVENT");
         }
         continue;
       }
-      if (who && l.t !== who) continue;
+      if (who && !teachersOf(l, 1).includes(who)) continue;
       // виключаємо дні канікул та святкові
       const ex = [];
       for (let d = new Date(first); d <= to; d = new Date(d.getTime() + 7 * DAY)) if (holidayDays.has(ymd(d))) ex.push(ymd(d));
@@ -113,7 +120,7 @@ async function writeCalendar(file, title, uidPrefix, slots, who) {
         `DTSTART;TZID=${TZ}:${ymd(first)}T${hm(bell[0])}`, `DTEND;TZID=${TZ}:${ymd(first)}T${hm(bell[1])}`,
         `RRULE:FREQ=WEEKLY;UNTIL=${ymd(to)}T215959Z;BYDAY=${BYDAY[day]}`);
       ex.forEach((e) => L.push(`EXDATE;TZID=${TZ}:${e}T${hm(bell[0])}`));
-      L.push(`SUMMARY:${esc(summary(i, l.s, cls))}`, ...extra(l, 1, cls), "END:VEVENT");
+      L.push(`SUMMARY:${esc(summary(i, l.s, cls, l, 1))}`, ...extra(l, 1, cls), "END:VEVENT");
     }
   });
   L.push("END:VCALENDAR");
@@ -128,7 +135,7 @@ for (const cls of data.classes) await writeCalendar(`${cls.id}.ics`, "Розкл
 
 // календарі вчителів: calendar/vchytel-<id>.ics — усі уроки вчителя в усіх класах
 for (const t of data.teachers || []) {
-  const slots = data.classes.flatMap(slotsOf).filter(({ l }) => l && (l.t === t.name || l.t2 === t.name));
+  const slots = data.classes.flatMap(slotsOf).filter(({ l }) => l && [...(l.t || []), ...(l.t2 || [])].includes(t.name));
   await writeCalendar(`vchytel-${t.id}.ics`, "Уроки: " + t.name, "v-" + t.id, slots, t.name);
 }
 console.log(`Календарів створено: ${files}`);

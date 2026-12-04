@@ -1319,7 +1319,7 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-03T14:28:22.772Z",
+  "updated": "2026-12-04T08:51:36.280Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -1379,11 +1379,11 @@ footer .fbottom a:hover { color: var(--accent); }
           "name": "Сньозик Яна Іванівна",
           "role": "Директор ліцею",
           "subjects": "",
-          "category": "",
-          "rank": "",
-          "since": null,
+          "category": "Спеціаліст вищої категорії",
+          "rank": "Практичний психолог-методист",
+          "since": 2001,
           "photo": "",
-          "education": "",
+          "education": "Запорізький ДУ",
           "achievements": [],
           "about": "",
           "show": true,
@@ -3589,7 +3589,9 @@ footer .fbottom a:hover { color: var(--accent); }
      },
      {
       "s": "Інформатика",
-      "t": "Остолош Владислав Васильович",
+      "t": [
+       "Остолош Владислав Васильович"
+      ],
       "r": "Кабінет Інформатики"
      },
      {
@@ -5187,7 +5189,9 @@ footer .fbottom a:hover { color: var(--accent); }
  "Розклад: {t}": "Timetable: {t}",
  "уроки вчитель розклад": "lessons teacher timetable",
  "Підпишіться на свій календар уроків: у телефоні з'являться всі ваші уроки в усіх класах (предмет, клас, кабінет), і календар сам оновлюватиметься, коли ліцей змінить розклад. Google Календар може оновлювати підписки з затримкою до доби.": "Subscribe to your lesson calendar: all your lessons in every class (subject, class, room) will appear on your phone and update automatically when the lyceum changes the timetable. Google Calendar may take up to a day to refresh subscriptions.",
- "Календар уроків: {t}": "Lesson calendar: {t}"
+ "Календар уроків: {t}": "Lesson calendar: {t}",
+ "за групами: {t}": "in groups: {t}",
+ "(група)": "(group)"
 }</script>
 <!--/I18N-->
 <script>
@@ -6235,12 +6239,23 @@ window.__sheetOr = function (name, fallback) {
     var f = function (x, o) { return x.toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", Object.assign({ timeZone: "UTC" }, o)); };
     return a.getUTCMonth() === b.getUTCMonth() ? f(a, { day: "numeric" }) + "–" + f(b, { day: "numeric", month: "long" }) : f(a, { day: "numeric", month: "short" }) + " – " + f(b, { day: "numeric", month: "short" });
   }
+  // вчителі уроку — список (кілька — заняття за групами); у старих даних — рядок
+  // «12» → «каб. 12»; «Кабінет інформатики» лишається як є
+  function cab(r) { return /^каб/i.test(String(r).trim()) ? String(r).trim() : _tf("каб. {n}", { n: r }); }
+  function arr(x) { return x == null || x === "" ? [] : Array.isArray(x) ? x : [x]; }
+  function whoOf(l, v) { return arr(v === 2 && l.t2 ? l.t2 : l.t); }
+  // кабінет групи вчителя, якщо групи в різних кабінетах («3, 12»)
+  function roomOf(l, v, name) {
+    var rooms = String(l.r || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (rooms.length < 2 || !name) return rooms.join(", ");
+    return rooms[whoOf(l, v).indexOf(name)] || rooms.join(", ");
+  }
   function pick(l) {
     if (!l) return null;
     var parts = String(l.s).split(" / ");
-    if (parts.length !== 2) return { s: l.s, t: l.t, r: l.r };
+    if (parts.length !== 2) return { s: l.s, t: whoOf(l, 1), r: l.r };
     var s1 = parts[variant - 1].trim(), s2 = parts[2 - variant].trim();
-    return { s: s1 === "—" ? "" : s1, alt: s2 === "—" ? _t("немає уроку") : s2, t: variant === 2 && l.t2 ? l.t2 : l.t, r: l.r };
+    return { s: s1 === "—" ? "" : s1, alt: s2 === "—" ? _t("немає уроку") : s2, t: whoOf(l, variant), r: l.r };
   }
 
   function nowKyiv() {
@@ -6263,7 +6278,7 @@ window.__sheetOr = function (name, fallback) {
     if (!l || !l.s) { td.className = (td.className + " free").replace(" now", ""); td.textContent = "—"; if (l && l.alt) td.appendChild(el("small", "alt", _tf("інший тиждень: {s}", { s: _t(l.alt) }))); return td; }
     td.appendChild(document.createTextNode(_t(l.s)));
     if (l.alt) td.appendChild(el("small", "alt", _tf("інший тиждень: {s}", { s: _t(l.alt) })));
-    var meta = [l.t ? _tn(l.t) : "", l.r ? _tf("каб. {n}", { n: l.r }) : ""].filter(Boolean).join(" · ");
+    var meta = [l.t.length > 1 ? _tf("за групами: {t}", { t: l.t.map(_tn).join(", ") }) : l.t.map(_tn).join(""), l.r ? cab(l.r) : ""].filter(Boolean).join(" · ");
     if (meta) td.appendChild(el("small", "", meta));
     return td;
   }
@@ -6327,10 +6342,10 @@ window.__sheetOr = function (name, fallback) {
       Object.keys(c.days).forEach(function (dk) {
         (c.days[dk] || []).forEach(function (l, i) {
           if (!l) return;
-          var parts = String(l.s).split(" / "), s = l.s, who = l.t;
-          if (parts.length === 2) { s = parts[variant - 1].trim(); who = variant === 2 && l.t2 ? l.t2 : l.t; }
-          if (who !== name || !s || s === "—") return;
-          ((g[dk] = g[dk] || {})[i] = g[dk][i] || []).push({ c: c, s: s, r: l.r });
+          var parts = String(l.s).split(" / "), s = l.s, v = parts.length === 2 ? variant : 1, who = whoOf(l, v);
+          if (parts.length === 2) s = parts[variant - 1].trim();
+          if (who.indexOf(name) < 0 || !s || s === "—") return;
+          ((g[dk] = g[dk] || {})[i] = g[dk][i] || []).push({ c: c, s: s, r: roomOf(l, v, name), grp: who.length > 1 });
         });
       });
     });
@@ -6355,7 +6370,7 @@ window.__sheetOr = function (name, fallback) {
         if (!ls.length) { td.className = (td.className + " free").trim(); td.textContent = "—"; }
         ls.forEach(function (x) {
           var b = el("div", "tl"); b.appendChild(document.createTextNode(_t(x.s)));
-          b.appendChild(el("small", "", [_tf("клас {c}", { c: x.c.name }), x.r ? _tf("каб. {n}", { n: x.r }) : ""].filter(Boolean).join(" · ")));
+          b.appendChild(el("small", "", [_tf("клас {c}", { c: x.c.name }) + (x.grp ? " " + _t("(група)") : ""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ")));
           td.appendChild(b);
         });
         tr.appendChild(td);
@@ -6959,7 +6974,7 @@ window.__sheetOr = function (name, fallback) {
       if (r[2].sample) return [];
       ((r[2] && r[2].classes) || []).forEach(function (c) {
         Object.keys(c.days || {}).forEach(function (day) { (c.days[day] || []).forEach(function (l) {
-          if (l && l.r && keys.indexOf(norm(l.r)) >= 0) { var k = c.name; ids[k] = c.id; (out[k] = out[k] || {})[l.s] = ((out[k] || {})[l.s] || 0) + 1; }
+          if (l && l.r && (keys.indexOf(norm(l.r)) >= 0 || String(l.r).split(",").some(function (x) { return keys.indexOf(norm(x)) >= 0; }))) { var k = c.name; ids[k] = c.id; (out[k] = out[k] || {})[l.s] = ((out[k] || {})[l.s] || 0) + 1; }
         }); });
       });
       return Object.keys(out).map(function (k) { return { cls: k, id: ids[k], subj: Object.keys(out[k]).map(function (s) { return _t(s) + " (" + out[k][s] + ")"; }).join(", ") }; });
