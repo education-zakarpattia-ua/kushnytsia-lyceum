@@ -28,6 +28,10 @@ const readJSON = async (f, d) => (existsSync(path.join(root, f)) ? JSON.parse(aw
 function hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
 
 const fb = (await readJSON("posts.json", { posts: [] })).posts || [];
+// та сама новина з різних джерел (Facebook, старий сайт, адмін-панель) часто має іншу дату й заголовок,
+// тому порівнюємо ще й за початком тексту — як сайт і scripts/news.mjs
+const norm = (t) => String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, "");
+const lead = (t) => { const l = norm(t); return l.length >= 30 ? "t|" + l.slice(0, 60) : ""; };
 const manual = ((await readJSON("posts-manual.json", { posts: [] })).posts || []).filter((m) => m && m.title);
 const archive = (await readJSON("news-archive.json", { posts: [] })).posts || [];
 // новина зі старого сайту, яка повторює допис із Facebook (той самий день і заголовок), не надсилається вдруге
@@ -37,14 +41,14 @@ const fbKeys = new Set(fb.map((p) => key(p.date, String(p.text || "").trim().spl
 const all = [
   ...fb.filter((p) => !p.legacy && !p.sample).map((p) => {
     const lines = String(p.text || "").trim().split(/\n+/);
-    return { id: "fb:" + p.id, date: p.date, title: lines.shift() || "Публікація", body: lines.join("\n"), image: p.image, link: p.url || SITE };
+    return { id: "fb:" + p.id, date: p.date, title: lines.shift() || "Публікація", body: lines.join("\n"), image: p.image, link: p.url || SITE, keys: [lead(p.text)] };
   }),
   ...manual.map((m) => {
     const id = m.id ? "m-" + m.id : "m" + hash((m.date || "") + "|" + m.title);
-    return { id: "man:" + id, date: m.date, title: m.title, body: (m.text || "").trim(), image: m.image || (m.gallery && m.gallery[0]) || "", link: SITE ? `${SITE}/#post-${id}` : "" };
+    return { id: "man:" + id, date: m.date, title: m.title, body: (m.text || "").trim(), image: m.image || (m.gallery && m.gallery[0]) || "", link: SITE ? `${SITE}/#post-${id}` : "", keys: [lead(m.title + "\n" + (m.text || "")), lead(m.text)] };
   }),
   ...archive.filter((a) => a && a.title && !fbKeys.has(key(a.date, a.title))).map((a) => (
-    { id: "old:" + a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), image: (a.images || [])[0] || "", link: SITE ? `${SITE}/#post-${a.id}` : "" })),
+    { id: "old:" + a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), image: (a.images || [])[0] || "", link: SITE ? `${SITE}/#post-${a.id}` : "", keys: [lead(a.text), lead(a.title + "\n" + (a.text || ""))] })),
 ];
 
 const notifiedPath = path.join(root, "data", "notified.json");
@@ -61,6 +65,13 @@ const MAX_AGE_MS = Number(process.env.NOTIFY_MAX_AGE_DAYS || 3) * 86400000;
 const unseen = all.filter((p) => !done.has(p.id));
 const fresh = unseen.filter((p) => Date.now() - new Date(p.date) <= MAX_AGE_MS).sort((a, b) => new Date(a.date) - new Date(b.date));
 unseen.filter((p) => !fresh.includes(p)).forEach((p) => done.add(p.id));
+// дубль уже надісланої новини (або іншої свіжої з цього ж запуску) не надсилаємо, лише позначаємо
+const sentKeys = new Set(all.filter((p) => done.has(p.id)).flatMap((p) => p.keys).filter(Boolean));
+for (const p of [...fresh]) {
+  const k = p.keys.filter(Boolean);
+  if (k.some((x) => sentKeys.has(x))) { console.log("Уже надіслано з іншого джерела, пропускаю:", p.title); fresh.splice(fresh.indexOf(p), 1); done.add(p.id); }
+  else k.forEach((x) => sentKeys.add(x));
+}
 if (!fresh.length && process.env.VIBER_TEST !== "true") { await writeFile(notifiedPath, JSON.stringify({ ids: [...done] }, null, 1) + "\n"); console.log("Нових свіжих новин немає."); process.exit(0); }
 if (!TG_TOKEN && !VB_TOKEN) console.log("Жоден месенджер не налаштовано; новини лише позначаються як опрацьовані.");
 
