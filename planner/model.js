@@ -1,0 +1,843 @@
+/*
+ * Планувальник розкладу: дані проєкту, імпорт з сайту, перевірка, підготовка задачі для solver.js,
+ * експорт у data/rozklad.json (формат адмін-панелі сайту) і CSV, чернетка на наступний рік.
+ * Працює і в браузері (window.PlannerModel), і в Node (require).
+ *
+ * Проєкт (JSON-файл, який зберігає планувальник):
+ * {
+ *   format: "kushnytsia-planner", version: 1, name,
+ *   settings: { days, periods, teacherMax, method (true/false), timeLimit (с), weights: { gap, method, bal, rep, hardSubj, single, undes, tmax, dbl } — множники 0…4 },
+ *   site:     { bells: [{from,to}], terms, holidays, firstVariant } — переносяться в експорт для сайту,
+ *   classes:  [{ id, name, maxDay, start (номер першого уроку, 1), head (класний керівник) }],
+ *   subjects: [{ id, name, short, hard (складний), room (id кабінету за замовчуванням) }],
+ *   teachers: [{ id, name, role, method: "auto"|"none"|"0".."5", maxDay (бажаний максимум уроків на день), avail: { "день.урок": 1 небажано | 2 не може } }],
+ *   rooms:    [{ id, name, cap }],
+ *   load:     [{ id, classes: [id], subject: id, teachers: [id], hours, block, double, rooms: [id], pair, auto }],
+ *   timetable:{ slots: { ключ_уроку: слот }, locked: [ключ], at }
+ * }
+ * Рядок навантаження = предмет у класі (або кількох класах разом) з вчителем і годинами на тиждень.
+ *  - Кілька вчителів у рядку — клас ділиться на групи, групи вчаться одночасно (напр. інформатика).
+ *  - Однаковий «блок» у кількох рядках тих самих класів — уроки йдуть одночасно паралельними групами
+ *    (англійська/німецька; профільні предмети 10–12 класів; вибіркові курси з кількох класів).
+ *  - Кілька класів у рядку без блоку — об'єднані класи (потік): один вчитель для всіх.
+ *  - Години 0,5 / 1,5 … — урок «через тиждень»: половинки в класі ставляться в пару (чергування тижнів).
+ *    Поле pair: однакова мітка в двох рядках класу — ці половинки в парі; «—» — половинка без пари.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.PlannerModel = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const DAY_NAMES = ["Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота"];
+  const DAY_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat"];
+  const NONE_SUBJECT = "— немає уроку";
+  const WEIGHT_KEYS = ["gap", "method", "bal", "rep", "hardSubj", "single", "undes", "tmax", "dbl"];
+  const BASE_WEIGHTS = { gap: 6, method: 40, methodStep: 4, bal: 4, rep: 60, hardSubj: 1.5, single: 4, undes: 8, tmax: 10, dbl: 12 };
+  const DEFAULT_BELLS = [["08:00", "08:45"], ["08:50", "09:35"], ["09:40", "10:25"], ["10:50", "11:35"], ["12:00", "12:45"], ["12:50", "13:35"], ["13:40", "14:25"], ["14:30", "15:15"]]
+    .map(([from, to]) => ({ from, to }));
+  // Предмети, які зазвичай вважають складними (їх краще ставити на 2–4 уроки).
+  const HARD_RE = /^(математика|алгебра|геометрія|українська мова|англійська|німецька|французька|іноземна мова|фізика|хімія|інформатика)/i;
+  const SHORT = {
+    "українська мова": "Укр. мова", "українська література": "Укр. літ.", "зарубіжна література": "Зар. літ.",
+    "математика": "Матем.", "алгебра": "Алгебра", "геометрія": "Геометр.", "англійська мова": "Англ. мова",
+    "німецька мова": "Нім. мова", "іноземна мова": "Ін. мова", "іноземна мова i": "Ін. мова I", "іноземна мова ii": "Ін. мова II",
+    "інформатика": "Інформ.", "фізична культура": "Фізк-ра", "я досліджую світ": "ЯДС", "дизайн і технології": "Диз. і техн.",
+    "здоров'я, безпека та добробут": "ЗБД", "образотворче мистецтво": "Обр. мист.", "музичне мистецтво": "Муз. мист.",
+    "мистецтво": "Мистецтво", "громадянська освіта": "Гром. осв.", "християнська етика": "Хр. етика",
+    "фінансова грамотність": "Фін. грам.", "трудове навчання": "Труд. навч.", "природознавство": "Природозн.",
+    "правознавство": "Правозн.", "історія": "Історія", "географія": "Географ.", "біологія": "Біологія",
+    "фізика": "Фізика", "хімія": "Хімія", "астрономія": "Астрон.", "захист україни": "Захист Укр.",
+    "технології": "Технол.", "історія україни": "Іст. Укр.", "всесвітня історія": "Всесв. іст.",
+  };
+
+  const str = (x) => String(x == null ? "" : x).trim();
+  const low = (x) => str(x).toLowerCase().replace(/[’ʼ`]/g, "'");
+  const isNone = (s) => /^[—–-]/.test(str(s));
+  const uniq = (a) => [...new Set(a)];
+  let idSeq = 0;
+  const newId = (p) => p + Date.now().toString(36).slice(-4) + (idSeq++).toString(36) + Math.random().toString(36).slice(2, 5);
+
+  // ---------- назви ----------
+  // «5-А», «5 а», «5а» → { grade: 5, letter: "А" }
+  function parseClassName(name) {
+    const m = /^\s*(\d{1,2})\s*[-–— ]?\s*([А-ЯҐЄІЇа-яґєії]?)\s*(.*)$/.exec(str(name));
+    if (!m) return { grade: 0, letter: "", rest: str(name) };
+    return { grade: Number(m[1]), letter: m[2].toUpperCase(), rest: m[3] };
+  }
+  function normClassName(name) {
+    const p = parseClassName(name);
+    if (!p.grade) return str(name);
+    return p.letter ? `${p.grade}-${p.letter}${p.rest ? " " + p.rest : ""}` : `${p.grade}${p.rest ? " " + p.rest : ""}`;
+  }
+  function classSort(a, b) {
+    const x = parseClassName(a.name), y = parseClassName(b.name);
+    return x.grade - y.grade || x.letter.localeCompare(y.letter, "uk") || a.name.localeCompare(b.name, "uk");
+  }
+  // «Гецко Марія Михайлівна» → «Гецко М. М.»
+  function shortName(name) {
+    const w = str(name).split(/\s+/).filter(Boolean);
+    if (w.length < 2) return str(name);
+    return w[0] + " " + w.slice(1).map((x) => x.charAt(0).toUpperCase() + ".").join(" ");
+  }
+  function subjectShort(subj) {
+    if (!subj) return "";
+    if (subj.short) return subj.short;
+    const k = low(subj.name);
+    if (SHORT[k]) return SHORT[k];
+    return subj.name.length > 14 ? subj.name.slice(0, 12) + "…" : subj.name;
+  }
+
+  // ---------- проєкт ----------
+  function newProject(name) {
+    return {
+      format: "kushnytsia-planner", version: 1, name: name || "Новий розклад",
+      settings: { days: 5, periods: 8, teacherMax: 7, method: true, timeLimit: 30, weights: Object.fromEntries(WEIGHT_KEYS.map((k) => [k, 1])) },
+      site: { bells: DEFAULT_BELLS.slice(), terms: [], holidays: [], firstVariant: 1 },
+      classes: [], subjects: [], teachers: [], rooms: [], load: [],
+      timetable: { slots: {}, locked: [], at: "" },
+    };
+  }
+
+  // Доповнює відсутні поля, прибирає биті посилання. Повертає той самий об'єкт.
+  function normalize(p) {
+    const d = newProject();
+    p.format = "kushnytsia-planner"; p.version = 1;
+    p.name = str(p.name) || d.name;
+    p.settings = Object.assign({}, d.settings, p.settings || {});
+    p.settings.weights = Object.assign({}, d.settings.weights, (p.settings && p.settings.weights) || {});
+    p.settings.days = Math.min(6, Math.max(1, Number(p.settings.days) || 5));
+    p.settings.periods = Math.min(12, Math.max(1, Number(p.settings.periods) || 8));
+    p.site = Object.assign({}, d.site, p.site || {});
+    for (const k of ["classes", "subjects", "teachers", "rooms", "load"]) if (!Array.isArray(p[k])) p[k] = [];
+    const fix = (arr, pre) => { const seen = new Set(); for (const x of arr) { if (!x.id || seen.has(x.id)) x.id = newId(pre); seen.add(x.id); x.name = str(x.name); } };
+    fix(p.classes, "c"); fix(p.subjects, "s"); fix(p.teachers, "t"); fix(p.rooms, "r");
+    for (const c of p.classes) { c.maxDay = Number(c.maxDay) || 0; c.start = Number(c.start) || 1; c.head = str(c.head); }
+    for (const s of p.subjects) { s.hard = !!s.hard; s.short = str(s.short); s.room = str(s.room); }
+    for (const t of p.teachers) { t.role = str(t.role); t.method = t.method == null || t.method === "" ? "auto" : String(t.method); t.maxDay = Number(t.maxDay) || 0; if (!t.avail || typeof t.avail !== "object") t.avail = {}; }
+    for (const r of p.rooms) r.cap = Math.max(1, Number(r.cap) || 1);
+    const cid = new Set(p.classes.map((x) => x.id)), sid = new Set(p.subjects.map((x) => x.id)), tid = new Set(p.teachers.map((x) => x.id)), rid = new Set(p.rooms.map((x) => x.id));
+    const seen = new Set();
+    for (const l of p.load) {
+      if (!l.id || seen.has(l.id)) l.id = newId("l");
+      seen.add(l.id);
+      l.classes = uniq((l.classes || []).filter((x) => cid.has(x)));
+      l.teachers = (l.teachers || []).filter((x) => tid.has(x));
+      l.rooms = (l.rooms || []).filter((x) => rid.has(x));
+      if (!sid.has(l.subject)) l.subject = "";
+      l.hours = Math.round((Number(String(l.hours).replace(",", ".")) || 0) * 2) / 2;
+      l.block = str(l.block); l.pair = str(l.pair); l.double = !!l.double; l.auto = !!l.auto;
+    }
+    p.timetable = Object.assign({ slots: {}, locked: [], at: "" }, p.timetable || {});
+    if (!p.timetable.slots || typeof p.timetable.slots !== "object") p.timetable.slots = {};
+    if (!Array.isArray(p.timetable.locked)) p.timetable.locked = [];
+    return p;
+  }
+
+  const byId = (arr) => new Map(arr.map((x) => [x.id, x]));
+
+  function findOrAdd(arr, name, pre, extra) {
+    const n = str(name);
+    const k = low(n);
+    let x = arr.find((y) => low(y.name) === k);
+    if (!x) { x = Object.assign({ id: newId(pre), name: n }, extra || {}); arr.push(x); }
+    return x;
+  }
+  function addSubject(p, name) { return findOrAdd(p.subjects, name, "s", { hard: HARD_RE.test(str(name)), short: "", room: "" }); }
+  function addClass(p, name) {
+    const n = normClassName(name);
+    const k = low(n);
+    let c = p.classes.find((y) => low(y.name) === k || low(normClassName(y.name)) === k);
+    if (!c) { c = { id: newId("c"), name: n, maxDay: 0, start: 1, head: "" }; p.classes.push(c); }
+    return c;
+  }
+  function addRoom(p, name) { return findOrAdd(p.rooms, name, "r", { cap: 1 }); }
+
+  // Пошук вчителя за ПІБ або «Прізвище І. П.»; створює, якщо create.
+  function findTeacher(p, name, create) {
+    const n = str(name).replace(/\s+/g, " ");
+    if (!n) return null;
+    const k = low(n);
+    let t = p.teachers.find((x) => low(x.name) === k);
+    if (t) return t;
+    const w = k.replace(/\./g, ". ").split(/\s+/).filter(Boolean);
+    const sur = w[0], ini = w.slice(1).map((x) => x.charAt(0)).join("");
+    const cands = p.teachers.filter((x) => {
+      const y = low(x.name).split(/\s+/);
+      if (y[0] !== sur) return false;
+      const yi = y.slice(1).map((z) => z.charAt(0)).join("");
+      return !ini || yi.startsWith(ini);
+    });
+    if (cands.length === 1) return cands[0];
+    if (!create) return null;
+    t = { id: newId("t"), name: n, role: "", method: "auto", maxDay: 0, avail: {} };
+    p.teachers.push(t);
+    return t;
+  }
+
+  // ---------- імпорт з сайту ----------
+  // data: { rozklad (data/rozklad.json), subjects (data/subjects.json), teachers (data/teachers.json),
+  //         rooms (data/rooms.json), staff (staff.json), classesInfo (classes.json) } — усе необов'язкове, крім rozklad.
+  function fromSite(data) {
+    const p = newProject("Розклад з сайту");
+    const rz = data.rozklad || {};
+    if (Array.isArray(rz.bells) && rz.bells.length) p.site.bells = rz.bells.map((b) => ({ from: str(b.from), to: str(b.to) }));
+    p.site.terms = Array.isArray(rz.terms) ? rz.terms : [];
+    p.site.holidays = Array.isArray(rz.holidays) ? rz.holidays : [];
+    p.site.firstVariant = Number(rz.firstVariant) === 2 ? 2 : 1;
+    p.settings.periods = Math.max(p.site.bells.length || 8, 6);
+
+    const roles = new Map();
+    const walk = (x) => {
+      if (Array.isArray(x)) x.forEach(walk);
+      else if (x && typeof x === "object") {
+        if (x.name && (x.role || x.position)) roles.set(low(x.name), str(x.role || x.position) + (x.subjects ? ", " + str(x.subjects) : ""));
+        Object.values(x).forEach((v) => { if (v && typeof v === "object") walk(v); });
+      }
+    };
+    if (data.staff) walk(data.staff);
+
+    for (const n of (data.subjects && data.subjects.subjects) || []) if (str(n) && !isNone(n)) addSubject(p, n);
+    for (const n of (data.teachers && data.teachers.teachers) || []) {
+      if (!str(n)) continue;
+      const t = findTeacher(p, n, true);
+      t.role = roles.get(low(n)) || t.role || "";
+      if (/початков/i.test(t.role)) t.method = "none";
+    }
+    if (data.rooms) for (const n of [...(data.rooms.rooms || []), ...(data.rooms.extra || [])]) if (str(n)) addRoom(p, n);
+
+    const heads = new Map();
+    for (const c of (data.classesInfo && data.classesInfo.items) || []) if (str(c.teacher)) heads.set(low(normClassName(c.name)), str(c.teacher));
+
+    for (const c of rz.classes || []) {
+      const cls = addClass(p, c.class);
+      cls.head = heads.get(low(cls.name)) || "";
+      const tally = new Map(); // предмет → { hours, teachers: Map(key → {list, n}) }
+      const alt = [];
+      const add = (subj, h, teachers) => {
+        const s = addSubject(p, subj);
+        let x = tally.get(s.id);
+        if (!x) { x = { hours: 0, tk: new Map() }; tally.set(s.id, x); }
+        x.hours += h;
+        const ids = uniq((teachers || []).map((n) => findTeacher(p, n, true)).filter(Boolean).map((t) => t.id));
+        if (ids.length) {
+          const key = ids.join(",");
+          const e = x.tk.get(key) || { ids, n: 0 };
+          e.n += h; x.tk.set(key, e);
+        }
+        return s.id;
+      };
+      for (const dk of DAY_KEYS) {
+        for (const l of c[dk] || []) {
+          if (!l) continue;
+          const a = str(l.subject), b = str(l.subject2);
+          const ta = Array.isArray(l.teacher) ? l.teacher : l.teacher ? [l.teacher] : [];
+          const tb0 = Array.isArray(l.teacher2) ? l.teacher2 : l.teacher2 ? [l.teacher2] : [];
+          if (!b || b === a) { if (a && !isNone(a)) add(a, 1, ta); continue; }
+          const sa = a && !isNone(a) ? add(a, 0.5, ta) : null;
+          const sb = b && !isNone(b) ? add(b, 0.5, tb0.length ? tb0 : ta) : null;
+          alt.push([sa, sb]);
+        }
+      }
+      const rows = new Map();
+      for (const [sid, x] of tally) {
+        if (x.hours <= 0) continue;
+        let best = null;
+        for (const e of x.tk.values()) if (!best || e.n > best.n) best = e;
+        const row = { id: newId("l"), classes: [cls.id], subject: sid, teachers: best ? best.ids.slice() : [], hours: x.hours, block: "", double: false, rooms: [], pair: "", auto: false };
+        rows.set(sid, row);
+        p.load.push(row);
+      }
+      // зберегти пари чергування такими, як на сайті
+      let n = 0;
+      for (const [sa, sb] of alt) {
+        const ra = sa && rows.get(sa), rb = sb && rows.get(sb);
+        const half = (r) => r && r.hours % 1 !== 0 && !r.pair;
+        if (ra && rb && half(ra) && half(rb)) { n++; ra.pair = rb.pair = "ч" + n; }
+        else if (ra && !sb && half(ra)) ra.pair = "—";
+        else if (rb && !sa && half(rb)) rb.pair = "—";
+      }
+    }
+    for (const c of p.classes) c.maxDay = defaultMaxDay(p, c);
+    p.classes.sort(classSort);
+    normalize(p);
+    return p;
+  }
+
+  // ---------- підказка вчителів за посадами ----------
+  const FAMILIES = [
+    { subj: /^українськ/i, role: /україн/i },
+    { subj: /^(математика|алгебра|геометрія)/i, role: /математ/i },
+    { subj: /^(англійська|іноземна мова( i| 1)?$)/i, role: /англ/i },
+    { subj: /^(німецька|іноземна мова (ii|2))/i, role: /німец/i },
+    { subj: /^французьк/i, role: /француз/i },
+    { subj: /^зарубіжна/i, role: /зарубіж/i },
+    { subj: /^інформатика/i, role: /інформатик/i },
+    { subj: /^(фізика|астрономія)/i, role: /фізик/i },
+    { subj: /^хімія/i, role: /хімі/i },
+    { subj: /^(біологія|природознавство|пізнаємо природу)/i, role: /біолог/i },
+    { subj: /^географ/i, role: /географ/i },
+    { subj: /^(історія|громадянська|правознавство|всесвітня історія)/i, role: /істор/i },
+    { subj: /^(образотворче мистецтво|мистецтво)$/i, role: /образотвор|мистецтва\b/i },
+    { subj: /^музичне/i, role: /музич/i },
+    { subj: /^фізична культура/i, role: /фізичн(ого|ої)\s+(вихов|культур)|фізкульт/i },
+    { subj: /^захист україни/i, role: /захист україни/i },
+    { subj: /^(трудове навчання|технології)/i, role: /трудов|технолог/i },
+  ];
+
+  // Заповнює рядки без вчителя: за посадами (staff.json → role). Позначає їх auto: true. Повертає кількість.
+  function suggestTeachers(p) {
+    const subj = byId(p.subjects), cls = byId(p.classes);
+    const load = new Map(p.teachers.map((t) => [t.id, 0]));
+    for (const l of p.load) for (const t of l.teachers) load.set(t, (load.get(t) || 0) + l.hours);
+    const famOf = (sid) => { const s = subj.get(sid); return s ? FAMILIES.findIndex((f) => f.subj.test(s.name)) : -1; };
+    const byFam = FAMILIES.map((f) => p.teachers.filter((t) => f.role.test(t.role)));
+    const primary = p.teachers.filter((t) => /початков/i.test(t.role));
+    const taken = new Map(); // "grade|fam" → teacher (паралельні класи часто веде той самий вчитель)
+    const primaryOf = new Map();
+    let n = 0;
+    const pick = (cands, hours, key) => {
+      let best = null, bs = Infinity;
+      for (const t of cands) {
+        let s = load.get(t.id) || 0;
+        if (key && taken.get(key) === t.id) s -= 6;
+        if ((load.get(t.id) || 0) + hours > 32) s += 100;
+        if (s < bs) { bs = s; best = t; }
+      }
+      return best;
+    };
+    const groups = new Map(); // клас|сім'я → рядки
+    for (const l of p.load) {
+      if (l.teachers.length || l.classes.length !== 1) continue;
+      const c = cls.get(l.classes[0]);
+      if (!c) continue;
+      const g = parseClassName(c.name).grade, f = famOf(l.subject);
+      const s = subj.get(l.subject);
+      const lang = s && /мова/i.test(s.name) && !/українськ/i.test(s.name);
+      const key = g > 0 && g <= 4 && !lang ? `${c.id}|prim` : `${c.id}|${f}`;
+      if (!groups.has(key)) groups.set(key, { c, g, f, prim: g > 0 && g <= 4 && !lang, rows: [] });
+      groups.get(key).rows.push(l);
+    }
+    for (const x of groups.values()) {
+      const hours = x.rows.reduce((a, l) => a + l.hours, 0);
+      let t = null;
+      if (x.prim) {
+        const head = x.c.head && findTeacher(p, x.c.head, false);
+        t = head || primaryOf.get(x.c.id) || pick(primary.filter((q) => ![...primaryOf.values()].includes(q)), hours) || pick(primary, hours);
+        if (t) primaryOf.set(x.c.id, t);
+      } else if (x.f >= 0) {
+        t = pick(byFam[x.f], hours, `${x.g}|${x.f}`);
+        if (t) taken.set(`${x.g}|${x.f}`, t.id);
+      }
+      if (!t) continue;
+      for (const l of x.rows) { l.teachers = [t.id]; l.auto = true; n++; }
+      load.set(t.id, (load.get(t.id) || 0) + hours);
+    }
+    return n;
+  }
+
+  // ---------- розрахунки ----------
+  function gradeDefaultMax(grade) { return grade <= 1 ? 5 : grade <= 4 ? 5 : grade <= 9 ? 7 : 8; }
+
+  // Скільки уроків (слотів) на тиждень у класі: цілі години + пари половинок.
+  function classSlots(p, classId) {
+    let full = 0, half = 0;
+    const seenBlocks = new Set();
+    for (const l of p.load) {
+      if (!l.classes.includes(classId)) continue;
+      if (l.block) {
+        const k = blockKey(l);
+        if (seenBlocks.has(k)) continue;
+        seenBlocks.add(k);
+        const h = Math.max(...p.load.filter((x) => x.block && blockKey(x) === k).map((x) => x.hours));
+        full += Math.floor(h); if (h % 1) half++;
+      } else { full += Math.floor(l.hours); if (l.hours % 1) half++; }
+    }
+    return { full, half, slots: full + Math.ceil(half / 2), hours: full + half / 2 };
+  }
+  function defaultMaxDay(p, c) {
+    const g = parseClassName(c.name).grade || 5;
+    return Math.max(gradeDefaultMax(g), Math.ceil(classSlots(p, c.id).slots / (p.settings.days || 5)));
+  }
+  function blockKey(l) { return l.classes.slice().sort().join("+") + "|" + low(l.block); }
+
+  function teacherHours(p) {
+    const m = new Map(p.teachers.map((t) => [t.id, 0]));
+    for (const l of p.load) for (const t of l.teachers) m.set(t, (m.get(t) || 0) + l.hours);
+    return m;
+  }
+
+  // ---------- перевірка ----------
+  function validate(p) {
+    const out = [];
+    const D = p.settings.days, P = p.settings.periods;
+    const subj = byId(p.subjects), cls = byId(p.classes), tch = byId(p.teachers);
+    const add = (level, text, ref) => out.push({ level, text, ref: ref || null });
+    if (!p.classes.length) add("error", "Немає жодного класу.");
+    if (!p.load.length) add("error", "Немає навантаження: додайте предмети класам (вкладка «Навантаження»).");
+    for (const c of p.classes) {
+      const s = classSlots(p, c.id);
+      const max = c.maxDay || defaultMaxDay(p, c);
+      if (!s.slots) { add("warn", `${c.name}: немає жодного предмета.`, { tab: "load", cls: c.id }); continue; }
+      if (s.slots > max * D) add("error", `${c.name}: ${s.slots} уроків на тиждень не вміщуються в ${max} × ${D} = ${max * D}. Збільште максимум уроків на день або зменште години.`, { tab: "classes", cls: c.id });
+      if (max > P) add("error", `${c.name}: максимум ${max} уроків на день, а дзвінків/уроків у налаштуваннях ${P}.`, { tab: "settings" });
+      if ((c.start || 1) - 1 + Math.ceil(s.slots / D) > P) add("error", `${c.name}: починає з ${c.start}-го уроку і не вміщується в ${P} уроків.`, { tab: "classes", cls: c.id });
+    }
+    let noTeacher = 0, noTeacherH = 0;
+    const blockH = new Map();
+    for (const l of p.load) {
+      const names = l.classes.map((x) => (cls.get(x) || {}).name).join(", ") || "?";
+      const sn = (subj.get(l.subject) || {}).name;
+      if (!l.classes.length) add("error", `Рядок навантаження без класу (${sn || "предмет не вказано"}).`, { tab: "load", row: l.id });
+      if (!sn) add("error", `${names}: рядок без предмета.`, { tab: "load", row: l.id });
+      if (!(l.hours > 0)) add("error", `${names}, ${sn || "?"}: години мають бути більші за 0 (0,5 — раз на два тижні).`, { tab: "load", row: l.id });
+      if (!l.teachers.length) { noTeacher++; noTeacherH += l.hours; }
+      if (l.block) {
+        const k = blockKey(l);
+        if (!blockH.has(k)) blockH.set(k, []);
+        blockH.get(k).push(l);
+      }
+    }
+    for (const rows of blockH.values()) {
+      const hs = uniq(rows.map((l) => l.hours));
+      if (hs.length > 1) add("warn", `Блок «${rows[0].block}» (${rows[0].classes.map((x) => (cls.get(x) || {}).name).join(", ")}): у рядках різні години (${hs.join(" / ")}). Групи блоку вчаться одночасно, тому береться більше значення.`, { tab: "load", row: rows[0].id });
+    }
+    if (noTeacher) add("warn", `${noTeacher} рядків навантаження (${noTeacherH} год) без вчителя: розклад складеться, але накладки й вікна цих уроків у вчителів не враховано.`, { tab: "load", filter: "noteacher" });
+    const th = teacherHours(p);
+    for (const t of p.teachers) {
+      const h = th.get(t.id) || 0;
+      if (!h) continue;
+      const mx = t.maxDay || p.settings.teacherMax || P;
+      let forb = 0;
+      for (const v of Object.values(t.avail || {})) if (Number(v) === 2) forb++;
+      if (h > D * P - forb) add("error", `${t.name}: ${h} год не вміщуються у вільний час (${D * P - forb} уроків).`, { tab: "teachers", teacher: t.id });
+      else if (h > mx * D) add("warn", `${t.name}: ${h} год — це більше ніж ${mx} уроків щодня; дозвольте більше уроків на день.`, { tab: "teachers", teacher: t.id });
+      else if (p.settings.method && t.method !== "none" && h > mx * (D - 1)) add("info", `${t.name}: ${h} год — методичний день можливий лише понад ${mx} уроків на день.`, { tab: "teachers", teacher: t.id });
+    }
+    return out;
+  }
+
+  // ---------- підготовка задачі ----------
+  // Повертає { problem, units: [{ key, acts: [a0, a1] }], acts: [...], res: [...], W }.
+  function compile(p) {
+    const D = p.settings.days, P = p.settings.periods, S = D * P;
+    const subj = byId(p.subjects), tch = byId(p.teachers), rooms = byId(p.rooms);
+    const res = [], resInfo = [];
+    const clsIdx = new Map();
+    for (const c of p.classes) {
+      clsIdx.set(c.id, res.length);
+      res.push({ kind: 0, cap: 1, maxDay: c.maxDay || defaultMaxDay(p, c), start: Math.max(0, (c.start || 1) - 1), name: c.name });
+      resInfo.push({ kind: 0, id: c.id });
+    }
+    const usedT = new Set(), usedR = new Set();
+    for (const l of p.load) {
+      l.teachers.forEach((t) => usedT.add(t));
+      (l.rooms.length ? l.rooms : [(subj.get(l.subject) || {}).room]).forEach((r) => r && rooms.has(r) && usedR.add(r));
+    }
+    const tIdx = new Map(), rIdx = new Map();
+    for (const t of p.teachers) {
+      if (!usedT.has(t.id)) continue;
+      tIdx.set(t.id, res.length);
+      const avail = new Array(S).fill(0);
+      for (const [k, v] of Object.entries(t.avail || {})) {
+        const [d, pp] = k.split(".").map(Number);
+        if (d < D && pp < P) avail[d * P + pp] = Number(v) || 0;
+      }
+      let method = -2;
+      if (p.settings.method && t.method !== "none") method = t.method === "auto" ? -1 : Number(t.method);
+      if (method >= D) method = -1;
+      res.push({ kind: 1, cap: 1, prefMax: t.maxDay || p.settings.teacherMax || P, method, avail, name: t.name });
+      resInfo.push({ kind: 1, id: t.id });
+    }
+    for (const r of p.rooms) {
+      if (!usedR.has(r.id)) continue;
+      rIdx.set(r.id, res.length);
+      res.push({ kind: 2, cap: r.cap || 1, name: r.name });
+      resInfo.push({ kind: 2, id: r.id });
+    }
+
+    // дисципліни: рядок або блок рядків
+    const acts = [];
+    const blockAct = new Map();
+    for (const l of p.load) {
+      if (!l.classes.length || !l.subject || !(l.hours > 0)) continue;
+      let a;
+      if (l.block) {
+        const k = blockKey(l);
+        a = blockAct.get(k);
+        if (!a) { a = { id: "b:" + k, rows: [], block: l.block, classes: l.classes.slice(), hours: 0, double: false }; blockAct.set(k, a); acts.push(a); }
+      } else { a = { id: "r:" + l.id, rows: [], block: "", classes: l.classes.slice(), hours: 0, double: false }; acts.push(a); }
+      a.rows.push(l);
+      a.hours = Math.max(a.hours, l.hours);
+      a.double = a.double || l.double;
+    }
+    for (const a of acts) {
+      a.subjects = uniq(a.rows.map((l) => l.subject));
+      a.teachers = uniq(a.rows.flatMap((l) => l.teachers));
+      a.rooms = uniq(a.rows.flatMap((l) => (l.rooms.length ? l.rooms : [(subj.get(l.subject) || {}).room]).filter((r) => r && rIdx.has(r))));
+      // учителі груп у порядку рядків — і кабінети в тому самому порядку (як у адмін-панелі)
+      a.groups = a.rows.flatMap((l) => (l.teachers.length ? l.teachers : [""]).map((t, i) => ({ subject: l.subject, teacher: t, room: l.rooms[i] || l.rooms[0] || (subj.get(l.subject) || {}).room || "" })));
+      const names = a.subjects.map((s) => (subj.get(s) || {}).name || "?");
+      a.name = a.block && a.subjects.length > 1 ? a.block : names[0];
+      a.hard = a.subjects.some((s) => (subj.get(s) || {}).hard);
+      a.res = [...a.classes.map((c) => clsIdx.get(c)), ...a.teachers.map((t) => tIdx.get(t)), ...a.rooms.map((r) => rIdx.get(r))].filter((x) => x != null);
+      a.maxDay = a.double ? Math.max(2, Math.ceil(a.hours / D)) : a.hours <= D ? 1 : Math.ceil(a.hours / D);
+    }
+
+    // уроки
+    const units = [];
+    const halves = new Map(); // набір класів → [act]
+    for (let i = 0; i < acts.length; i++) {
+      const a = acts[i];
+      const full = Math.floor(a.hours + 1e-9);
+      for (let k = 0; k < full; k++) units.push({ key: `${a.id}#${k}`, acts: [i, i] });
+      if (a.hours - full > 0.25) {
+        const ck = a.classes.slice().sort().join("+");
+        if (!halves.has(ck)) halves.set(ck, []);
+        halves.get(ck).push(i);
+      }
+    }
+    for (const list of halves.values()) {
+      const left = list.slice();
+      const take = (i) => left.splice(left.indexOf(i), 1);
+      const pairLabel = (i) => {
+        const ls = uniq(acts[i].rows.map((l) => low(l.pair)).filter(Boolean));
+        return ls.length === 1 ? ls[0] : "";
+      };
+      const out = [];
+      // 1) явні пари за міткою
+      for (const i of list) {
+        if (!left.includes(i)) continue;
+        const lb = pairLabel(i);
+        if (!lb) continue;
+        if (isNone(lb)) { take(i); out.push([i, -1]); continue; }
+        const j = left.find((x) => x !== i && pairLabel(x) === lb);
+        if (j != null) { take(i); take(j); out.push([i, j]); }
+      }
+      // 2) той самий вчитель, 3) решта по черзі
+      for (const i of left.slice()) {
+        if (!left.includes(i)) continue;
+        const ti = acts[i].teachers.join(",");
+        const j = left.find((x) => x !== i && !pairLabel(x) && ti && acts[x].teachers.join(",") === ti);
+        if (j != null && !pairLabel(i)) { take(i); take(j); out.push([i, j]); }
+      }
+      while (left.length > 1) { const i = left.shift(), j = left.shift(); out.push([i, j]); }
+      if (left.length) out.push([left.shift(), -1]);
+      for (const [i, j] of out) units.push({ key: `${acts[i].id}~${j >= 0 ? acts[j].id : "-"}`, acts: [i, j] });
+    }
+    const W = units.some((u) => u.acts[0] !== u.acts[1]) ? 2 : 1;
+
+    const locked = new Set(p.timetable.locked || []);
+    const slots = p.timetable.slots || {};
+    const mult = p.settings.weights || {};
+    const weights = {};
+    for (const k of Object.keys(BASE_WEIGHTS)) {
+      const m = k === "methodStep" ? mult.method : mult[k];
+      weights[k] = BASE_WEIGHTS[k] * (m == null ? 1 : Number(m));
+    }
+    const problem = {
+      D, P, W, weights,
+      res,
+      acts: acts.map((a) => ({ maxDay: a.maxDay, double: a.double, hard: a.hard })),
+      units: units.map((u) => {
+        const part = (i) => (i >= 0 ? { a: i, res: acts[i].res } : null);
+        const parts = W === 2 ? [part(u.acts[0]), part(u.acts[1])] : [part(u.acts[0])];
+        const s = slots[u.key];
+        return { parts, fixed: locked.has(u.key) && s >= 0 && s < S ? s : -1 };
+      }),
+    };
+    const init = units.map((u) => { const s = slots[u.key]; return s >= 0 && s < S ? s : -1; });
+    return { problem, units, acts, res: resInfo, W, D, P, S, init, clsIdx, tIdx, rIdx };
+  }
+
+  // Зберегти слоти розв'язку в проєкт.
+  function storeSlots(p, comp, slots) {
+    const out = {};
+    comp.units.forEach((u, i) => { if (slots[i] >= 0) out[u.key] = slots[i]; });
+    p.timetable.slots = out;
+    const keys = new Set(comp.units.map((u) => u.key));
+    p.timetable.locked = (p.timetable.locked || []).filter((k) => keys.has(k));
+    p.timetable.at = new Date().toISOString();
+  }
+
+  // Що стоїть у слоті класу: [{ unit, acts:[a0,a1] }]
+  function grid(p, comp, slots) {
+    const C = p.classes.length, S = comp.S;
+    const g = new Array(C * S);
+    for (let i = 0; i < g.length; i++) g[i] = [];
+    const cpos = new Map(p.classes.map((c, i) => [c.id, i]));
+    comp.units.forEach((u, i) => {
+      const s = slots[i];
+      if (!(s >= 0)) return;
+      const cs = uniq(u.acts.filter((a) => a >= 0).flatMap((a) => comp.acts[a].classes));
+      for (const c of cs) { const ci = cpos.get(c); if (ci != null) g[ci * S + s].push(i); }
+    });
+    return g;
+  }
+
+  // Уроки вчителя: Map teacherId → масив S (за тижнями) записів { unit, act, week }
+  function teacherGrid(p, comp, slots) {
+    const S = comp.S, W = comp.W, m = new Map();
+    comp.units.forEach((u, i) => {
+      const s = slots[i];
+      if (!(s >= 0)) return;
+      for (let w = 0; w < W; w++) {
+        const a = u.acts[w];
+        if (a < 0) continue;
+        if (w === 1 && u.acts[0] === a) continue;
+        for (const t of comp.acts[a].teachers) {
+          if (!m.has(t)) m.set(t, Array.from({ length: S }, () => []));
+          m.get(t)[s].push({ unit: i, act: a, week: u.acts[0] === u.acts[1] ? -1 : w });
+        }
+      }
+    });
+    return m;
+  }
+
+  // ---------- експорт для сайту (data/rozklad.json) ----------
+  function toRozklad(p, comp, slots) {
+    const subj = byId(p.subjects), tch = byId(p.teachers), rooms = byId(p.rooms);
+    const D = comp.D, P = comp.P, S = comp.S;
+    const g = grid(p, comp, slots);
+    const actForClass = (a, cid) => {
+      if (a < 0) return { subject: NONE_SUBJECT, teacher: [], room: [] };
+      const A = comp.acts[a];
+      const subjects = uniq(A.groups.map((x) => x.subject));
+      const subject = subjects.length > 1 ? A.block : (subj.get(subjects[0]) || {}).name || "";
+      const teacher = A.groups.map((x) => (tch.get(x.teacher) || {}).name).filter(Boolean);
+      const room = A.groups.map((x) => (rooms.get(x.room) || {}).name || "").filter(Boolean);
+      return { subject, teacher: uniq(teacher), room: teacher.length > 1 ? room : uniq(room) };
+    };
+    const classes = p.classes.slice().sort(classSort).map((c) => {
+      const ci = p.classes.indexOf(c);
+      const out = { class: c.name };
+      for (let d = 0; d < Math.min(D, 6); d++) {
+        const lessons = [];
+        for (let pp = 0; pp < P; pp++) {
+          const list = g[ci * S + d * P + pp];
+          if (!list.length) { lessons.push({ subject: "", subject2: "", teacher: [], teacher2: [], room: [], room2: [] }); continue; }
+          const u = comp.units[list[0]];
+          const x = actForClass(u.acts[0], c.id), y = actForClass(u.acts[1], c.id);
+          const alt = u.acts[0] !== u.acts[1];
+          lessons.push({
+            subject: x.subject, subject2: alt ? y.subject : "",
+            teacher: x.teacher, teacher2: alt && y.teacher.join() !== x.teacher.join() ? y.teacher : [],
+            room: x.room, room2: alt && y.room.join() !== x.room.join() ? y.room : [],
+          });
+        }
+        while (lessons.length && !lessons[lessons.length - 1].subject) lessons.pop();
+        out[DAY_KEYS[d]] = lessons;
+      }
+      return out;
+    });
+    return {
+      classes,
+      bells: (p.site.bells || []).slice(0, Math.max(P, (p.site.bells || []).length)),
+      terms: p.site.terms || [],
+      holidays: p.site.holidays || [],
+      firstVariant: p.site.firstVariant === 2 ? 2 : 1,
+    };
+  }
+
+  // ---------- CSV (Excel) ----------
+  const csvCell = (x) => { const s = String(x == null ? "" : x); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = (rows) => "﻿" + rows.map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n";
+
+  function lessonText(p, comp, unitIdx, opts) {
+    const subj = byId(p.subjects), tch = byId(p.teachers);
+    const u = comp.units[unitIdx];
+    const one = (a) => {
+      if (a < 0) return "—";
+      const A = comp.acts[a];
+      const subjects = uniq(A.groups.map((x) => x.subject));
+      const name = subjects.length > 1 ? A.block : (subj.get(subjects[0]) || {}).name || "?";
+      if (opts && opts.noTeacher) return name;
+      const t = A.teachers.map((x) => shortName((tch.get(x) || {}).name || "")).filter(Boolean).join(", ");
+      return t ? `${name} (${t})` : name;
+    };
+    return u.acts[0] === u.acts[1] ? one(u.acts[0]) : `${one(u.acts[0])} / ${one(u.acts[1])}`;
+  }
+
+  function toCSVClasses(p, comp, slots) {
+    const D = comp.D, P = comp.P, S = comp.S;
+    const g = grid(p, comp, slots);
+    const order = p.classes.slice().sort(classSort);
+    const rows = [["День", "Урок", ...order.map((c) => c.name)]];
+    for (let d = 0; d < D; d++) for (let pp = 0; pp < P; pp++) {
+      const row = [DAY_NAMES[d], pp + 1];
+      let any = false;
+      for (const c of order) {
+        const list = g[p.classes.indexOf(c) * S + d * P + pp];
+        row.push(list.map((i) => lessonText(p, comp, i)).join(" + "));
+        if (list.length) any = true;
+      }
+      if (any) rows.push(row);
+    }
+    return csv(rows);
+  }
+
+  function toCSVTeachers(p, comp, slots) {
+    const D = comp.D, P = comp.P;
+    const cls = byId(p.classes), subj = byId(p.subjects);
+    const tg = teacherGrid(p, comp, slots);
+    const head = ["Вчитель"];
+    for (let d = 0; d < D; d++) for (let pp = 0; pp < P; pp++) head.push(`${DAY_SHORT[d]} ${pp + 1}`);
+    const rows = [head];
+    for (const t of p.teachers.slice().sort((a, b) => a.name.localeCompare(b.name, "uk"))) {
+      const cells = tg.get(t.id);
+      if (!cells) continue;
+      const row = [t.name];
+      for (let s = 0; s < D * P; s++) row.push(cells[s].map((x) => {
+        const A = comp.acts[x.act];
+        const c = A.classes.map((id) => (cls.get(id) || {}).name).join("+");
+        const sn = subjectShort(subj.get(A.subjects[0]));
+        return `${c} ${sn}${x.week >= 0 ? ` (тиж. ${x.week + 1})` : ""}`;
+      }).join(" / "));
+      rows.push(row);
+    }
+    return csv(rows);
+  }
+
+  // ---------- вставка з Excel ----------
+  // Колонки (за заголовком або по порядку): Клас; Предмет; Вчитель; Години; Блок; Спарені; Кабінет.
+  function parsePaste(p, text) {
+    const lines = String(text || "").replace(/\r/g, "").split("\n").filter((x) => x.trim());
+    if (!lines.length) return { rows: [], errors: ["Порожньо."], created: { classes: 0, subjects: 0, teachers: 0 } };
+    const delim = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
+    const split = (line) => {
+      if (delim === "\t") return line.split("\t");
+      const out = []; let cur = "", q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+        else if (ch === '"') q = true; else if (ch === delim) { out.push(cur); cur = ""; } else cur += ch;
+      }
+      out.push(cur); return out;
+    };
+    let cols = { cls: 0, subj: 1, teach: 2, hours: 3, block: 4, dbl: 5, room: 6 };
+    let start = 0;
+    const h = split(lines[0]).map(low);
+    if (h.some((x) => /клас/.test(x)) && h.some((x) => /предмет|дисципл/.test(x))) {
+      const f = (re) => h.findIndex((x) => re.test(x));
+      cols = { cls: f(/клас/), subj: f(/предмет|дисципл/), teach: f(/вчител|педагог|викладач/), hours: f(/год/), block: f(/блок|груп|паралел/), dbl: f(/спарен/), room: f(/кабінет|аудитор/) };
+      start = 1;
+    }
+    const before = { classes: p.classes.length, subjects: p.subjects.length, teachers: p.teachers.length };
+    const rows = [], errors = [];
+    for (let i = start; i < lines.length; i++) {
+      const c = split(lines[i]).map(str);
+      const get = (k) => (cols[k] >= 0 ? c[cols[k]] || "" : "");
+      const clsNames = get("cls").split(/[,;+]/).map(str).filter(Boolean);
+      const sname = get("subj");
+      if (!clsNames.length && !sname) continue;
+      if (!clsNames.length || !sname) { errors.push(`Рядок ${i + 1}: потрібні клас і предмет.`); continue; }
+      const hours = Math.round((Number(get("hours").replace(",", ".")) || 0) * 2) / 2;
+      if (!(hours > 0)) { errors.push(`Рядок ${i + 1} (${clsNames.join(", ")}, ${sname}): незрозумілі години «${get("hours")}».`); continue; }
+      const teachers = get("teach").split(/[,;+]|\s\/\s/).map(str).filter(Boolean).map((n) => findTeacher(p, n, true).id);
+      const roomsL = get("room").split(/[,;+]/).map(str).filter(Boolean).map((n) => addRoom(p, n).id);
+      rows.push({
+        id: newId("l"), classes: uniq(clsNames.map((n) => addClass(p, n).id)), subject: addSubject(p, sname).id,
+        teachers: uniq(teachers), hours, block: get("block"), double: /^(так|1|\+|x|х|yes|true|спарені)$/i.test(get("dbl")),
+        rooms: roomsL, pair: "", auto: false,
+      });
+    }
+    for (const c of p.classes) if (!c.maxDay) c.maxDay = 0;
+    return { rows, errors, created: { classes: p.classes.length - before.classes, subjects: p.subjects.length - before.subjects, teachers: p.teachers.length - before.teachers } };
+  }
+
+  // ---------- наступний навчальний рік ----------
+  // Класи переходять на рік вище; випускники (lastGrade) вибувають; додається новий 1 клас.
+  // Навчальний план (предмети й години) кожного класу береться з теперішнього класу тієї ж паралелі,
+  // вчителі — ті, що вели предмет у цьому класі (наступність), інакше вчитель з того плану.
+  function promote(p, opts) {
+    opts = opts || {};
+    const lastGrade = opts.lastGrade || 11;
+    const q = normalize(JSON.parse(JSON.stringify(p)));
+    const subj = byId(q.subjects);
+    const old = q.classes.map((c) => Object.assign({}, c, parseClassName(c.name)));
+    const fam = (sid) => { const s = subj.get(sid); return s ? FAMILIES.findIndex((f) => f.subj.test(s.name)) : -1; };
+    const next = [];
+    const mapOldToNew = new Map(); // старий клас → новий (той самий колектив)
+    for (const c of old) {
+      if (!c.grade || c.grade + 1 > lastGrade) continue;
+      const n = { id: newId("c"), name: "", grade: c.grade + 1, letter: c.letter, maxDay: 0, start: c.start || 1, head: c.head, from: c.id };
+      next.push(n); mapOldToNew.set(c.id, n);
+    }
+    const firstTpl = old.filter((c) => c.grade === 1);
+    const firsts = (firstTpl.length ? firstTpl : [{ letter: "" }]).map((t) => ({ id: newId("c"), name: "", grade: 1, letter: t.letter, maxDay: 0, start: 1, head: "", from: null, tpl: t.id }));
+    next.unshift(...firsts);
+    const perGrade = {};
+    next.forEach((n) => { perGrade[n.grade] = (perGrade[n.grade] || 0) + 1; });
+    next.forEach((n) => { n.name = perGrade[n.grade] > 1 ? `${n.grade}-${n.letter || "А"}` : String(n.grade); });
+    // шаблон: теперішній клас тієї ж паралелі (з тією ж літерою, якщо є)
+    const tplOf = (n) => {
+      if (n.tpl) return old.find((c) => c.id === n.tpl);
+      const same = old.filter((c) => c.grade === n.grade);
+      return same.find((c) => c.letter === n.letter) || same[0] || null;
+    };
+    const load = [];
+    const done = new Set();
+    const warnings = [];
+    for (const n of next) {
+      const t = tplOf(n);
+      const own = n.from ? q.load.filter((l) => l.classes.includes(n.from)) : [];
+      if (!t) {
+        // такої паралелі ще немає (напр. 12 клас): лишаємо предмети класу як були
+        warnings.push(`${n.name}: навчального плану цієї паралелі ще немає — скопійовано предмети класу з минулого року, перевірте години.`);
+        for (const l of own) {
+          const key = l.id + ">" + n.id;
+          if (done.has(key)) continue;
+          done.add(key);
+          load.push(Object.assign({}, l, { id: newId("l"), classes: [n.id], auto: false }));
+        }
+        continue;
+      }
+      for (const l of q.load.filter((x) => x.classes.includes(t.id))) {
+        // класи, які отримують цей рядок: усі нові класи, шаблон яких серед класів рядка
+        const targets = next.filter((m) => { const tm = tplOf(m); return tm && l.classes.includes(tm.id); });
+        const key = l.id + ">" + targets.map((m) => m.id).sort().join("+");
+        if (done.has(key)) continue;
+        done.add(key);
+        let teachers = l.teachers.slice();
+        let auto = l.auto;
+        if (targets.length === 1 && own.length) {
+          const same = own.find((x) => x.subject === l.subject && x.teachers.length) || own.find((x) => fam(x.subject) >= 0 && fam(x.subject) === fam(l.subject) && x.teachers.length);
+          if (same) { teachers = same.teachers.slice(); auto = same.auto; }
+        }
+        if (!n.from) { teachers = []; auto = false; }
+        load.push(Object.assign({}, l, { id: newId("l"), classes: targets.map((m) => m.id), teachers, auto, pair: l.pair }));
+      }
+    }
+    q.classes = next.map((n) => ({ id: n.id, name: n.name, maxDay: 0, start: n.start, head: n.head || "" }));
+    q.load = load;
+    for (const c of q.classes) c.maxDay = defaultMaxDay(q, c);
+    q.timetable = { slots: {}, locked: [], at: "" };
+    q.name = opts.name || (p.name.replace(/(\d{4})\s*\/\s*(\d{4})/, (m, a, b) => `${+a + 1}/${+b + 1}`) + (/\d{4}\s*\/\s*\d{4}/.test(p.name) ? "" : " — наступний рік") + " (чернетка)");
+    q.site = Object.assign({}, q.site, { terms: [], holidays: [] });
+    normalize(q);
+    return { project: q, warnings };
+  }
+
+  // ---------- зразок для профільної школи ----------
+  // Додає приклад профільних груп: два класи паралелі (або один) діляться на групи блоком.
+  function exampleProfileRows(p, classIds) {
+    const s1 = addSubject(p, "Математика (профільний рівень)"), s2 = addSubject(p, "Історія України (профільний рівень)");
+    const e1 = addSubject(p, "Вибірковий курс: Програмування"), e2 = addSubject(p, "Вибірковий курс: Психологія");
+    return [
+      { id: newId("l"), classes: classIds.slice(), subject: s1.id, teachers: [], hours: 4, block: "Профільні предмети", double: false, rooms: [], pair: "", auto: false },
+      { id: newId("l"), classes: classIds.slice(), subject: s2.id, teachers: [], hours: 4, block: "Профільні предмети", double: false, rooms: [], pair: "", auto: false },
+      { id: newId("l"), classes: classIds.slice(), subject: e1.id, teachers: [], hours: 2, block: "Вибіркові курси", double: false, rooms: [], pair: "", auto: false },
+      { id: newId("l"), classes: classIds.slice(), subject: e2.id, teachers: [], hours: 2, block: "Вибіркові курси", double: false, rooms: [], pair: "", auto: false },
+    ];
+  }
+
+  return {
+    DAY_NAMES, DAY_SHORT, DAY_KEYS, NONE_SUBJECT, WEIGHT_KEYS, BASE_WEIGHTS,
+    newProject, normalize, fromSite, suggestTeachers, validate, compile, storeSlots, grid, teacherGrid,
+    toRozklad, toCSVClasses, toCSVTeachers, parsePaste, promote, exampleProfileRows, lessonText,
+    parseClassName, normClassName, classSort, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
+    addSubject, addClass, addRoom, findTeacher, newId, blockKey,
+  };
+});
