@@ -1319,10 +1319,37 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-05T12:56:10.365Z",
+  "updated": "2026-12-06T08:30:52.944Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
+    {
+      "id": "1480116371853200_122098943085574667",
+      "date": "2026-12-06T08:19:51+0000",
+      "text": "🍂 «ОСІННІЙ ВЕРНІСАЖ» -ОСІНЬ ОЧИМА НАШИХ УЧНІВ!🍁\n\nНаші талановиті учні взяли участь в обласній відкритій виставці творчих робіт «Осінній вернісаж», представивши свої роботи у різних номінаціях.",
+      "image": "",
+      "gallery": [],
+      "url": "https://www.facebook.com/1480116371853200/posts/122098943085574667"
+    },
+    {
+      "id": "1480116371853200_122098942371574667",
+      "date": "2026-12-06T08:17:26+0000",
+      "text": "Заслужений відпочинок за старання. \n\nАвтор: Вікторія Дочинець",
+      "image": "images/1480116371853200_122098942371574667.jpg",
+      "gallery": [
+        "images/1480116371853200_122098942371574667.jpg"
+      ],
+      "url": "https://www.facebook.com/1480116371853200/posts/122098942371574667",
+      "video": true
+    },
+    {
+      "id": "1480116371853200_122098940775574667",
+      "date": "2026-12-06T08:14:56+0000",
+      "text": "Професія, яка рятує життя. \n\nАвтор: Тетяна Прийма",
+      "image": "",
+      "gallery": [],
+      "url": "https://www.facebook.com/1480116371853200/posts/122098940775574667"
+    },
     {
       "id": "1480116371853200_122095217925574667",
       "date": "2026-12-01T11:51:54+0000",
@@ -6023,12 +6050,17 @@ window.__sheetOr = function (name, fallback) {
   moreBtn.addEventListener("click", render);
 
   Promise.all([loadData("posts.json").catch(function () { return { posts: [] }; }), loadData("posts-manual.json").catch(function () { return { posts: [] }; }),
-    loadData("data/fb-overrides.json").catch(function () { return { items: [] }; })]).then(function (res) {
+    loadData("data/fb-overrides.json").catch(function () { return { items: [] }; }),
+    loadData("data/fb-edits.json").catch(function () { return { items: [], hidden: [] }; })]).then(function (res) {
     var data = res[0], manual = (res[1].posts || []).filter(function (m) { return m && m.title; }).map(fromManual);
     // Редагування новин із Facebook і зі старого сайту (адмін-панель → Новини → «Редагування новин з Facebook і старого сайту»).
     // Новину знаходимо за посиланням: «Копіювати посилання» у вікні новини (…#post-<id>), посилання на допис у Facebook
     // (з номером допису) або адреса новини на старому сайті (…-626).
     var over = ((res[2] && res[2].items) || []).filter(function (o) { return o && o.post; });
+    // правки з розділу «Новини з Facebook» (data/fb-edits.json, збирає scripts/fb-news.mjs): за номером допису
+    var fbEd = {}, fbGone = {};
+    ((res[3] && res[3].items) || []).forEach(function (e) { if (e && e.num) fbEd[e.num] = e; });
+    ((res[3] && res[3].hidden) || []).forEach(function (n) { fbGone[n] = 1; });
     function editFor(siteId, fbNum, oldId) {
       return over.filter(function (o) {
         var s = String(o.post).trim(), m = /#post-([\w-]+)/.exec(s);
@@ -6054,10 +6086,11 @@ window.__sheetOr = function (name, fallback) {
       if (q.sample || q.legacy) return q;
       var tx = String(window.__lang === "en" && q.text_en ? q.text_en : (q.text || "")).trim(), lines = tx.split(/\n+/), ti = lines.shift() || _t("Публікація"), bo = lines.join("\n\n");
       if (ti.length > 110) { bo = ti.slice(110) + (bo ? "\n\n" + bo : ""); ti = ti.slice(0, 110).replace(/\s+\S*$/, "") + "…"; }
-      var sid = "fb" + String(q.id).replace(/\W/g, "");
+      var sid = "fb" + String(q.id).replace(/\W/g, ""), num = String(q.id).split("_").pop();
+      if (fbGone[num]) return null;
       return applyEdit({ id: sid, date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []),
         links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true },
-        editFor(sid, String(q.id).split("_").pop(), ""));
+        fbEd[num] || editFor(sid, num, ""));
     }).filter(Boolean);
     POSTS = manual.concat(fb).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });
     if (!POSTS.length) grid.textContent = _t("Поки що немає публікацій."); else render();
