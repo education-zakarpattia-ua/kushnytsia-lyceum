@@ -1,13 +1,14 @@
 // Доступ до планувальника: лише для тих, хто увійшов в адмін-панель сайту (вхід через GitHub)
 // і має право змінювати репозиторій сайту. Решта бачить лише запрошення увійти.
-// Сам планувальник даних не містить: він бере відкриті дані сайту, а проєкти розкладу
-// (з навантаженням вчителів) зберігаються тільки в браузері того, хто їх складає.
+// Сам планувальник даних не містить: він бере відкриті дані сайту. Проєкт, з яким працюють,
+// зберігається в браузері, а «Зберегти» кладе варіант у репозиторій зашифрованим спільним паролем
+// (окрема гілка, див. variants.js); на сайт розклад потрапляє лише після «Опублікувати на сайті».
 (function () {
   "use strict";
   const FALLBACK_REPO = "education-zakarpattia-ua/kushnytsia-lyceum";
   // де адмін-панель (Sveltia CMS, сумісна з Decap CMS) зберігає вхід
   const USER_KEYS = ["sveltia-cms.user", "decap-cms-user", "netlify-cms-user"];
-  const SCRIPTS = ["model.js", "solver.js", "app.js"];
+  const SCRIPTS = ["model.js", "solver.js", "variants.js", "app.js"];
   const main = document.getElementById("main");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -21,22 +22,25 @@
     return null;
   }
 
-  // назва репозиторію — з налаштувань адмін-панелі, щоб не дублювати її тут
-  async function repoName() {
+  // репозиторій і гілка — з налаштувань адмін-панелі, щоб не дублювати їх тут
+  async function backend() {
+    const out = { repo: FALLBACK_REPO, branch: "main" };
     try {
       const r = await fetch("../config.yml", { cache: "no-store" });
       if (r.ok) {
-        const m = /^\s*repo:\s*["']?([\w.-]+\/[\w.-]+)/m.exec(await r.text());
-        if (m) return m[1];
+        const text = await r.text();
+        const m = /^\s*repo:\s*["']?([\w.-]+\/[\w.-]+)/m.exec(text), b = /^\s*branch:\s*["']?([\w./-]+)/m.exec(text);
+        if (m) out.repo = m[1];
+        if (b) out.branch = b[1];
       }
-    } catch (e) { /* немає зв'язку — беремо типову назву */ }
-    return FALLBACK_REPO;
+    } catch (e) { /* немає зв'язку — беремо типові */ }
+    return out;
   }
 
   async function check() {
     const acc = account();
     if (!acc) return { state: "signin" };
-    const repo = await repoName();
+    const { repo, branch } = await backend();
     let r;
     try {
       r = await fetch("https://api.github.com/repos/" + repo, {
@@ -48,7 +52,7 @@
     if (r.status === 404) return { state: "noperm", login: acc.login };
     if (!r.ok) return { state: "network" };
     const p = (await r.json()).permissions || {};
-    return p.push || p.maintain || p.admin ? { state: "ok", login: acc.login } : { state: "noperm", login: acc.login };
+    return p.push || p.maintain || p.admin ? { state: "ok", login: acc.login, repo, branch } : { state: "noperm", login: acc.login };
   }
 
   function show(res) {
@@ -95,6 +99,8 @@
       opened = true;
       window.removeEventListener("storage", onStorage);
       document.querySelector(".top .actions").hidden = false; // вкладки й назву проєкту показує app.js
+      // для збереження варіантів і публікації (variants.js): той самий вхід, що й в адмін-панелі
+      window.PlannerGH = { repo: res.repo, branch: res.branch, login: () => res.login || "", token: () => (account() || {}).token || "" };
       load(0);
       return;
     }

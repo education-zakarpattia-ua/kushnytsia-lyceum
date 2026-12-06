@@ -30,8 +30,11 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* немає сховища */ } },
   };
   const listProjects = () => { try { return JSON.parse(store.get(K_LIST) || "[]"); } catch (e) { return []; } };
+  // Варіанти в репозиторії сайту (зашифровано) і публікація — лише коли сторінку відкрито через адмін-панель (access.js).
+  const GH = window.PlannerGH || null;
+  const VS = GH && window.PlannerVariants ? window.PlannerVariants.create({ repo: GH.repo, branch: GH.branch, token: GH.token, login: GH.login, store }) : null;
 
-  let P = null, curId = null;
+  let P = null, curId = null, browserOk = true;
   let C = null, slots = null, eng = null, rep = null, sel = null, hints = null;
   let job = null, worker = null;
   const undoS = [], redoS = [];
@@ -49,12 +52,45 @@
     l.unshift({ id: curId, name: P.name, updated: P.updated });
     store.set(K_LIST, JSON.stringify(l));
     store.set(K_CUR, curId);
-    setStatus(ok ? "Збережено в браузері" : "Браузер не зберігає дані — збережіть у файл (Файл → Зберегти)");
+    browserOk = ok;
+    renderSaveState();
+  }
+
+  // «Відбиток» даних проєкту: чи є зміни після останнього збереження варіанта
+  function fingerprint(p) {
+    const { updated, variant, ...rest } = p;
+    const str = JSON.stringify(rest);
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36) + "." + str.length.toString(36);
+  }
+  const isDirty = () => !!P && (!P.variant || P.variant.fp !== fingerprint(P));
+  function when(iso) {
+    if (!iso) return "";
+    const d = new Date(iso), now = new Date();
+    const t = d.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+    return d.toDateString() === now.toDateString() ? "сьогодні о " + t : d.toLocaleDateString("uk-UA") + " о " + t;
+  }
+  function renderSaveState() {
+    const sv = $("#savevar");
+    if (!P) { setStatus(""); if (sv) sv.hidden = true; return; }
+    const dirty = isDirty();
+    setStatus(!browserOk ? "Браузер не зберігає дані — збережіть варіант або файл"
+      : !P.variant ? (VS ? "Не збережено як варіант" : "Збережено в браузері")
+      : dirty ? "Є незбережені зміни" : "Варіант збережено " + when(P.variant.saved));
+    if (!sv) return;
+    sv.hidden = !VS;
+    sv.disabled = !!job;
+    sv.classList.toggle("primary", dirty);
+    sv.classList.toggle("ghost", !dirty);
+    sv.textContent = dirty ? "Зберегти" : "Збережено";
+    sv.title = (P.variant ? `Варіант «${P.name}»: збережено ${when(P.variant.saved)}${P.variant.by ? " (" + P.variant.by + ")" : ""}${P.variant.published ? "; опубліковано " + when(P.variant.published) : ""}. ` : "") + "Зберегти варіант у репозиторії сайту (Ctrl+S)";
   }
 
   function openProject(p, id) {
     stopSolve(true);
     P = M.normalize(p);
+    if (P.variant && !P.variant.fp) P.variant.fp = fingerprint(P);
     curId = id || M.newId("p");
     undoS.length = 0; redoS.length = 0;
     invalidate();
@@ -78,8 +114,10 @@
     render();
     return r;
   }
-  function undo() { if (!undoS.length || job) return; redoS.push(JSON.stringify(P)); P = M.normalize(JSON.parse(undoS.pop())); invalidate(); persist(); render(); toast("Скасовано"); }
-  function redo() { if (!redoS.length || job) return; undoS.push(JSON.stringify(P)); P = M.normalize(JSON.parse(redoS.pop())); invalidate(); persist(); render(); toast("Повторено"); }
+  // відкат не чіпає прив'язку до збереженого варіанта (інакше наступне збереження вважалося б конфліктом)
+  function restore(json) { const v = P.variant; P = M.normalize(JSON.parse(json)); if (v) P.variant = v; else delete P.variant; }
+  function undo() { if (!undoS.length || job) return; redoS.push(JSON.stringify(P)); restore(undoS.pop()); invalidate(); persist(); render(); toast("Скасовано"); }
+  function redo() { if (!redoS.length || job) return; undoS.push(JSON.stringify(P)); restore(redoS.pop()); invalidate(); persist(); render(); toast("Повторено"); }
 
   // ---------- задача і оцінка ----------
   function ensure() {
@@ -141,6 +179,7 @@
   }
   const dlg = $("#dlg");
   function openDialog(title, body, buttons, onBind) {
+    dlg.oncancel = null;
     dlg.innerHTML = `<div class="dh"><h3>${esc(title)}</h3><button class="x" data-close type="button" aria-label="Закрити">×</button></div>
       <div class="db">${body}</div>
       <div class="df">${(buttons || []).map((b, i) => `<button type="button" class="btn ${b.cls || ""}" data-btn="${i}">${esc(b.label)}</button>`).join("")}</div>`;
@@ -213,6 +252,7 @@
     $$("#tabs [data-tab]").forEach((b) => { if (b.dataset.tab === ui.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     $("#undo").disabled = !undoS.length;
     $("#redo").disabled = !redoS.length;
+    renderSaveState();
     const badge = $("#checkBadge");
     if (P) {
       const v = M.validate(P);
@@ -229,9 +269,10 @@
     return `<div class="start">
       <section class="panel">
         <h2>Розклад, де вчителі не чекають «вікон»</h2>
-        <p class="help">Внесіть класи, вчителів і навантаження (хто що веде і скільки годин) — планувальник сам складе розклад: без накладок і без вікон у класах, з якомога щільнішими днями вчителів і методичним днем. Потім розклад можна підправити вручну й одним файлом передати на сайт.</p>
+        <p class="help">Внесіть класи, вчителів і навантаження (хто що веде і скільки годин) — планувальник сам складе розклад: без накладок і без вікон у класах, з якомога щільнішими днями вчителів і методичним днем. Потім розклад можна підправити вручну, ${VS ? "зберегти як варіант, а коли все готово — опублікувати на сайті" : "а тоді одним файлом передати на сайт"}.</p>
         <div class="choice">
           <button class="btn primary" type="button" data-act="import-site"><span>Почати з даних сайту<small>Класи, предмети й години з теперішнього розкладу на сайті, список вчителів — з розділу «Вчителі»</small></span></button>
+          ${VS ? `<button class="btn" type="button" data-act="open-variants"><span>Відкрити збережений варіант<small>Чернетки розкладу, збережені в репозиторії сайту (потрібен пароль варіантів)</small></span></button>` : ""}
           <button class="btn" type="button" data-act="open-file"><span>Відкрити файл проєкту<small>Збережений раніше .json</small></span></button>
           <button class="btn" type="button" data-act="new-empty"><span>Почати з порожнього<small>Усе внести самостійно або вставити з Excel</small></span></button>
         </div>
@@ -244,7 +285,8 @@
           <li><span><b>Навантаження.</b> Для кожного класу: предмет, вчитель, годин на тиждень. 0,5 год — урок через тиждень; два вчителі — поділ на групи; «блок» — паралельні групи (профільні предмети, мови).</span></li>
           <li><span><b>Правила.</b> Методичний день, обмеження вчителів (сумісники, «не першим уроком»), скільки уроків на день.</span></li>
           <li><span><b>Розклад.</b> Кнопка «Скласти розклад» — за пів хвилини готовий варіант. Будь-який урок можна переставити вручну й закріпити.</span></li>
-          <li><span><b>На сайт.</b> Файл <code>rozklad.json</code> — і розклад класів, вчителів і календарі на сайті оновляться самі.</span></li>
+          <li><span><b>Варіанти.</b> «Зберегти» — варіант розкладу в репозиторії сайту (зашифровано): до нього можна повернутися будь-коли й з будь-якого комп'ютера. На сайті нічого не змінюється.</span></li>
+          <li><span><b>На сайт.</b> Коли варіант готовий — «Файл → Опублікувати на сайті»: розклад класів, вчителів і календарі на сайті оновляться самі.</span></li>
         </ol>
         <div class="mini" aria-hidden="true">${Array.from({ length: 35 }, (_, i) => `<i style="--h:${hue(mini[(i * 7) % mini.length])}"></i>`).join("")}</div>
       </section>
@@ -1065,6 +1107,7 @@
       <p class="help" style="margin-top:12px">Для профільних 10–12 класів: предмети профілю й вибіркові курси вчаться групами — у планувальнику це <b>блоки</b> (вкладка «Класи» → «Профільні групи»). Якщо в паралелі буде два класи з різними профілями, групи можуть збиратися з обох класів — це теж блок, лише з двома класами в рядку.</p>`,
     [{ label: "Скасувати" }, { label: "Створити чернетку", cls: "primary", action: () => {
       const res = M.promote(P, { lastGrade: Number($("#lastGrade").value) });
+      delete res.project.variant; // чернетка наступного року — новий проєкт, не той самий варіант
       openProject(res.project);
       ui.tab = "classes"; render();
       setTimeout(() => openDialog("Чернетку створено", `<p>Класи: ${esc(res.project.classes.map((c) => c.name).join(", "))}.</p>${res.warnings.length ? `<ul class="plain">${res.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}<p class="help">Перевірте години (навчальний план може змінитися) і вчителів, потім складіть розклад. Попередній проєкт — у меню «Файл → Проєкти».</p>`, [{ label: "Добре", cls: "primary" }]), 60);
@@ -1101,18 +1144,373 @@
         const id = b.dataset.id, raw = id === curId ? JSON.stringify(P) : store.get(K_P(id));
         if (!raw) { toast("Проєкт не знайдено"); return; }
         if (b.dataset.pa === "open") { closeDialog(); openProject(JSON.parse(raw), id); }
-        else if (b.dataset.pa === "copy") { const p = JSON.parse(raw); p.name += " (копія)"; closeDialog(); openProject(p); toast("Створено копію"); }
+        else if (b.dataset.pa === "copy") { const p = JSON.parse(raw); p.name += " (копія)"; delete p.variant; closeDialog(); openProject(p); toast("Створено копію"); }
         else if (b.dataset.pa === "del") { store.del(K_P(id)); store.set(K_LIST, JSON.stringify(listProjects().filter((x) => x.id !== id))); d.querySelector(".db").innerHTML = draw(); }
       };
     });
   }
 
+  // ---------- варіанти в репозиторії сайту і публікація ----------
+  function fail(e) {
+    if (e && e.code) console.warn(e.message); else console.error(e);
+    const m = (e && e.message) || String(e);
+    if (e && e.code === "auth") openDialog("Потрібно увійти знову", `<p>${esc(m)}</p>`, [{ label: "Відкрити адмін-панель", action: () => { window.open("../", "_blank", "noopener"); } }, { label: "Гаразд", cls: "primary" }]);
+    else toast(m, 6000);
+  }
+  // cb — коли користувач закрив діалог (хрестик, Esc). Подія close надходить асинхронно,
+  // тож «запізнілу» подію від попереднього діалогу (а цей уже відкрито) пропускаємо.
+  function onClosed(cb) {
+    const h = () => { if (dlg.open) return; off(); cb(); };
+    const off = () => dlg.removeEventListener("close", h);
+    dlg.addEventListener("close", h);
+    return off;
+  }
+  // діалог-вибір: повертає value натиснутої кнопки або null, якщо діалог закрили
+  function choose(title, body, buttons, onBind) {
+    return new Promise((resolve) => {
+      let done = false, off = null;
+      const fin = (v) => { if (done) return; done = true; if (off) off(); resolve(v); };
+      openDialog(title, body, buttons.map((b) => ({ label: b.label, cls: b.cls, action: () => (b.check && !b.check() ? false : fin(b.value)) })), onBind);
+      off = onClosed(() => fin(null));
+    });
+  }
+  // поки йде запис у репозиторій, сторінку не можна змінювати
+  function busyDialog(text) {
+    dlg.innerHTML = `<div class="db"><p class="busy">${esc(text)}</p></div>`;
+    dlg.onclick = null;
+    dlg.oncancel = (e) => e.preventDefault();
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+  }
+  function endBusy() { dlg.oncancel = null; closeDialog(); }
+  function dlgMsg(text, busy) {
+    $$(".df .btn", dlg).forEach((b) => { b.disabled = !!busy; });
+    const el = $("#dlgMsg", dlg);
+    if (el) { el.textContent = text || ""; el.className = "small " + (busy ? "muted" : "err-text"); }
+  }
+  async function askName(title, value) {
+    let v = null;
+    const r = await choose(title, `<label class="field"><span>Назва варіанта</span><input id="askName" maxlength="120" value="${esc(value)}"></label><p class="help" style="margin-top:8px">Наприклад: «2027/2028 — профільні групи, варіант 2». Назву бачать лише ті, хто знає пароль варіантів.</p>`,
+      [{ label: "Скасувати", value: null }, { label: "Зберегти", cls: "primary", value: "ok", check: () => { v = $("#askName").value.trim(); return !!v; } }],
+      (d) => { const i = $("#askName", d); i.focus(); i.select(); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $('.df [data-btn="1"]', d).click(); } }); });
+    return r === "ok" ? v : null;
+  }
+
+  // пароль варіантів: true — можна працювати з варіантами
+  async function ensureVariants() {
+    if (!VS) return false;
+    let st;
+    try { st = await VS.status(); } catch (e) { fail(e); return false; }
+    if (st === "open") return true;
+    return new Promise((resolve) => {
+      let done = false, off = null;
+      const fin = (v) => { if (done) return; done = true; if (off) off(); resolve(v); };
+      passwordDialog(st === "new" ? "create" : "unlock", fin);
+      off = onClosed(() => fin(false));
+    });
+  }
+  function passwordDialog(mode, fin) {
+    const create = mode === "create";
+    openDialog(create ? "Пароль для варіантів розкладу" : "Пароль варіантів розкладу",
+      (create
+        ? `<p>Варіанти розкладу зберігаються в репозиторії сайту <b>зашифрованими</b>. Придумайте спільний пароль для всіх, хто складає розклад, і передайте його колегам особисто.</p><p class="help">Якщо пароль забути, збережені варіанти не відкрити (розклад на сайті від цього не постраждає). Щонайменше 8 символів.</p>`
+        : `<p>Варіанти розкладу зашифровано спільним паролем — його знають ті, хто складає розклад.</p>`) +
+      `<label class="field" style="margin-top:10px"><span>${create ? "Новий пароль" : "Пароль"}</span><input type="password" id="vp1" autocomplete="${create ? "new-password" : "current-password"}"></label>` +
+      (create ? `<label class="field" style="margin-top:8px"><span>Ще раз</span><input type="password" id="vp2" autocomplete="new-password"></label>` : "") +
+      `<label class="chk" style="margin-top:10px"><input type="checkbox" id="vpRem" checked> Запам'ятати на цьому комп'ютері</label><p id="dlgMsg" class="small" role="status"></p>`,
+      [{ label: "Скасувати" }, { label: create ? "Створити пароль" : "Відкрити", cls: "primary", action: () => { submit(); return false; } }],
+      (d) => { $("#vp1", d).focus(); $$("input[type=password]", d).forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } })); });
+    async function submit() {
+      const a = $("#vp1").value;
+      if (create) {
+        if (a.length < 8) { dlgMsg("Пароль має бути щонайменше з 8 символів."); return; }
+        if (a !== $("#vp2").value) { dlgMsg("Паролі не збігаються."); return; }
+      } else if (!a) return;
+      dlgMsg(create ? "Створення пароля…" : "Перевірка пароля…", true);
+      try {
+        if (create) await VS.createPassword(a, $("#vpRem").checked); else await VS.unlock(a, $("#vpRem").checked);
+        fin(true);
+        closeDialog();
+        if (create) toast("Пароль створено. Передайте його колегам, які складають розклад.", 5000);
+      } catch (e) {
+        if (e.code === "exists") { passwordDialog("unlock", fin); toast(e.message, 5000); return; }
+        dlgMsg(e.message);
+        if (e.code === "wrongpass") { const i = $("#vp1"); i.select(); i.focus(); }
+      }
+    }
+  }
+
+  function variantSummary() {
+    const s = { classes: P.classes.length };
+    if (ensure() && placedCount()) Object.assign(s, { units: C.units.length, placed: placedCount(), hard: rep.hard, windows: Math.round(rep.windows * 10) / 10, methodOk: rep.methodOk, methodWanted: rep.methodWanted });
+    return s;
+  }
+  function summaryText(s) {
+    if (!s) return "";
+    const out = [`${s.classes} ${plural(s.classes, "клас", "класи", "класів")}`];
+    if (s.placed == null) out.push("розклад ще не складено");
+    else {
+      if (s.placed < s.units) out.push(`${s.units - s.placed} ${plural(s.units - s.placed, "урок", "уроки", "уроків")} не розставлено`);
+      const hv = s.hard > 0 ? Math.max(1, Math.round(s.hard)) : 0;
+      out.push(hv ? `${hv} ${plural(hv, "порушення", "порушення", "порушень")}` : "без накладок");
+      out.push(`${fmt(s.windows)} ${plural(s.windows, "вікно", "вікна", "вікон")} у вчителів`);
+      if (s.methodWanted) out.push(`методичний день ${s.methodOk} з ${s.methodWanted}`);
+    }
+    return out.join(" · ");
+  }
+
+  // «Зберегти»: оновити відкритий варіант або створити новий (asNew)
+  async function saveVariant(asNew) {
+    if (!P || !VS) return false;
+    if (job) { toast("Зачекайте, доки завершиться пошук розкладу"); return false; }
+    if (!asNew && P.variant && !isDirty()) { toast("Змін немає — варіант уже збережено"); return true; }
+    if (!(await ensureVariants())) return false;
+    let name = P.name;
+    if (asNew || !P.variant) {
+      name = await askName(asNew ? "Зберегти як новий варіант" : "Зберегти варіант розкладу", asNew ? P.name + " (копія)" : P.name);
+      if (!name) return false;
+    }
+    return storeVariant(name, asNew ? null : P.variant);
+  }
+  async function storeVariant(name, base) {
+    const proj = JSON.parse(JSON.stringify(P));
+    delete proj.variant;
+    proj.name = name;
+    const fp = fingerprint(proj);
+    busyDialog(`Збереження варіанта «${name}»…`);
+    try {
+      const r = await VS.save(proj, base ? { id: base.id, sha: base.sha, saved: base.saved, name, summary: variantSummary(), published: base.published, publishedBy: base.publishedBy } : { name, summary: variantSummary() });
+      endBusy();
+      P.name = name;
+      P.variant = { id: r.id, sha: r.sha, saved: r.saved, by: r.by, published: r.published || "", publishedBy: r.publishedBy || "", fp };
+      relink();
+      persist();
+      render();
+      toast(`Варіант «${name}» збережено`);
+      return true;
+    } catch (e) {
+      endBusy();
+      renderSaveState();
+      if (e.code !== "conflict") { fail(e); return false; }
+      const cur = e.current;
+      const v = await choose("Варіант тим часом змінили", cur
+        ? `<p>Поки ви працювали, варіант «${esc(name)}» зберіг(-ла) ${esc(cur.by || "інший адміністратор")} ${esc(when(cur.saved))}.</p><p>Якщо перезаписати, ті зміни зникнуть з варіанта (у історії репозиторію вони лишаться). Можна натомість зберегти вашу версію окремим варіантом.</p>`
+        : `<p>Варіант «${esc(name)}» тим часом видалили. Вашу версію можна зберегти як новий варіант.</p>`,
+        [{ label: "Скасувати", value: null }, { label: "Зберегти як новий", cls: cur ? "" : "primary", value: "new" }, ...(cur ? [{ label: "Перезаписати", cls: "danger", value: "over" }] : [])]);
+      if (v === "new") return storeVariant(cur ? name + " (моя версія)" : name, null);
+      if (v === "over") return storeVariant(name, Object.assign({}, base, { sha: cur.sha, saved: cur.saved, published: cur.published, publishedBy: cur.publishedBy }));
+      return false;
+    }
+  }
+  // копія в браузері відповідає варіанту: «pv-<id>» (щоб відкриття варіанта знайшло незбережені зміни)
+  function relink() {
+    const want = "pv-" + P.variant.id;
+    if (curId === want) return;
+    store.del(K_P(curId));
+    store.set(K_LIST, JSON.stringify(listProjects().filter((x) => x.id !== curId)));
+    curId = want;
+  }
+
+  async function variantsDialog() {
+    if (!VS || !(await ensureVariants())) return;
+    busyDialog("Завантаження варіантів…");
+    let items;
+    try { items = await VS.list(); } catch (e) { endBusy(); fail(e); return; }
+    // службові поля відкритого варіанта (позначка «опубліковано», зміна пароля) — без зміни даних
+    if (P && P.variant) {
+      const x = items.find((v) => v.id === P.variant.id && !v.error);
+      if (x && x.saved === P.variant.saved && x.sha !== P.variant.sha) { Object.assign(P.variant, { sha: x.sha, published: x.published, publishedBy: x.publishedBy }); persist(); }
+    }
+    showVariants(items);
+  }
+  function showVariants(items) {
+    const cur = P && P.variant ? P.variant : null;
+    const rows = items.map((x, i) => {
+      const del = `<button class="btn small danger" type="button" data-va="del" data-i="${i}">Видалити</button>`;
+      const meta = `<div class="small muted">збережено ${esc(when(x.saved))}${x.by ? " · " + esc(x.by) : ""}</div>`;
+      if (x.error) return `<tr><td><b class="muted">Не вдалося відкрити</b> <span class="tag red">${esc(x.error)}</span>${meta}</td><td class="nowrap" style="text-align:right">${del}</td></tr>`;
+      const isCur = cur && cur.id === x.id;
+      const tags = [];
+      if (isCur) tags.push(`<span class="tag blue">відкрито</span>`);
+      if (x.published) tags.push(x.saved > x.published ? `<span class="tag">змінено після публікації</span>` : `<span class="tag green">опубліковано ${esc(new Date(x.published).toLocaleDateString("uk-UA"))}</span>`);
+      const open = !isCur ? `<button class="btn small primary" type="button" data-va="open" data-i="${i}">Відкрити</button> `
+        : x.saved !== cur.saved ? `<button class="btn small" type="button" data-va="open" data-i="${i}" title="Хтось зберіг новішу версію">Відкрити новішу</button> ` : "";
+      return `<tr><td><b>${esc(x.name || "без назви")}</b> ${tags.join(" ")}${meta}<div class="small">${esc(summaryText(x.summary))}</div></td><td class="nowrap" style="text-align:right">${open}${del}</td></tr>`;
+    }).join("");
+    openDialog("Варіанти розкладу", `<p class="help">Варіанти зберігаються в репозиторії сайту зашифрованими (окрема гілка <code>${esc(VS.variantsBranch)}</code>, сайт її не використовує) — відкрити їх можуть лише ті, хто знає пароль. Розклад на сайті змінюється тільки після «Опублікувати на сайті».</p>
+      ${items.length ? `<table class="data" style="margin-top:8px"><tbody>${rows}</tbody></table>` : `<p style="margin-top:10px">Збережених варіантів ще немає. Складіть розклад і натисніть «Зберегти» вгорі.</p>`}`,
+      [{ label: "Змінити пароль…", action: () => { changePasswordDialog(); return false; } },
+        { label: "Забути пароль тут", action: () => { VS.forget(); toast("Пароль варіантів забуто на цьому комп'ютері"); } },
+        { label: "Закрити", cls: "primary" }],
+      (d) => {
+        $(".db", d).onclick = (e) => {
+          const b = e.target.closest("[data-va]");
+          if (!b) return;
+          const x = items[Number(b.dataset.i)];
+          if (b.dataset.va === "open") openVariant(x);
+          else deleteVariant(x, items);
+        };
+      });
+  }
+  async function openVariant(x) {
+    const id = "pv-" + x.id;
+    // незбережені зміни до цього ж варіанта в браузері
+    let local = null;
+    try {
+      const raw = id === curId && P ? JSON.stringify(P) : store.get(K_P(id));
+      if (raw) { const lp = M.normalize(JSON.parse(raw)); if (lp.variant && lp.variant.id === x.id && lp.variant.fp && lp.variant.fp !== fingerprint(lp)) local = lp; }
+    } catch (e) { local = null; }
+    if (local) {
+      const v = await choose("Незбережені зміни", `<p>У цьому браузері є незбережені зміни до варіанта «${esc(x.name)}» (${esc(when(local.updated))}).</p>${local.variant.saved !== x.saved ? `<p class="help">Відтоді варіант зберіг(-ла) ${esc(x.by || "інший адміністратор")} ${esc(when(x.saved))} — якщо продовжити з вашими змінами, під час збереження буде запропоновано вибір.</p>` : ""}`,
+        [{ label: "Відкрити збережений", value: "saved" }, { label: "Продовжити з моїми змінами", cls: "primary", value: "mine" }]);
+      if (!v) return;
+      if (v === "mine") { if (id !== curId) openProject(local, id); toast(`Відкрито «${local.name}» з незбереженими змінами`); return; }
+    } else if (P && P.variant && isDirty() && curId !== id) {
+      const v = await choose("Відкрити інший варіант?", `<p>У варіанті «${esc(P.name)}» є незбережені зміни. Вони лишаться в цьому браузері (продовжите, коли відкриєте його знову), але колеги їх не побачать.</p>`,
+        [{ label: "Скасувати", value: null }, { label: "Зберегти й відкрити", value: "save" }, { label: "Відкрити без збереження", cls: "primary", value: "go" }]);
+      if (!v) return;
+      if (v === "save" && !(await saveVariant(false))) return;
+    }
+    const p = JSON.parse(JSON.stringify(x.project));
+    p.variant = { id: x.id, sha: x.sha, saved: x.saved, by: x.by, published: x.published, publishedBy: x.publishedBy };
+    closeDialog();
+    openProject(p, id);
+    toast(`Відкрито варіант «${x.name}»`);
+  }
+  async function deleteVariant(x, items) {
+    const v = await choose("Видалити варіант?", `<p>Видалити варіант «${esc(x.name || x.id)}»${x.saved ? ` (збережено ${esc(when(x.saved))})` : ""}? Відновити його можна буде лише з історії репозиторію на GitHub.</p>`,
+      [{ label: "Скасувати", value: null }, { label: "Видалити", cls: "danger", value: "del" }]);
+    if (v !== "del") { showVariants(items); return; }
+    busyDialog("Видалення…");
+    try { await VS.remove(x); } catch (e) { endBusy(); fail(e); return; }
+    if (P && P.variant && P.variant.id === x.id) { delete P.variant; persist(); render(); }
+    showVariants(items.filter((y) => y !== x));
+    toast("Варіант видалено");
+  }
+  function changePasswordDialog() {
+    openDialog("Змінити пароль варіантів", `<p>Усі збережені варіанти буде перешифровано новим паролем одним записом у репозиторій. Старий пароль перестане діяти — передайте новий колегам.</p><p class="help">Попередні версії варіантів в історії репозиторію лишаються зашифрованими старим паролем.</p>
+      <label class="field" style="margin-top:10px"><span>Новий пароль</span><input type="password" id="vp1" autocomplete="new-password"></label>
+      <label class="field" style="margin-top:8px"><span>Ще раз</span><input type="password" id="vp2" autocomplete="new-password"></label>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="vpRem" checked> Запам'ятати на цьому комп'ютері</label><p id="dlgMsg" class="small" role="status"></p>`,
+      [{ label: "Скасувати", action: () => { variantsDialog(); return false; } }, { label: "Змінити пароль", cls: "primary", action: () => { submit(); return false; } }],
+      (d) => $("#vp1", d).focus());
+    async function submit() {
+      const a = $("#vp1").value;
+      if (a.length < 8) { dlgMsg("Пароль має бути щонайменше з 8 символів."); return; }
+      if (a !== $("#vp2").value) { dlgMsg("Паролі не збігаються."); return; }
+      dlgMsg("Перешифрування варіантів…", true);
+      try {
+        const r = await VS.changePassword(a, $("#vpRem").checked);
+        toast(`Пароль змінено, перешифровано варіантів: ${r.variants}. Передайте новий пароль колегам.`, 6000);
+        variantsDialog();
+      } catch (e) { dlgMsg(e.message); }
+    }
+  }
+
+  // що зміниться на сайті: уроки по класах, нові й зниклі класи
+  function siteDiff(live, gen) {
+    const key = (n) => M.normClassName(String(n));
+    const L = new Map((live.classes || []).map((c) => [key(c.class), c]));
+    const G = new Map(gen.classes.map((c) => [key(c.class), c]));
+    const sig = (l) => (l ? [l.subject, l.subject2, (l.teacher || []).join(","), (l.teacher2 || []).join(","), (l.room || []).join(","), (l.room2 || []).join(",")].map((x) => x || "").join("|") : "|||||");
+    const out = { added: [], removed: [], changedClasses: [], changedLessons: 0 };
+    for (const [k, c] of L) if (!G.has(k)) out.removed.push(c.class);
+    for (const [k, g] of G) {
+      const l = L.get(k);
+      if (!l) { out.added.push(g.class); continue; }
+      let n = 0;
+      for (const d of M.DAY_KEYS) { const a = l[d] || [], b = g[d] || []; for (let i = 0; i < Math.max(a.length, b.length); i++) if (sig(a[i]) !== sig(b[i])) n++; }
+      if (n) { out.changedClasses.push([g.class, n]); out.changedLessons += n; }
+    }
+    return out;
+  }
+
+  // «Опублікувати на сайті»: лише збережений варіант, з переліком змін і підтвердженням
+  async function publishDialog() {
+    if (!P || !VS) return;
+    if (job) { toast("Зачекайте, доки завершиться пошук розкладу"); return; }
+    if (!ensure() || !placedCount()) { ui.tab = "timetable"; render(); toast("Спершу складіть розклад"); return; }
+    if (M.validate(P).some((v) => v.level === "error")) { ui.tab = "check"; render(); toast("Спершу виправте помилки в даних"); return; }
+    if (!P.variant || isDirty()) {
+      const v = await choose("Спершу збережіть варіант", `<p>Опублікувати на сайті можна лише збережений варіант: так завжди відомо, що саме стоїть на сайті, і до нього можна повернутися.</p>${P.variant ? `<p>У варіанті «${esc(P.name)}» є незбережені зміни.</p>` : ""}`,
+        [{ label: "Скасувати", value: null }, { label: "Зберегти й продовжити", cls: "primary", value: "save" }]);
+      if (v !== "save" || !(await saveVariant(false))) return;
+    }
+    busyDialog("Перевірка розкладу на сайті…");
+    let site, last;
+    try { [site, last] = await Promise.all([VS.siteFile(), VS.lastSiteCommit()]); } catch (e) { endBusy(); fail(e); return; }
+    const gen = M.toRozklad(P, C, slots);
+    const live = site.json || {};
+    const d = siteDiff(live, gen);
+    const used = Math.max(0, ...gen.classes.flatMap((c) => M.DAY_KEYS.map((k) => (c[k] || []).length)));
+    const liveBells = Array.isArray(live.bells) && live.bells.length ? live.bells : null;
+    const bellsDiffer = !!liveBells && JSON.stringify(liveBells) !== JSON.stringify(gen.bells);
+    const liveShort = !!liveBells && liveBells.length < used;
+    const fvDiffer = live.firstVariant != null && Number(live.firstVariant) !== gen.firstVariant;
+    const unplaced = C.units.length - placedCount();
+    const hv = rep.hard > 0 ? Math.max(1, Math.round(rep.hard)) : 0;
+    const risky = unplaced > 0 || hv > 0;
+    const changes = [];
+    if (d.changedLessons) changes.push(`<li>Зміниться ${d.changedLessons} ${plural(d.changedLessons, "урок", "уроки", "уроків")} у ${d.changedClasses.length} ${plural(d.changedClasses.length, "класі", "класах", "класах")}: ${d.changedClasses.map(([c, n]) => `${esc(c)} — ${n}`).join(", ")}.</li>`);
+    if (d.added.length) changes.push(`<li>Нові класи: ${esc(d.added.join(", "))}.</li>`);
+    if (d.removed.length) changes.push(`<li class="bad">Зникнуть із сайту: ${esc(d.removed.join(", "))} — цих класів у варіанті немає.</li>`);
+    if (!changes.length) changes.push(`<li>Уроки на сайті вже такі самі.</li>`);
+    changes.push(`<li>Семестри й канікули — без змін, як на сайті.</li>`);
+    const bdesc = (b) => `${b.length} ${plural(b.length, "урок", "уроки", "уроків")}${b.length ? ", " + esc(b[0].from) + "–" + esc(b[b.length - 1].to) : ""}`;
+    const bellsHtml = bellsDiffer ? `<fieldset class="pick"><legend>Дзвінки відрізняються</legend>
+        <label class="chk"><input type="radio" name="pbells" value="site" ${liveShort ? "disabled" : "checked"}> як зараз на сайті (${bdesc(liveBells)})</label>
+        <label class="chk"><input type="radio" name="pbells" value="plan" ${liveShort ? "checked" : ""}> з планувальника (${bdesc(gen.bells)})</label>
+        ${liveShort ? `<p class="small muted">У варіанті є ${used}-й урок, а дзвінків на сайті лише ${liveBells.length}.</p>` : ""}</fieldset>` : "";
+    const fvHtml = fvDiffer ? `<fieldset class="pick"><legend>Перший навчальний тиждень (уроки через тиждень)</legend>
+        <label class="chk"><input type="radio" name="pfv" value="site" checked> як зараз на сайті: варіант ${Number(live.firstVariant) === 2 ? 2 : 1}</label>
+        <label class="chk"><input type="radio" name="pfv" value="plan"> з планувальника: варіант ${gen.firstVariant}</label></fieldset>` : "";
+    openDialog("Опублікувати на сайті", `<p>Опублікувати варіант <b>«${esc(P.name)}»</b> (збережено ${esc(when(P.variant.saved))}${P.variant.by ? ", " + esc(P.variant.by) : ""}) як робочий розклад на сайті?</p>
+      <div class="kpis" style="margin:10px 0">${kpisHTML()}</div>
+      ${risky ? `<div class="issue error"><span class="dot"></span><div>${unplaced ? `${unplaced} ${plural(unplaced, "урок не розставлено — його", "уроки не розставлено — їх", "уроків не розставлено — їх")} не буде в розкладі на сайті. ` : ""}${hv ? "У розкладі є порушення правил (накладки чи вікна в класах). " : ""}Краще спершу виправити.<br><label class="chk"><input type="checkbox" id="pubAck"> Розумію, опублікувати все одно</label></div></div>` : ""}
+      <h4 style="margin:14px 0 6px">Що зміниться на сайті</h4>
+      <ul class="changes">${changes.join("")}</ul>
+      ${bellsHtml}${fvHtml}
+      <p class="help" style="margin-top:12px">${last ? `Зараз на сайті розклад від ${esc(when(last.date))}${last.by ? " (" + esc(last.by) + ")" : ""}. ` : ""}Попередні версії лишаються в історії репозиторію на GitHub — повернути можна будь-коли. Сайт оновить розклад класів, вчителів і календарі за кілька хвилин.</p>
+      <p id="dlgMsg" class="small" role="status"></p>`,
+      [{ label: "Скасувати" }, { label: "Опублікувати на сайті", cls: "primary", action: () => { go(); return false; } }]);
+    async function go() {
+      if (risky && !($("#pubAck") || {}).checked) { dlgMsg("Поставте позначку «Розумію, опублікувати все одно» або спершу виправте розклад."); return; }
+      const pick = (n) => ($(`input[name="${n}"]:checked`, dlg) || {}).value;
+      const out = Object.assign({}, live, { classes: gen.classes });
+      out.bells = !liveBells || pick("pbells") === "plan" ? gen.bells : liveBells;
+      out.firstVariant = live.firstVariant == null || pick("pfv") === "plan" ? gen.firstVariant : live.firstVariant;
+      if (!Array.isArray(live.terms)) out.terms = gen.terms;
+      if (!Array.isArray(live.holidays)) out.holidays = gen.holidays;
+      if (JSON.stringify(out) === JSON.stringify(live)) { dlgMsg("Розклад на сайті вже такий самий — публікувати нічого."); return; }
+      dlgMsg("Публікація…", true);
+      let r;
+      try { r = await VS.publish(out, site.sha); }
+      catch (e) {
+        if (e.code === "conflict") { toast("Розклад на сайті щойно змінився — перевірте ще раз", 5000); publishDialog(); return; }
+        dlgMsg(e.message);
+        return;
+      }
+      try {
+        const mk = await VS.markPublished(P.variant);
+        if (mk && P.variant) { Object.assign(P.variant, { sha: mk.sha, published: mk.published, publishedBy: mk.publishedBy }); persist(); }
+      } catch (e) { console.warn("Не вдалося позначити варіант опублікованим", e); }
+      render();
+      openDialog("Опубліковано", `<p>Розклад «${esc(P.name)}» записано на сайт. За кілька хвилин сайт сам оновить розклад класів, розклад вчителів і календарі.</p>${r.url ? `<p><a href="${esc(r.url)}" target="_blank" rel="noopener">Ця зміна на GitHub</a> — там же видно попередні версії.</p>` : ""}`, [{ label: "Гаразд", cls: "primary" }]);
+    }
+  }
+
   function fileMenu(anchor) {
-    const items = [
+    const items = [];
+    if (VS) {
+      if (P) items.push({ label: "Зберегти варіант (Ctrl+S)", action: () => saveVariant(false) }, { label: "Зберегти як новий варіант…", action: () => saveVariant(true) });
+      items.push({ label: "Варіанти розкладу…", action: variantsDialog });
+      if (P) items.push({ label: "Опублікувати на сайті…", action: publishDialog });
+      items.push("-");
+    }
+    items.push(
       { label: "Новий проєкт з даних сайту", action: importSite },
       { label: "Відкрити файл проєкту…", action: () => $("#fileInput").click() },
-    ];
-    if (P) items.push({ label: "Зберегти у файл", action: () => download(`${safeName(P.name)}.json`, JSON.stringify(P, null, 1)) });
+    );
+    if (P) items.push({ label: "Зберегти у файл", action: () => { const { variant, ...rest } = P; download(`${safeName(P.name)}.json`, JSON.stringify(rest, null, 1)); } });
     items.push("-");
     if (P) items.push({ label: "Проєкти в браузері…", action: projectsDialog }, { label: "Наступний навчальний рік…", action: nextYearDialog });
     items.push({ label: "Порожній проєкт", action: () => openProject(M.newProject("Новий розклад")) });
@@ -1122,7 +1520,8 @@
 
   function exportMenu(anchor) {
     openMenu(anchor, [
-      { label: "Для сайту: data/rozklad.json…", action: exportSiteDialog },
+      ...(VS ? [{ label: "Опублікувати на сайті…", action: publishDialog }] : []),
+      { label: "Завантажити файл data/rozklad.json…", action: exportSiteDialog },
       { label: "Excel: розклад класів (.csv)", action: () => download(`${safeName(P.name)} — класи.csv`, M.toCSVClasses(P, C, slots), "text/csv") },
       { label: "Excel: розклад вчителів (.csv)", action: () => download(`${safeName(P.name)} — вчителі.csv`, M.toCSVTeachers(P, C, slots), "text/csv") },
       "-",
@@ -1138,7 +1537,7 @@
     openDialog("Розклад на сайт", `<ol class="plain help" style="padding-left:1.3em">
         <li>Завантажте файл <code>rozklad.json</code> (кнопка нижче).</li>
         <li>На GitHub відкрийте репозиторій сайту → папка <code>data</code> → <b>Add file → Upload files</b>, перетягніть файл і натисніть <b>Commit changes</b> (старий файл заміниться). Або відкрийте <code>data/rozklad.json</code> → олівець ✎ → вставте скопійований текст → Commit.</li>
-        <li>За 1–2 хвилини сайт сам оновить розклад класів, розклад кожного вчителя й календарі. Дрібні правки потім можна робити в адмін-панелі (Розклад уроків).</li>
+        <li>За кілька хвилин сайт сам оновить розклад класів, розклад кожного вчителя й календарі. Дрібні правки потім можна робити в адмін-панелі (Розклад уроків).</li>
       </ol>
       <p class="help">Дзвінки, семестри й канікули беруться з поточних даних сайту. Перед заміною розклад сайту варто зберегти (він лишиться в історії GitHub, тож повернути старий можна завжди).</p>
       <textarea readonly style="min-height:140px">${esc(json.slice(0, 4000))}${json.length > 4000 ? "\n…" : ""}</textarea>`,
@@ -1204,6 +1603,7 @@
   $("#filemenu").addEventListener("click", (e) => fileMenu(e.currentTarget));
   $("#pname").addEventListener("click", () => P && projectsDialog());
   $("#undo").addEventListener("click", undo);
+  $("#savevar").addEventListener("click", () => saveVariant(false));
   $("#redo").addEventListener("click", redo);
   $("#fileInput").addEventListener("change", async (e) => {
     const f = e.target.files && e.target.files[0];
@@ -1211,7 +1611,7 @@
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      if (data && data.format === "kushnytsia-planner") { openProject(data); toast(`Відкрито «${P.name}»`); }
+      if (data && data.format === "kushnytsia-planner") { delete data.variant; openProject(data); toast(`Відкрито «${P.name}»`); }
       else if (data && Array.isArray(data.classes) && data.classes.length && data.classes[0].mon !== undefined) {
         const p = M.fromSite({ rozklad: data });
         p.name = f.name.replace(/\.json$/i, "");
@@ -1231,6 +1631,7 @@
     switch (act) {
       case "import-site": importSite(); break;
       case "open-file": $("#fileInput").click(); break;
+      case "open-variants": variantsDialog(); break;
       case "new-empty": openProject(M.newProject("Новий розклад")); ui.tab = "classes"; render(); break;
       case "open-saved": { const raw = store.get(K_P(a.dataset.id)); if (raw) openProject(JSON.parse(raw), a.dataset.id); else toast("Проєкт не знайдено"); break; }
       case "solve": solve("new"); break;
@@ -1402,8 +1803,11 @@
 
   document.addEventListener("keydown", (e) => {
     const inField = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "");
-    if ((e.ctrlKey || e.metaKey) && !inField && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
-    else if ((e.ctrlKey || e.metaKey) && !inField && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+    // e.code — фізична клавіша: працює й в українській розкладці (Ctrl+Я, Ctrl+І)
+    const k = (e.code || "").replace(/^Key/, "").toLowerCase() || e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === "s") { e.preventDefault(); if (VS && P && !dlg.open) saveVariant(false); }
+    else if ((e.ctrlKey || e.metaKey) && !inField && k === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+    else if ((e.ctrlKey || e.metaKey) && !inField && k === "y") { e.preventDefault(); redo(); }
     else if (e.key === "Escape") { if (!menuEl.hidden) closeMenu(); else if (sel) { sel = null; hints = null; render(); } }
     else if (!inField && sel && (e.key === "l" || e.key === "д")) toggleLock();
   });
