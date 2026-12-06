@@ -80,7 +80,7 @@ jobs:
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
           for f in posts.json images data/notified.json data/fb-seen.json data/fb-edits.json data/fb-hidden.json data/fb-overrides.json posts-manual.json; do [ -e "$f" ] && git add "$f"; done
-          git add -A data/news
+          git add -A data   # зокрема data/news і прибирання старої data/fb-news
           if git diff --cached --quiet; then
             echo "Змін немає"
           else

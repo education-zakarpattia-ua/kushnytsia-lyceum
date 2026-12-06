@@ -37,6 +37,12 @@ const seen = new Set((await read("data/fb-seen.json", {})).items || []);
 const hiddenDoc = await read("data/fb-hidden.json", { items: [] });
 const overrides = await read("data/fb-overrides.json", { items: [] });
 await mkdir(dir, { recursive: true });
+// перенесення зі старої папки data/fb-news (до об'єднання новин)
+const oldDir = path.join(root, "data", "fb-news");
+for (const f of await readdir(oldDir).catch(() => [])) {
+  if (f.endsWith(".json")) { await writeFile(path.join(dir, f), await readFile(path.join(oldDir, f))); changes++; }
+  await unlink(path.join(oldDir, f));
+}
 
 const files = {};
 for (const f of await readdir(dir)) {
