@@ -10,6 +10,7 @@ backend:
 
 locale: uk
 site_url: https://kushnytsia-lyceum.education.zakarpattia.ua/
+logo_url: https://kushnytsia-lyceum.education.zakarpattia.ua/brand/logo-192.png
 media_folder: uploads/files       # куди потрапляють завантажені фото й документи
 public_folder: uploads/files
 

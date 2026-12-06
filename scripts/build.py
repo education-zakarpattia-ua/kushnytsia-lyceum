@@ -18,6 +18,15 @@ head = ('<!doctype html>\n<html lang="uk">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="color-scheme" content="light dark">\n'
         '<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">\n'
         '<meta name="theme-color" content="#0e1613" media="(prefers-color-scheme: dark)">\n'
-        '<meta name="description" content="Кушницький ліцей (с. Кушниця, Закарпаття): новини, розклад, події, документи. Kushnytsia Lyceum: news, schedule, events.">\n</head>\n<body>\n')
+        '<meta name="description" content="Кушницький ліцей (с. Кушниця, Закарпаття): новини, розклад, події, документи. Kushnytsia Lyceum: news, schedule, events.">\n'
+        # логотип: вкладка браузера, іконка на телефоні, прев'ю посилання в месенджерах і соцмережах
+        '<link rel="icon" href="favicon.ico" sizes="48x48">\n'
+        '<link rel="icon" href="brand/logo-192.png" type="image/png" sizes="192x192">\n'
+        '<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">\n'
+        '<meta property="og:type" content="website">\n'
+        '<meta property="og:title" content="Кушницький ліцей">\n'
+        '<meta property="og:description" content="Новини, розклад, події й документи ліцею в с. Кушниця, Закарпаття.">\n'
+        '<meta property="og:image" content="https://kushnytsia-lyceum.education.zakarpattia.ua/brand/og-image.jpg">\n'
+        '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n</head>\n<body>\n')
 (root/"index.html").write_text(head + page + "\n</body>\n</html>\n")
 print("ok", len(page)//1024, "KB")
