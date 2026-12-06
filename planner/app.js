@@ -255,7 +255,7 @@
   function kpisHTML() {
     if (!rep) return "";
     const placed = placedCount(), total = C.units.length;
-    const chip = (cls, v, t, title) => `<span class="kpi ${cls}" title="${esc(title || "")}"><b>${v}</b> ${t}</span>`;
+    const chip = (cls, v, t, title) => `<span class="kpi ${cls}" title="${esc(title || "")}"><b>${v}</b><span>${t}</span></span>`;
     const out = [];
     if (total - placed) out.push(chip("bad", total - placed, plural(total - placed, "урок не розставлено", "уроки не розставлено", "уроків не розставлено")));
     const hv = rep.hard > 0 ? Math.max(1, Math.round(rep.hard)) : 0;
