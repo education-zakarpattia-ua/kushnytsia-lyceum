@@ -5971,7 +5971,7 @@ window.__sheetOr = function (name, fallback) {
   // новина, створена вручну в адмін-панелі, приводиться до того ж вигляду, що й пост з Facebook
   function fromManual(m, i) {
     var en = window.__lang === "en" && !!m.title_en, ti = en ? m.title_en : m.title, tx0 = en ? (m.text_en || "") : (m.text || "");
-    return { id: "m" + window.__hash((m.date || "") + "|" + m.title), date: m.date, title: ti || _t("Новина"), body: tx0.trim(), text: (ti || _t("Новина")) + "\n" + tx0, ua: window.__lang === "en" && !en,
+    return { id: m.id ? "m-" + m.id : "m" + window.__hash((m.date || "") + "|" + m.title), date: m.date, title: ti || _t("Новина"), body: tx0.trim(), text: (ti || _t("Новина")) + "\n" + tx0, ua: window.__lang === "en" && !en,
       image: m.image || (m.gallery && m.gallery[0]) || "", gallery: m.gallery || [], files: (m.files || []).filter(function (f) { return f && f.file; }), pinned: !!m.pinned, manual: true };
   }
 
@@ -6046,7 +6046,7 @@ window.__sheetOr = function (name, fallback) {
     // Новину знаходимо за посиланням: «Копіювати посилання» у вікні новини (…#post-<id>), посилання на допис у Facebook
     // (з номером допису) або адреса новини на старому сайті (…-626).
     var over = ((res[2] && res[2].items) || []).filter(function (o) { return o && o.post; });
-    // правки з розділу «Новини з Facebook» (data/fb-edits.json, збирає scripts/fb-news.mjs): за номером допису
+    // правки новин з Facebook з розділу «Новини» адмін-панелі (data/fb-edits.json, збирає scripts/news.mjs): за номером допису
     var fbEd = {}, fbGone = {};
     ((res[3] && res[3].items) || []).forEach(function (e) { if (e && e.num) fbEd[e.num] = e; });
     ((res[3] && res[3].hidden) || []).forEach(function (n) { fbGone[n] = 1; });
@@ -6067,6 +6067,9 @@ window.__sheetOr = function (name, fallback) {
       if (ov.text) p.body = String(ov.text).trim();
       if (ov.title || ov.text) p.text = p.title + "\n" + (p.body || "");
       if (ov.image) { p.image = ov.image; p.gallery = [ov.image].concat((p.gallery || []).filter(function (x) { return x !== ov.image; })); }
+      // додаткові фото й документи, додані до новини з Facebook в адмін-панелі
+      if (ov.gallery && ov.gallery.length) { p.gallery = (p.gallery || []).concat(ov.gallery); if (!p.image) p.image = p.gallery[0]; }
+      if (ov.files && ov.files.length) p.files = ov.files;
       if (ov.pinned) p.pinned = true;
       return p;
     }

@@ -1,0 +1,63 @@
+name: Новини з адмін-панелі
+
+# Запускається, коли в адмін-панелі («Новини») створено, змінено або видалено новину (data/news/*.json).
+# Збирає posts-manual.json (новини, написані вручну) і data/fb-edits.json (правки новин з Facebook) — їх читає сайт;
+# видалені новини з Facebook додає в data/fb-hidden.json, щоб синхронізація прибрала їх назовсім;
+# нові новини надсилає в Telegram і Viber.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/news/**"
+      - "scripts/news.mjs"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: content-sync
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Застосувати зміни новин
+        run: node scripts/news.mjs
+      - name: Надіслати нові новини в месенджери
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          VIBER_AUTH_TOKEN: ${{ secrets.VIBER_AUTH_TOKEN }}
+          VIBER_FROM: ${{ secrets.VIBER_FROM }}
+          VIBER_WEBHOOK_URL: ${{ vars.VIBER_WEBHOOK_URL }}
+        # помилка месенджера не повинна зупиняти оновлення сайту
+        continue-on-error: true
+        run: node scripts/notify-messengers.mjs
+      - name: Зберегти зміни
+        id: save
+        run: |
+          git config user.name "lyceum-bot"
+          git config user.email "lyceum-bot@users.noreply.github.com"
+          git add -A data/news data/fb-seen.json data/fb-edits.json data/fb-hidden.json data/fb-overrides.json posts-manual.json data/notified.json
+          if git diff --cached --quiet; then
+            echo "Змін немає"
+          else
+            git commit -m "Оновлення новин з адмін-панелі"
+            for i in 1 2 3; do git pull --rebase --quiet && git push && break; sleep 5; done
+            echo "changed=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Оновити сайт
+        if: steps.save.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null || echo "Не вдалося запустити збирання Pages (сайт оновиться з наступним комітом)."
