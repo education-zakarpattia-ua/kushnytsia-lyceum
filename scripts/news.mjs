@@ -3,9 +3,11 @@
 //     заголовок — перший рядок допису, текст — решта; якщо допис змінили у Facebook, а тут його не редагували,
 //     текст оновлюється; видалений файл = прибрати новину (номер іде в data/fb-hidden.json,
 //     наступна синхронізація прибирає допис і фото з posts.json);
-//   • новини, створені в адмін-панелі (без num), збираються в posts-manual.json — його показує сайт
+//   • новини старого сайту (файли old-<номер>.json, поле old) — з news-archive.json, так само: правки зберігаються,
+//     видалений файл = прибрати новину; новину, яка вже є з Facebook (той самий текст), окремо не додаємо;
+//   • новини, створені в адмін-панелі (без num і old), збираються в posts-manual.json — його показує сайт
 //     і читає scripts/notify-messengers.mjs;
-//   • data/fb-edits.json — зведення правок новин з Facebook для сайту (лише змінене, сховані й видалені).
+//   • data/fb-edits.json — зведення правок новин з Facebook і старого сайту для сайту (лише змінене, сховані й видалені).
 // data/fb-seen.json — службовий список дописів, для яких файл уже створювався (щоб відрізнити видалений файл від нового допису).
 // Запуск: node scripts/news.mjs (автоматично — після синхронізації з Facebook і після збереження в адмін-панелі).
 
@@ -32,6 +34,7 @@ const numOf = (id) => String(id).split("_").pop();
 const photos = (x) => (Array.isArray(x) ? x : []).map((g) => str(g && typeof g === "object" ? g.photo : g)).filter(Boolean);
 const docs = (x) => (Array.isArray(x) ? x : []).filter((d) => d && str(d.file)).map((d) => ({ title: str(d.title) || "Документ", file: str(d.file) }));
 
+const archive = ((await read("news-archive.json", {})).posts || []).filter((a) => a && a.id && a.title);
 const posts = ((await read("posts.json", {})).posts || []).filter((p) => p && p.id && !p.sample && !p.legacy);
 const seen = new Set((await read("data/fb-seen.json", {})).items || []);
 const hiddenDoc = await read("data/fb-hidden.json", { items: [] });
@@ -51,23 +54,31 @@ for (const f of await readdir(dir)) {
 }
 
 // перенесення старих правок FB-дописів (адмін-панель → «Редагування новин…») у файли
-const oldEdit = (num) => (overrides.items || []).find((o) => o && num.length > 8 && str(o.post).includes(num));
+// (для новин старого сайту — за #post-old-N, old-N або адресою новини на старому сайті …-N)
+const overFor = (o, num) => {
+  const s = str(o && o.post);
+  if (!s) return false;
+  if (num.startsWith("old-")) { const m = /old-(\d+)/.exec(s) || (/ucoz/.test(s) ? /-(\d+)\/?(?:[?#].*)?$/.exec(s) : null); return !!m && "old-" + m[1] === num; }
+  return num.length > 8 && s.includes(num);
+};
+const oldEdit = (num) => (overrides.items || []).find((o) => overFor(o, num));
 
 const edits = [], hidden = [], deleted = [];
 const present = new Set();
-for (const p of posts) {
-  const num = numOf(p.id), fb = split(p.text);
+// одна новина з джерела (Facebook або старий сайт): src — як у джерелі, extra — службові поля
+async function one(num, src, date, extra) {
   present.add(num);
   let f = files[num];
   if (!f) {
-    if (seen.has(num)) { deleted.push(num); continue; } // файл видалили в адмін-панелі
-    f = { title: fb.title, text: fb.text, image: "", gallery: [], files: [], pinned: false, hide: false };
+    if (seen.has(num)) { deleted.push(num); return; } // файл видалили в адмін-панелі
+    f = { title: src.title, text: src.text, image: "", gallery: [], files: [], pinned: false, hide: false };
   } else {
-    // допис змінили у Facebook: оновлюємо те, чого не редагували вручну
-    if (str(f.title) === str(f.fb_title)) f.title = fb.title;
-    if (str(f.text) === str(f.fb_text)) f.text = fb.text;
+    // новину змінили в джерелі: оновлюємо те, чого не редагували вручну
+    const ot = extra.num ? f.fb_title : f.src_title, ox = extra.num ? f.fb_text : f.src_text;
+    if (str(f.title) === str(ot)) f.title = src.title;
+    if (str(f.text) === str(ox)) f.text = src.text;
   }
-  // правка цього допису, зроблена через старий список «Редагування новин…», переноситься сюди
+  // правка, зроблена через старий список «Редагування новин…», переноситься сюди
   const o = oldEdit(num);
   if (o) {
     if (str(o.title)) f.title = str(o.title);
@@ -76,14 +87,13 @@ for (const p of posts) {
     if (o.pinned) f.pinned = true;
     if (o.hide) f.hide = true;
   }
-  f = { title: str(f.title), text: str(f.text), date: p.date || "", image: str(f.image), gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned, hide: !!f.hide,
-    num, url: p.url || "", fb_title: fb.title, fb_text: fb.text };
+  f = { title: str(f.title), text: str(f.text), date: date || "", image: str(f.image), gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned, hide: !!f.hide, ...extra };
   await save(path.join(dir, num + ".json"), f, 2);
   seen.add(num);
-  if (f.hide) { hidden.push(num); continue; }
+  if (f.hide) { hidden.push(num); return; }
   const e = { num };
-  if (f.title && f.title !== fb.title) e.title = f.title;
-  if (f.text !== fb.text) e.text = f.text;
+  if (f.title && f.title !== src.title) e.title = f.title;
+  if (f.text !== src.text) e.text = f.text;
   if (f.image) e.image = f.image;
   if (f.gallery.length) e.gallery = f.gallery;
   if (f.files.length) e.files = f.files;
@@ -91,11 +101,30 @@ for (const p of posts) {
   if (Object.keys(e).length > 1) edits.push(e);
 }
 
-// файли дописів, яких уже немає в posts.json (сховані або застарілі), прибираємо
-for (const [name, f] of Object.entries(files)) if (f.num && !present.has(String(f.num))) { await unlink(path.join(dir, name + ".json")); changes++; }
+// ключі, за якими новина старого сайту вважається тією самою, що й допис з Facebook (як на сайті)
+const norm = (t) => str(t).toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, "");
+const keys = new Set();
+const addKeys = (date, title, text) => { keys.add(str(date).slice(0, 10) + "|" + norm(title).slice(0, 24)); const l = norm(text); if (l.length >= 30) keys.add("t|" + l.slice(0, 60)); };
+const dup = (date, title, text) => { const l = norm(text); return keys.has(str(date).slice(0, 10) + "|" + norm(title).slice(0, 24)) || (l.length >= 30 && keys.has("t|" + l.slice(0, 60))); };
+
+for (const p of posts) {
+  const num = numOf(p.id), fb = split(p.text);
+  addKeys(p.date, fb.title, p.text);
+  await one(num, fb, p.date, { num, url: p.url || "", fb_title: fb.title, fb_text: fb.text });
+}
+// новини старого сайту; ті, що вже прийшли з Facebook, окремо не додаємо
+let dups = 0;
+for (const a of archive) {
+  const src = { title: str(a.title), text: str(a.text) };
+  if (dup(a.date, a.title, a.text) || dup(a.date, a.title, a.title + "\n" + a.text)) { dups++; continue; }
+  await one(a.id, src, a.date, { old: a.id, src_title: src.title, src_text: src.text });
+}
+
+// файли дописів, яких уже немає в posts.json / news-archive.json (сховані, застарілі чи дублі), прибираємо
+for (const [name, f] of Object.entries(files)) if ((f.num || f.old) && !present.has(String(f.num || f.old))) { await unlink(path.join(dir, name + ".json")); changes++; }
 
 // новини, написані в адмін-панелі → posts-manual.json (id — з назви файлу, тож не змінюється після правок)
-const manual = Object.entries(files).filter(([, f]) => !f.num && str(f.title) && !f.hide)
+const manual = Object.entries(files).filter(([, f]) => !f.num && !f.old && str(f.title) && !f.hide)
   .map(([name, f]) => ({ id: name, title: str(f.title), date: str(f.date), text: str(f.text), image: str(f.image),
     gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned }))
   .sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -104,13 +133,13 @@ await save(path.join(root, "posts-manual.json"), { posts: manual }, 2);
 // видалені — у список прихованих, щоб синхронізація прибрала їх назовсім
 if (deleted.length) {
   const items = (hiddenDoc.items || []).map(str).filter(Boolean);
-  for (const num of deleted) if (!items.some((h) => h === num || h.includes(num))) items.push(num);
+  for (const num of deleted.filter((n) => !n.startsWith("old-"))) if (!items.some((h) => h === num || h.includes(num))) items.push(num);
   await save(path.join(root, "data", "fb-hidden.json"), { items });
 }
 // перенесені правки FB-дописів прибираємо зі старого списку
-const left = (overrides.items || []).filter((o) => !(o && posts.some((p) => numOf(p.id).length > 8 && str(o.post).includes(numOf(p.id)))));
+const left = (overrides.items || []).filter((o) => ![...present].some((num) => overFor(o, num)));
 if (left.length !== (overrides.items || []).length) await save(path.join(root, "data", "fb-overrides.json"), { items: left }, 2);
 
 await save(path.join(root, "data", "fb-seen.json"), { items: [...seen].filter((n) => present.has(n)).sort() });
 await save(path.join(root, "data", "fb-edits.json"), { items: edits, hidden: [...hidden, ...deleted] });
-console.log(`Новин, написаних вручну: ${manual.length}. Дописів з Facebook: ${posts.length}; змінених: ${edits.length}; схованих: ${hidden.length}; видалених: ${deleted.length}; файлів змінено: ${changes}`);
+console.log(`Новин, написаних вручну: ${manual.length}. Дописів з Facebook: ${posts.length}; зі старого сайту: ${archive.length} (з них уже є з Facebook: ${dups}); змінених: ${edits.length}; схованих: ${hidden.length}; видалених: ${deleted.length}; файлів змінено: ${changes}`);
