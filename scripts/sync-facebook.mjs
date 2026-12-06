@@ -117,7 +117,7 @@ async function main() {
   // ---- діагностика токена (самі токени ніколи не виводяться)
   let token = TOKEN, pageId = PAGE_ID;
   // поле category є лише в сторінок: якщо запит з ним вдався — токен сторінки
-  let me, isPage = true;
+  let me, isPage = true, pages = [];
   try { me = await graph(`${base}me?fields=id,name,category&access_token=${encodeURIComponent(token)}`); }
   catch { isPage = false; me = await graph(`${base}me?fields=id,name&access_token=${encodeURIComponent(token)}`); }
   if (isPage) {
@@ -126,7 +126,6 @@ async function main() {
   } else {
     console.log(`Увага: токен належить не сторінці, а користувачу «${me.name}» (id ${me.id}).` + (me.id === PAGE_ID ? " У FB_PAGE_ID записано ID цього користувача, а не сторінки." : ""));
     // сторінки, до яких цей користувач має доступ
-    let pages = [];
     try { pages = (await graph(`${base}me/accounts?fields=id,name,access_token&limit=100&access_token=${encodeURIComponent(token)}`)).data || []; }
     catch (e) { console.log("Не вдалося отримати список сторінок: " + e.message); }
     console.log(pages.length ? "Доступні сторінки: " + pages.map((p) => `«${p.name}» (ID ${p.id})`).join(", ") : "Цей користувач не має доступу до жодної сторінки: призначте йому сторінку в бізнес-налаштуваннях.");
@@ -137,10 +136,11 @@ async function main() {
     }
   }
 
-  // ---- дописи: posts, а якщо там порожньо — published_posts і feed
-  const data = [];
-  for (const edge of ["posts", "published_posts", "feed"]) {
-    let url = `${base}${encodeURIComponent(pageId)}/${edge}?fields=${encodeURIComponent(fields)}&limit=${LIMIT}&access_token=${encodeURIComponent(token)}`;
+  // ---- дописи. Ендпоінт posts віддає не все: дописи інших авторів на сторінці, частина репостів
+  // і відео (reels) там бувають відсутні. Тому збираємо posts + feed + video_reels і об'єднуємо за ID.
+  const pageName = isPage ? me.name : (pages.find((p) => p.id === pageId)?.name || "");
+  const fetchEdge = async (edge, flds) => {
+    let url = `${base}${encodeURIComponent(pageId)}/${edge}?fields=${encodeURIComponent(flds)}&limit=${LIMIT}&access_token=${encodeURIComponent(token)}`;
     const got = [];
     try {
       for (let i = 0; i < PAGES && url; i++) {
@@ -148,10 +148,32 @@ async function main() {
         got.push(...(page.data || []));
         url = page.paging?.next || "";
       }
-    } catch (e) { console.log(`${edge}: помилка — ${e.message}`); continue; }
-    console.log(`${edge}: отримано ${got.length} дописів` + (got[0] ? ` (останній ${got[0].created_time}, тип ${got[0].status_type || "—"})` : ""));
-    if (got.length) { data.push(...got); break; }
+    } catch (e) { console.log(`${edge}: помилка — ${e.message}`); return []; }
+    console.log(`${edge}: отримано ${got.length}` + (got.length ? ` (${got[got.length - 1].created_time?.slice(0, 10)} … ${got[0].created_time?.slice(0, 10)})` : ""));
+    return got;
+  };
+  const data = [], ids = new Set();
+  const take = (p) => { if (p && p.id && !ids.has(p.id)) { ids.add(p.id); data.push(p); } };
+  (await fetchEdge("posts", fields)).forEach(take);
+  // feed — ще й дописи, яких немає в posts; чужі дописи (відвідувачів) не публікуємо, лише пишемо в журнал
+  let extra = 0;
+  for (const p of await fetchEdge("feed", fields + ",from{id,name}")) {
+    if (ids.has(p.id)) continue;
+    const own = !p.from || p.from.id === pageId || p.from.id === me.id || (pageName && p.from.name === pageName);
+    if (own) { take(p); extra++; }
+    else console.log(`  пропущено допис іншого автора «${p.from.name}» від ${String(p.created_time).slice(0, 10)}: ${String(p.message || "").slice(0, 60).replace(/\s+/g, " ")}`);
   }
+  if (extra) console.log(`  з feed додано дописів, яких немає в posts: ${extra}`);
+  // відео-рілси: окремий ендпоінт, бо в posts їх може не бути
+  let reels = 0;
+  for (const v of await fetchEdge("video_reels", "id,description,created_time,permalink_url,picture")) {
+    if (data.some((p) => JSON.stringify(p).includes(v.id))) continue; // цей рілс уже є як допис
+    const link = v.permalink_url ? new URL(v.permalink_url, "https://www.facebook.com").href : `https://www.facebook.com/reel/${v.id}`;
+    take({ id: `reel_${v.id}`, message: v.description || "", created_time: v.created_time, permalink_url: link, full_picture: v.picture, status_type: "added_video" });
+    reels++;
+  }
+  if (reels) console.log(`  з video_reels додано відео: ${reels}`);
+  data.sort((a, b) => new Date(b.created_time) - new Date(a.created_time));
   if (!data.length) console.log("Facebook не повернув жодного допису. Якщо на сторінці дописи є, перевірте, що застосунок у режимі Live, а токен — від сторінки (див. README).");
 
   let added = 0, updated = 0, skipped = 0;

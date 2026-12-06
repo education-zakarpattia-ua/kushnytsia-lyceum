@@ -1,12 +1,8 @@
 name: Новини в Telegram і Viber
 
-# Запускається, коли в адмін-панелі збережено нову новину (posts-manual.json).
-# Новини з Facebook надсилаються з workflow синхронізації.
+# Ручний запуск (Run workflow), напр. для тесту Viber. Зазвичай новини надсилаються самі:
+# з Facebook — з workflow синхронізації, написані в адмін-панелі — з workflow «Новини з адмін-панелі».
 on:
-  push:
-    branches: [main]
-    paths:
-      - "posts-manual.json"
   workflow_dispatch:
     inputs:
       viber_test:

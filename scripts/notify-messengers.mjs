@@ -40,7 +40,7 @@ const all = [
     return { id: "fb:" + p.id, date: p.date, title: lines.shift() || "Публікація", body: lines.join("\n"), image: p.image, link: p.url || SITE };
   }),
   ...manual.map((m) => {
-    const id = "m" + hash((m.date || "") + "|" + m.title);
+    const id = m.id ? "m-" + m.id : "m" + hash((m.date || "") + "|" + m.title);
     return { id: "man:" + id, date: m.date, title: m.title, body: (m.text || "").trim(), image: m.image || (m.gallery && m.gallery[0]) || "", link: SITE ? `${SITE}/#post-${id}` : "" };
   }),
   ...archive.filter((a) => a && a.title && !fbKeys.has(key(a.date, a.title))).map((a) => (

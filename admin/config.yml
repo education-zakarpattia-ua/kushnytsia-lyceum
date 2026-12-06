@@ -14,37 +14,49 @@ media_folder: uploads/files       # куди потрапляють завант
 public_folder: uploads/files
 
 collections:
-  - name: news
+  - name: posts
     label: Новини
-    files:
-      - name: manual
-        label: Новини ліцею (написані вручну)
-        file: posts-manual.json
-        format: json
+    label_singular: новину
+    description: "Усі новини сайту: написані тут і з Facebook (з'являються самі після синхронізації). Нова новина — кнопка New. Щоб змінити — відкрийте, виправте й збережіть. Щоб прибрати — видаліть (⋮ → Delete або галочки в списку → Delete) чи поставте «Сховати з сайту». Зміни видно на сайті за 1–2 хвилини; нові новини самі надсилаються в Telegram і Viber."
+    folder: data/news
+    extension: json
+    format: json
+    create: true
+    delete: true
+    slug: "{{year}}-{{month}}-{{day}}-{{hour}}{{minute}}{{second}}"
+    identifier_field: title
+    summary: "{{date | date('DD.MM.YYYY')}} · {{title}}"
+    sortable_fields:
+      fields: [date, title]
+      default: { field: date, direction: descending }
+    editor: { preview: false }
+    fields:
+      - { label: Заголовок, name: title, widget: string, required: false }
+      - { label: Дата, name: date, widget: datetime, hint: "Для новин з Facebook береться з Facebook." }
+      - { label: Текст, name: text, widget: text, required: false, hint: "Абзаци розділяйте порожнім рядком." }
+      - { label: Головне фото, name: image, widget: image, required: false, hint: "Для новин з Facebook: порожньо — фото з Facebook; можна замінити, напр. скриншотом кадру з відео." }
+      - label: Додаткові фото
+        name: gallery
+        widget: list
+        required: false
+        field: { label: Фото, name: photo, widget: image }
+      - label: Документи до новини
+        name: files
+        widget: list
+        required: false
         fields:
-          - label: Новини
-            name: posts
-            widget: list
-            label_singular: новину
-            summary: "{{title}}"
-            fields:
-              - { label: Заголовок, name: title, widget: string }
-              - { label: Дата, name: date, widget: datetime }
-              - { label: Текст, name: text, widget: text, hint: "Абзаци розділяйте порожнім рядком." }
-              - { label: Головне фото, name: image, widget: image, required: false }
-              - label: Додаткові фото
-                name: gallery
-                widget: list
-                required: false
-                field: { label: Фото, name: photo, widget: image }
-              - label: Документи до новини
-                name: files
-                widget: list
-                required: false
-                fields:
-                  - { label: Назва, name: title, widget: string }
-                  - { label: Файл, name: file, widget: file }
-              - { label: Закріпити зверху, name: pinned, widget: boolean, default: false, required: false }
+          - { label: Назва, name: title, widget: string }
+          - { label: Файл, name: file, widget: file }
+      - { label: Закріпити зверху, name: pinned, widget: boolean, default: false, required: false }
+      - { label: Сховати з сайту, name: hide, widget: boolean, default: false, required: false, hint: "Новина лишається тут, але на сайті не показується. Щоб прибрати назовсім — видаліть її." }
+      - { label: Номер допису у Facebook, name: num, widget: hidden }
+      - { label: Посилання, name: url, widget: hidden }
+      - { label: Заголовок у Facebook, name: fb_title, widget: hidden }
+      - { label: Текст у Facebook, name: fb_text, widget: hidden }
+
+  - name: news
+    label: Новини старого сайту (правки)
+    files:
       - name: edits
         label: Редагування новин старого сайту
         file: data/fb-overrides.json
@@ -64,33 +76,6 @@ collections:
               - { label: Нове головне фото, name: image, widget: image, required: false, hint: "Стане першим фото й обкладинкою картки. Наприклад, скриншот кадру з відео." }
               - { label: Закріпити зверху, name: pinned, widget: boolean, default: false, required: false }
               - { label: Сховати новину з сайту, name: hide, widget: boolean, default: false, required: false }
-
-  - name: fbnews
-    label: Новини з Facebook
-    label_singular: новину
-    description: "Новини з Facebook з'являються тут самі після синхронізації. Щоб змінити — відкрийте новину, виправте й збережіть. Щоб прибрати з сайту — видаліть новину (⋮ → Delete) або поставте «Сховати з сайту». Зміни видно на сайті за 1–2 хвилини. Повідомлення, вже надіслані в Telegram і Viber, видаляються там вручну."
-    folder: data/fb-news
-    extension: json
-    format: json
-    create: false
-    delete: true
-    identifier_field: title
-    summary: "{{date | date('DD.MM.YYYY')}} · {{title}}"
-    sortable_fields:
-      fields: [date, title]
-      default: { field: date, direction: descending }
-    editor: { preview: false }
-    fields:
-      - { label: Заголовок, name: title, widget: string, required: false, hint: "Як новина називається на сайті." }
-      - { label: Текст, name: text, widget: text, required: false, hint: "Абзаци розділяйте порожнім рядком." }
-      - { label: Нове головне фото, name: image, widget: image, required: false, hint: "Порожньо — фото з Facebook. Наприклад, скриншот кадру з відео." }
-      - { label: Закріпити зверху, name: pinned, widget: boolean, default: false, required: false }
-      - { label: Сховати з сайту, name: hide, widget: boolean, default: false, required: false, hint: "Новина лишається тут, але на сайті не показується. Щоб прибрати назовсім — видаліть її." }
-      - { label: Дата, name: date, widget: hidden }
-      - { label: Номер допису, name: num, widget: hidden }
-      - { label: Посилання, name: url, widget: hidden }
-      - { label: Заголовок у Facebook, name: fb_title, widget: hidden }
-      - { label: Текст у Facebook, name: fb_text, widget: hidden }
 
   - name: gallery
     label: Фотогалерея

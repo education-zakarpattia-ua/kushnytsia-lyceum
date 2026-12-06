@@ -62,7 +62,7 @@ jobs:
           FB_PHOTOS: ${{ vars.FB_PHOTOS }}
         run: node scripts/sync-facebook.mjs
       - name: Оновити список новин в адмін-панелі
-        run: node scripts/fb-news.mjs
+        run: node scripts/news.mjs
       - name: Надіслати нові новини в месенджери
         env:
           SITE_URL: ${{ vars.SITE_URL }}
@@ -79,8 +79,8 @@ jobs:
         run: |
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
-          for f in posts.json images data/notified.json data/fb-seen.json data/fb-edits.json data/fb-hidden.json data/fb-overrides.json; do [ -e "$f" ] && git add "$f"; done
-          git add -A data/fb-news
+          for f in posts.json images data/notified.json data/fb-seen.json data/fb-edits.json data/fb-hidden.json data/fb-overrides.json posts-manual.json; do [ -e "$f" ] && git add "$f"; done
+          git add -A data   # зокрема data/news і прибирання старої data/fb-news
           if git diff --cached --quiet; then
             echo "Змін немає"
           else
