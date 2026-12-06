@@ -6092,8 +6092,10 @@ window.__sheetOr = function (name, fallback) {
     // архів новин старого сайту: вантажиться після основних новин
     fetch("news-archive.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (arc) {
       var key = function (d, t) { return String(d || "").slice(0, 10) + "|" + String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, "").slice(0, 24); };
-      var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; });
-      var add = (arc.posts || []).filter(function (a) { return a && a.title && !have[a.id] && !have[key(a.date, a.title)]; }).map(function (a) {
+      // та сама новина, що вже прийшла з Facebook (часто з іншою датою й заголовком): за початком тексту
+      var lead = function (t) { t = String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, ""); return t.length >= 30 ? "t|" + t.slice(0, 60) : ""; };
+      var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; var l = lead(x.text); if (l) have[l] = 1; });
+      var add = (arc.posts || []).filter(function (a) { var l = lead(a.text); return a && a.title && !have[a.id] && !have[key(a.date, a.title)] && !(l && have[l]); }).map(function (a) {
         return applyEdit({ id: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true },
           editFor(a.id, "", a.id));
       }).filter(Boolean);

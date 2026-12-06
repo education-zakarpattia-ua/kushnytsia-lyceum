@@ -164,15 +164,17 @@ async function main() {
     else console.log(`  пропущено допис іншого автора «${p.from.name}» від ${String(p.created_time).slice(0, 10)}: ${String(p.message || "").slice(0, 60).replace(/\s+/g, " ")}`);
   }
   if (extra) console.log(`  з feed додано дописів, яких немає в posts: ${extra}`);
-  // відео-рілси: окремий ендпоінт, бо в posts їх може не бути
-  let reels = 0;
-  for (const v of await fetchEdge("video_reels", "id,description,created_time,permalink_url,picture")) {
-    if (data.some((p) => JSON.stringify(p).includes(v.id))) continue; // цей рілс уже є як допис
-    const link = v.permalink_url ? new URL(v.permalink_url, "https://www.facebook.com").href : `https://www.facebook.com/reel/${v.id}`;
-    take({ id: `reel_${v.id}`, message: v.description || "", created_time: v.created_time, permalink_url: link, full_picture: v.picture, status_type: "added_video" });
-    reels++;
+  // відео й рілси: окремі ендпоінти, бо в posts їх часто немає (допис-відео, рілс)
+  let vids = 0;
+  for (const edge of ["video_reels", "videos"]) {
+    for (const v of await fetchEdge(edge, "id,title,description,created_time,permalink_url,picture")) {
+      if (ids.has(`video_${v.id}`) || data.some((p) => JSON.stringify(p).includes(v.id))) continue; // це відео вже є як допис
+      const link = v.permalink_url ? new URL(v.permalink_url, "https://www.facebook.com").href : `https://www.facebook.com/watch/?v=${v.id}`;
+      take({ id: `video_${v.id}`, message: v.description || v.title || "", created_time: v.created_time, permalink_url: link, full_picture: v.picture, status_type: "added_video" });
+      vids++;
+    }
   }
-  if (reels) console.log(`  з video_reels додано відео: ${reels}`);
+  if (vids) console.log(`  з video_reels / videos додано відео: ${vids}`);
   data.sort((a, b) => new Date(b.created_time) - new Date(a.created_time));
   if (!data.length) console.log("Facebook не повернув жодного допису. Якщо на сторінці дописи є, перевірте, що застосунок у режимі Live, а токен — від сторінки (див. README).");
 
