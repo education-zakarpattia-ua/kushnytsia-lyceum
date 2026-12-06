@@ -1,0 +1,51 @@
+name: Редагування новин з Facebook
+
+# Запускається, коли в адмін-панелі («Новини з Facebook») змінено або видалено новину (data/fb-news/<номер>.json).
+# Збирає data/fb-edits.json (його читає сайт); видалені новини додає в data/fb-hidden.json,
+# щоб наступна синхронізація прибрала їх назовсім.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/fb-news/**"
+      - "scripts/fb-news.mjs"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: content-sync
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Застосувати зміни новин
+        run: node scripts/fb-news.mjs
+      - name: Зберегти зміни
+        id: save
+        run: |
+          git config user.name "lyceum-bot"
+          git config user.email "lyceum-bot@users.noreply.github.com"
+          git add -A data/fb-news data/fb-seen.json data/fb-edits.json data/fb-hidden.json data/fb-overrides.json
+          if git diff --cached --quiet; then
+            echo "Змін немає"
+          else
+            git commit -m "Оновлення правок новин з Facebook"
+            for i in 1 2 3; do git pull --rebase --quiet && git push && break; sleep 5; done
+            echo "changed=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Оновити сайт
+        if: steps.save.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null || echo "Не вдалося запустити збирання Pages (сайт оновиться з наступним комітом)."

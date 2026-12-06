@@ -46,7 +46,7 @@ collections:
                   - { label: Файл, name: file, widget: file }
               - { label: Закріпити зверху, name: pinned, widget: boolean, default: false, required: false }
       - name: edits
-        label: Редагування новин з Facebook і старого сайту
+        label: Редагування новин старого сайту
         file: data/fb-overrides.json
         format: json
         fields:
@@ -56,7 +56,7 @@ collections:
             required: false
             label_singular: новину
             summary: "{{title}}"
-            hint: "Новини з Facebook і старого сайту оновлюються автоматично, тому змінюються не самі, а через цей список: тут лише те, що треба показати інакше. Зміни видно на сайті одразу після збереження."
+            hint: "Новини зі старого сайту змінюються через цей список: тут лише те, що треба показати інакше. Новини з Facebook зручніше редагувати в розділі «Новини з Facebook»."
             fields:
               - { label: Посилання на новину, name: post, widget: string, hint: "На сайті відкрийте новину й натисніть «Копіювати посилання» внизу вікна, потім вставте сюди. Підходить і посилання на допис у Facebook з номером допису (не коротке facebook.com/share/…) або адреса новини на старому сайті." }
               - { label: Новий заголовок, name: title, widget: string, required: false, hint: "Порожньо — лишається як є." }
@@ -64,6 +64,33 @@ collections:
               - { label: Нове головне фото, name: image, widget: image, required: false, hint: "Стане першим фото й обкладинкою картки. Наприклад, скриншот кадру з відео." }
               - { label: Закріпити зверху, name: pinned, widget: boolean, default: false, required: false }
               - { label: Сховати новину з сайту, name: hide, widget: boolean, default: false, required: false }
+
+  - name: fbnews
+    label: Новини з Facebook
+    label_singular: новину
+    description: "Новини з Facebook з'являються тут самі після синхронізації. Щоб змінити — відкрийте новину, виправте й збережіть. Щоб прибрати з сайту — видаліть новину (⋮ → Delete) або поставте «Сховати з сайту». Зміни видно на сайті за 1–2 хвилини. Повідомлення, вже надіслані в Telegram і Viber, видаляються там вручну."
+    folder: data/fb-news
+    extension: json
+    format: json
+    create: false
+    delete: true
+    identifier_field: title
+    summary: "{{date | date('DD.MM.YYYY')}} · {{title}}"
+    sortable_fields:
+      fields: [date, title]
+      default: { field: date, direction: descending }
+    editor: { preview: false }
+    fields:
+      - { label: Заголовок, name: title, widget: string, required: false, hint: "Як новина називається на сайті." }
+      - { label: Текст, name: text, widget: text, required: false, hint: "Абзаци розділяйте порожнім рядком." }
+      - { label: Нове головне фото, name: image, widget: image, required: false, hint: "Порожньо — фото з Facebook. Наприклад, скриншот кадру з відео." }
+      - { label: Закріпити зверху, name: pinned, widget: boolean, default: false, required: false }
+      - { label: Сховати з сайту, name: hide, widget: boolean, default: false, required: false, hint: "Новина лишається тут, але на сайті не показується. Щоб прибрати назовсім — видаліть її." }
+      - { label: Дата, name: date, widget: hidden }
+      - { label: Номер допису, name: num, widget: hidden }
+      - { label: Посилання, name: url, widget: hidden }
+      - { label: Заголовок у Facebook, name: fb_title, widget: hidden }
+      - { label: Текст у Facebook, name: fb_text, widget: hidden }
 
   - name: gallery
     label: Фотогалерея
