@@ -58,6 +58,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Оновити список новин в адмін-панелі
+        run: node scripts/news.mjs
       - name: Надіслати нові новини в месенджери
         env:
           SITE_URL: ${{ vars.SITE_URL }}
@@ -74,7 +76,8 @@ jobs:
         run: |
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
-          for f in news-archive.json archive/news data/notified.json; do [ -e "$f" ] && git add "$f"; done
+          for f in news-archive.json archive/news data/notified.json posts-manual.json; do [ -e "$f" ] && git add "$f"; done
+          git add -A data   # зокрема data/news (новини старого сайту в адмін-панелі)
           if git diff --cached --quiet; then
             echo "Змін немає"
           else

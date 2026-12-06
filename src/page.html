@@ -1308,7 +1308,7 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-06T08:30:52.944Z",
+  "updated": "2026-12-06T10:13:46.307Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -1330,14 +1330,6 @@ footer .fbottom a:hover { color: var(--accent); }
       ],
       "url": "https://www.facebook.com/1480116371853200/posts/122098942371574667",
       "video": true
-    },
-    {
-      "id": "1480116371853200_122098940775574667",
-      "date": "2026-12-06T08:14:56+0000",
-      "text": "Професія, яка рятує життя. \n\nАвтор: Тетяна Прийма",
-      "image": "",
-      "gallery": [],
-      "url": "https://www.facebook.com/1480116371853200/posts/122098940775574667"
     },
     {
       "id": "1480116371853200_122095217925574667",
@@ -6046,7 +6038,7 @@ window.__sheetOr = function (name, fallback) {
     // Новину знаходимо за посиланням: «Копіювати посилання» у вікні новини (…#post-<id>), посилання на допис у Facebook
     // (з номером допису) або адреса новини на старому сайті (…-626).
     var over = ((res[2] && res[2].items) || []).filter(function (o) { return o && o.post; });
-    // правки новин з Facebook з розділу «Новини» адмін-панелі (data/fb-edits.json, збирає scripts/news.mjs): за номером допису
+    // правки новин з розділу «Новини» адмін-панелі (data/fb-edits.json, збирає scripts/news.mjs): за номером допису у Facebook або old-N для старого сайту
     var fbEd = {}, fbGone = {};
     ((res[3] && res[3].items) || []).forEach(function (e) { if (e && e.num) fbEd[e.num] = e; });
     ((res[3] && res[3].hidden) || []).forEach(function (n) { fbGone[n] = 1; });
@@ -6092,10 +6084,12 @@ window.__sheetOr = function (name, fallback) {
     // архів новин старого сайту: вантажиться після основних новин
     fetch("news-archive.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (arc) {
       var key = function (d, t) { return String(d || "").slice(0, 10) + "|" + String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, "").slice(0, 24); };
-      var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; });
-      var add = (arc.posts || []).filter(function (a) { return a && a.title && !have[a.id] && !have[key(a.date, a.title)]; }).map(function (a) {
+      // та сама новина, що вже прийшла з Facebook (часто з іншою датою й заголовком): за початком тексту
+      var lead = function (t) { t = String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, ""); return t.length >= 30 ? "t|" + t.slice(0, 60) : ""; };
+      var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; var l = lead(x.text); if (l) have[l] = 1; });
+      var add = (arc.posts || []).filter(function (a) { var l = lead(a.text); var l2 = a && lead(a.title + "\n" + a.text); return a && a.title && !fbGone[a.id] && !have[a.id] && !have[key(a.date, a.title)] && !(l && have[l]) && !(l2 && have[l2]); }).map(function (a) {
         return applyEdit({ id: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true },
-          editFor(a.id, "", a.id));
+          fbEd[a.id] || editFor(a.id, "", a.id));
       }).filter(Boolean);
       if (!add.length) return;
       POSTS = POSTS.concat(add).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });
