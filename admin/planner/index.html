@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Планувальник розкладу</title>
+  <link rel="icon" href="../../brand/logo-192.png" type="image/png">
+  <link rel="stylesheet" href="planner.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../" title="Адмін-панель сайту"><img src="../../brand/logo-96.png" alt="" width="36" height="36" onerror="this.remove()"><span>Кушницький ліцей</span></a>
+    <div class="title">
+      <h1>Планувальник розкладу</h1>
+      <button class="pname" id="pname" type="button" hidden title="Проєкти: перейменувати, відкрити інший, створити копію"></button>
+    </div>
+    <div class="actions" hidden>
+      <span class="status" id="status" aria-live="polite"></span>
+      <button class="btn ghost icon" id="undo" type="button" title="Скасувати (Ctrl+Z)" aria-label="Скасувати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button class="btn ghost icon" id="redo" type="button" title="Повторити (Ctrl+Shift+Z)" aria-label="Повторити"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+      <button class="btn ghost" id="savevar" type="button" hidden title="Зберегти варіант у репозиторії сайту (Ctrl+S)">Зберегти</button>
+      <button class="btn ghost" id="filemenu" type="button" aria-haspopup="menu">Файл</button>
+    </div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Розділи" hidden>
+    <button type="button" data-tab="timetable">Розклад</button>
+    <button type="button" data-tab="load">Навантаження</button>
+    <button type="button" data-tab="classes">Класи</button>
+    <button type="button" data-tab="teachers">Вчителі</button>
+    <button type="button" data-tab="subjects">Предмети й кабінети</button>
+    <button type="button" data-tab="settings">Правила</button>
+    <button type="button" data-tab="check">Перевірка <span class="badge" id="checkBadge"></span></button>
+  </nav>
+  <main id="main"><p class="loading">Перевірка доступу…</p></main>
+  <dialog id="dlg"></dialog>
+  <div id="menu" class="menu" role="menu" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="print" class="print-only"></div>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  <noscript><p class="loading">Для планувальника потрібен увімкнений JavaScript.</p></noscript>
+  <!-- access.js пускає лише тих, хто увійшов в адмін-панель і може змінювати сайт; потім завантажує model.js, solver.js, variants.js, app.js -->
+  <script src="access.js"></script>
+</body>
+</html>

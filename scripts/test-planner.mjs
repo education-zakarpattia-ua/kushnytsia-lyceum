@@ -1,0 +1,173 @@
+// Перевірка планувальника розкладу на справжніх даних сайту.
+// Запуск: node scripts/test-planner.mjs [секунд_на_пошук]
+// 1) імпортує навчальний план з data/rozklad.json, підказує вчителів за посадами (staff.json);
+// 2) складає розклад і перевіряє жорсткі правила незалежно від оптимізатора;
+// 3) перевіряє, що експорт у формат data/rozklad.json зберігає всі уроки кожного класу;
+// 4) перевіряє профільні групи (блок двох класів) і чернетку наступного року.
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import assert from "node:assert/strict";
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const M = require(path.join(root, "admin", "planner", "model.js"));
+const Solver = require(path.join(root, "admin", "planner", "solver.js"));
+const json = async (f) => JSON.parse(await readFile(path.join(root, f), "utf8"));
+const seconds = Number(process.argv[2]) || 12;
+
+const site = {
+  rozklad: await json("data/rozklad.json"), subjects: await json("data/subjects.json"), teachers: await json("data/teachers.json"),
+  rooms: await json("data/rooms.json"), staff: await json("staff.json"), classesInfo: await json("classes.json"),
+};
+
+// Незалежна перевірка розкладу: накладки, вікна в класах, години кожного рядка навантаження.
+function check(p, comp, slots) {
+  const { D, P, S, W } = comp;
+  const problems = [];
+  const busy = new Map(); // "ресурс|тиждень|слот" → кількість
+  const inc = (k) => busy.set(k, (busy.get(k) || 0) + 1);
+  comp.units.forEach((u, i) => {
+    const s = slots[i];
+    if (!(s >= 0 && s < S)) { problems.push(`урок ${u.key} не поставлено`); return; }
+    for (let w = 0; w < W; w++) {
+      const a = u.acts[w];
+      if (a < 0) continue;
+      const A = comp.acts[a];
+      for (const c of A.classes) inc(`c:${c}|${w}|${s}`);
+      for (const t of A.teachers) inc(`t:${t}|${w}|${s}`);
+      for (const r of A.rooms) inc(`r:${r}|${w}|${s}`);
+    }
+  });
+  for (const [k, n] of busy) if (n > 1) problems.push(`накладка ${k} ×${n}`);
+  // вікна в класах і перевищення максимуму
+  for (const c of p.classes) {
+    for (let w = 0; w < W; w++) for (let d = 0; d < D; d++) {
+      let last = -1, cnt = 0;
+      for (let q = 0; q < P; q++) if (busy.get(`c:${c.id}|${w}|${d * P + q}`)) { last = q; cnt++; }
+      const start = (c.start || 1) - 1;
+      if (cnt && last + 1 - start !== cnt) problems.push(`вікно в класі ${c.name}, день ${d + 1}, тиждень ${w + 1}`);
+      const max = c.maxDay || M.defaultMaxDay(p, c);
+      if (cnt > max) problems.push(`${c.name}: ${cnt} уроків у день ${d + 1} > ${max}`);
+    }
+  }
+  // години: кожна дисципліна має стільки уроків, скільки годин
+  const got = new Map();
+  comp.units.forEach((u) => {
+    if (u.acts[0] === u.acts[1]) got.set(u.acts[0], (got.get(u.acts[0]) || 0) + 1);
+    else for (const a of u.acts) if (a >= 0) got.set(a, (got.get(a) || 0) + 0.5);
+  });
+  comp.acts.forEach((A, a) => { if (Math.abs((got.get(a) || 0) - A.hours) > 1e-9) problems.push(`${A.name}: ${got.get(a)} замість ${A.hours} год`); });
+  return problems;
+}
+
+function summary(rep) {
+  return `накладок/порушень: ${rep.hard}; вікон у вчителів: ${rep.windows.toFixed(1)} (у ${rep.teachersWithWindows} вчителів, найдовше ${rep.maxWindow}); ` +
+    `методичний день: ${rep.methodOk}/${rep.methodWanted}; предмет двічі на день: ${rep.repeats}; складні 1-м/пізно: ${rep.hardSubjBad.toFixed(1)}`;
+}
+
+// ---------- 1. імпорт ----------
+const p = M.fromSite(site);
+const suggested = M.suggestTeachers(p);
+const hours = p.load.reduce((a, l) => a + l.hours, 0);
+console.log(`Імпорт: класів ${p.classes.length}, предметів ${p.subjects.length}, вчителів ${p.teachers.length}, рядків навантаження ${p.load.length} (${hours} год), підказано вчителів у ${suggested} рядках`);
+for (const v of M.validate(p)) console.log(`  [${v.level}] ${v.text}`);
+assert.ok(p.classes.length >= 10, "класи імпортовано");
+// години класу мають збігатися з кількістю уроків на сайті (половинки = 0,5)
+for (const c of site.rozklad.classes) {
+  let h = 0;
+  for (const k of M.DAY_KEYS) for (const l of c[k] || []) {
+    const a = String(l.subject || "").trim(), b = String(l.subject2 || "").trim();
+    if (!b || b === a) { if (a && !/^[—–-]/.test(a)) h += 1; } else { if (a && !/^[—–-]/.test(a)) h += 0.5; if (b && !/^[—–-]/.test(b)) h += 0.5; }
+  }
+  const pc = p.classes.find((x) => x.name === M.normClassName(c.class));
+  const ph = p.load.filter((l) => l.classes.includes(pc.id)).reduce((a, l) => a + l.hours, 0);
+  assert.equal(ph, h, `години класу ${c.class}`);
+}
+
+// ---------- 2. розклад ----------
+const comp = M.compile(p);
+console.log(`Задача: ${comp.units.length} уроків, ${comp.acts.length} дисциплін, ${comp.problem.res.length} ресурсів, тижнів у циклі: ${comp.W}`);
+const t0 = Date.now();
+const eng = new Solver.Engine(comp.problem);
+eng.init(comp.init, 7);
+const startRep = eng.report();
+console.log(`Початковий (жадібний) розклад: ${summary(startRep)}`);
+const st = eng.search({ timeLimit: seconds * 1000, seed: 7 });
+let lastLog = 0;
+while (!st.done) {
+  st.run(5000);
+  if (Date.now() - lastLog > 3000) { lastLog = Date.now(); console.log(`  … ${((Date.now() - t0) / 1000).toFixed(0)} с, ітерацій ${st.iter}, найкраще: hard ${st.bestH}, soft ${st.bestS.toFixed(1)}`); }
+}
+eng.load(st.best);
+// інкрементальний підрахунок має збігатися з повним
+const incH = eng.totH, incS = eng.totS;
+eng.evalAll();
+assert.ok(Math.abs(incH - eng.totH) < 1e-6 && Math.abs(incS - eng.totS) < 1e-6, "інкрементальна вартість = повна");
+const rep = eng.report();
+console.log(`Після оптимізації (${((Date.now() - t0) / 1000).toFixed(1)} с, ${st.iter} ітерацій): ${summary(rep)}`);
+console.log(`  частини м'якої вартості: ${Object.entries(rep.parts).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(", ")}`);
+const slots = Array.from(eng.slot);
+const probs = check(p, comp, slots);
+if (probs.length) console.log("  Проблеми:\n   " + probs.slice(0, 20).join("\n   "));
+assert.equal(rep.conflicts.class, 0, "немає накладок у класах");
+assert.equal(rep.classGaps, 0, "немає вікон у класах");
+assert.equal(probs.length, 0, "незалежна перевірка без проблем");
+
+// ---------- 3. експорт ----------
+M.storeSlots(p, comp, slots);
+const rz = M.toRozklad(p, comp, slots);
+for (const c of rz.classes) {
+  const pc = p.classes.find((x) => x.name === c.class);
+  let h = 0;
+  for (const k of M.DAY_KEYS.slice(0, 5)) for (const l of c[k] || []) {
+    const a = l.subject, b = l.subject2;
+    if (!b) { if (a) h += 1; } else { if (a && !/^[—]/.test(a)) h += 0.5; if (b && !/^[—]/.test(b)) h += 0.5; }
+  }
+  const ph = p.load.filter((l) => l.classes.includes(pc.id)).reduce((a, l) => a + l.hours, 0);
+  assert.equal(h, ph, `експорт: години класу ${c.class}`);
+}
+// повторна компіляція бере збережені слоти
+const comp2 = M.compile(p);
+assert.ok(comp2.init.every((s) => s >= 0), "збережені слоти знаходяться за ключами");
+console.log(`Експорт у rozklad.json: ${rz.classes.length} класів, ок. CSV: ${M.toCSVClasses(p, comp, slots).length} байт, вчителі: ${M.toCSVTeachers(p, comp, slots).length} байт`);
+
+// ---------- 4. профільні групи і наступний рік ----------
+const q = M.promote(p, { lastGrade: 12 }).project;
+console.log(`Наступний рік: ${q.classes.map((c) => c.name).join(", ")}; рядків ${q.load.length}`);
+assert.ok(q.classes.some((c) => c.name === "12"), "є 12 клас");
+const tenth = q.classes.filter((c) => M.parseClassName(c.name).grade === 10).map((c) => c.id);
+const ten = q.classes.find((c) => M.parseClassName(c.name).grade === 10);
+// приклад: 10 клас ділиться на дві профільні групи — замінимо частину годин профільним блоком
+q.load.push(...M.exampleProfileRows(q, tenth));
+const mathT = M.findTeacher(q, "Гецко Марія Михайлівна", false), histT = M.findTeacher(q, "Чічур Вікторія Валеріївна", false);
+const prof = q.load.filter((l) => l.block === "Профільні предмети");
+prof[0].teachers = [mathT.id]; prof[1].teachers = [histT.id];
+// профільний блок додає уроки: дозволимо 10-м класам до 9 уроків на день
+for (const c of q.classes) if (tenth.includes(c.id)) c.maxDay = 9;
+q.settings.periods = Math.max(q.settings.periods, 9);
+if (q.site.bells.length < 9) q.site.bells.push({ from: "15:20", to: "16:05" });
+const compQ = M.compile(q);
+const engQ = new Solver.Engine(compQ.problem);
+engQ.init(compQ.init, 3);
+engQ.runSync({ timeLimit: Math.max(3, seconds / 2) * 1000, seed: 3 });
+const repQ = engQ.report();
+console.log(`Наступний рік з профільним блоком: ${summary(repQ)}`);
+const slotsQ = Array.from(engQ.slot);
+const pq = check(q, compQ, slotsQ);
+if (pq.length) console.log("  Проблеми:\n   " + pq.slice(0, 20).join("\n   "));
+assert.equal(pq.length, 0, "наступний рік: незалежна перевірка без проблем");
+// блок: профільні уроки обох груп в одному слоті, і вчителі обох груп зайняті
+const blockUnits = compQ.units.map((u, i) => [u, i]).filter(([u]) => compQ.acts[u.acts[0]].block === "Профільні предмети");
+assert.equal(blockUnits.length, 4, "4 уроки профільного блоку");
+const tg = M.teacherGrid(q, compQ, slotsQ);
+for (const [, i] of blockUnits) {
+  assert.ok(tg.get(mathT.id)[slotsQ[i]].some((x) => x.unit === i), "математик у профільному блоці");
+  assert.ok(tg.get(histT.id)[slotsQ[i]].some((x) => x.unit === i), "історик у профільному блоці");
+}
+const rzQ = M.toRozklad(q, compQ, slotsQ);
+const tenRz = rzQ.classes.find((c) => c.class === ten.name);
+const profLessons = M.DAY_KEYS.flatMap((k) => tenRz[k] || []).filter((l) => l.subject === "Профільні предмети");
+assert.equal(profLessons.length, 4, "у розкладі 10 класу 4 профільні уроки");
+assert.deepEqual(profLessons[0].teacher.slice().sort(), [mathT.name, histT.name].sort(), "обидва вчителі груп в уроці");
+console.log("Усі перевірки пройдено.");
