@@ -60,6 +60,7 @@ jobs:
           FB_API_VERSION: ${{ vars.FB_API_VERSION }}
           FB_PAGES: ${{ github.event.inputs.pages || '2' }}
           FB_PHOTOS: ${{ vars.FB_PHOTOS }}
+          FB_KEEP: ${{ vars.FB_KEEP }}   # порожньо — зберігати всі дописи
         run: node scripts/sync-facebook.mjs
       - name: Оновити список новин в адмін-панелі
         run: node scripts/news.mjs
