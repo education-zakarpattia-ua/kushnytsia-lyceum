@@ -52,12 +52,20 @@ for (const p of posts) {
   let f = files[num];
   if (!f) {
     if (seen.has(num)) { deleted.push(num); continue; } // файл видалили в адмін-панелі
-    const o = oldEdit(num) || {};
-    f = { title: str(o.title) || fb.title, text: str(o.text) || fb.text, image: str(o.image), pinned: !!o.pinned, hide: !!o.hide };
+    f = { title: fb.title, text: fb.text, image: "", pinned: false, hide: false };
   } else {
     // допис змінили у Facebook: оновлюємо те, чого не редагували вручну
     if (str(f.title) === str(f.fb_title)) f.title = fb.title;
     if (str(f.text) === str(f.fb_text)) f.text = fb.text;
+  }
+  // правка цього допису, зроблена через старий список «Редагування новин…», переноситься сюди
+  const o = oldEdit(num);
+  if (o) {
+    if (str(o.title)) f.title = str(o.title);
+    if (str(o.text)) f.text = str(o.text);
+    if (str(o.image)) f.image = str(o.image);
+    if (o.pinned) f.pinned = true;
+    if (o.hide) f.hide = true;
   }
   f = { title: str(f.title), text: str(f.text), image: str(f.image), pinned: !!f.pinned, hide: !!f.hide,
     num, date: p.date || "", url: p.url || "", fb_title: fb.title, fb_text: fb.text };
