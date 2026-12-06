@@ -27,7 +27,7 @@ END:DAYLIGHT
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d1-l3@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20260907T094000
 DTEND;TZID=Europe/Kyiv:20260907T102500
 RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=MO
@@ -39,168 +39,500 @@ DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t0-d3-l1-20260902@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20260902T080000
-DTEND;TZID=Europe/Kyiv:20260902T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d3-l1-20260909@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20260909T080000
 DTEND;TZID=Europe/Kyiv:20260909T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t0-d3-l1-20260916@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20260916T080000
-DTEND;TZID=Europe/Kyiv:20260916T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d3-l1-20260923@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20260923T080000
 DTEND;TZID=Europe/Kyiv:20260923T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t0-d3-l1-20260930@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20260930T080000
-DTEND;TZID=Europe/Kyiv:20260930T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d3-l1-20261007@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20261007T080000
 DTEND;TZID=Europe/Kyiv:20261007T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t0-d3-l1-20261014@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20261014T080000
-DTEND;TZID=Europe/Kyiv:20261014T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d3-l1-20261021@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20261021T080000
 DTEND;TZID=Europe/Kyiv:20261021T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t0-d3-l1-20261104@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20261104T080000
-DTEND;TZID=Europe/Kyiv:20261104T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d3-l1-20261111@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20261111T080000
 DTEND;TZID=Europe/Kyiv:20261111T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t0-d3-l1-20261118@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20261118T080000
-DTEND;TZID=Europe/Kyiv:20261118T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d3-l1-20261125@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20261125T080000
 DTEND;TZID=Europe/Kyiv:20261125T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t0-d3-l1-20261202@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20261202T080000
-DTEND;TZID=Europe/Kyiv:20261202T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d3-l1-20261209@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20261209T080000
 DTEND;TZID=Europe/Kyiv:20261209T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t0-d3-l1-20261216@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20261216T080000
-DTEND;TZID=Europe/Kyiv:20261216T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t0-d3-l1-20261223@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20261223T080000
 DTEND;TZID=Europe/Kyiv:20261223T084500
 SUMMARY:1. Інформатика · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d1-l4@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260907T105000
+DTEND;TZID=Europe/Kyiv:20260907T113500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=MO
+EXDATE;TZID=Europe/Kyiv:20261026T105000
+SUMMARY:4. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d3-l2-20260909@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260909T085000
+DTEND;TZID=Europe/Kyiv:20260909T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d3-l2-20260923@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260923T085000
+DTEND;TZID=Europe/Kyiv:20260923T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d3-l2-20261007@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261007T085000
+DTEND;TZID=Europe/Kyiv:20261007T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d3-l2-20261021@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261021T085000
+DTEND;TZID=Europe/Kyiv:20261021T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d3-l2-20261111@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261111T085000
+DTEND;TZID=Europe/Kyiv:20261111T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d3-l2-20261125@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261125T085000
+DTEND;TZID=Europe/Kyiv:20261125T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d3-l2-20261209@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261209T085000
+DTEND;TZID=Europe/Kyiv:20261209T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t0-d3-l2-20261223@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261223T085000
+DTEND;TZID=Europe/Kyiv:20261223T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-7-t0-d5-l6@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260904T125000
+DTEND;TZID=Europe/Kyiv:20260904T133500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20261030T125000
+SUMMARY:6. Інформатика · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Остолош 
+ Владислав Васильович\, Калинич Людмила Ю
+ ріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d1-l5@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260907T120000
+DTEND;TZID=Europe/Kyiv:20260907T124500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=MO
+EXDATE;TZID=Europe/Kyiv:20261026T120000
+SUMMARY:5. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d5-l2-20260911@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260911T085000
+DTEND;TZID=Europe/Kyiv:20260911T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d5-l2-20260925@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260925T085000
+DTEND;TZID=Europe/Kyiv:20260925T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d5-l2-20261009@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261009T085000
+DTEND;TZID=Europe/Kyiv:20261009T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d5-l2-20261023@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261023T085000
+DTEND;TZID=Europe/Kyiv:20261023T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d5-l2-20261113@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261113T085000
+DTEND;TZID=Europe/Kyiv:20261113T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d5-l2-20261127@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261127T085000
+DTEND;TZID=Europe/Kyiv:20261127T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d5-l2-20261211@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261211T085000
+DTEND;TZID=Europe/Kyiv:20261211T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t0-d5-l2-20261225@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261225T085000
+DTEND;TZID=Europe/Kyiv:20261225T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l1-20260911@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260911T080000
+DTEND;TZID=Europe/Kyiv:20260911T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l1-20260925@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260925T080000
+DTEND;TZID=Europe/Kyiv:20260925T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l1-20261009@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261009T080000
+DTEND;TZID=Europe/Kyiv:20261009T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l1-20261023@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261023T080000
+DTEND;TZID=Europe/Kyiv:20261023T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l1-20261113@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261113T080000
+DTEND;TZID=Europe/Kyiv:20261113T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l1-20261127@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261127T080000
+DTEND;TZID=Europe/Kyiv:20261127T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l1-20261211@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261211T080000
+DTEND;TZID=Europe/Kyiv:20261211T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l1-20261225@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261225T080000
+DTEND;TZID=Europe/Kyiv:20261225T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t0-d5-l5@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260904T120000
+DTEND;TZID=Europe/Kyiv:20260904T124500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20261030T120000
+SUMMARY:5. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-9a-t0-d5-l7@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260904T134000
+DTEND;TZID=Europe/Kyiv:20260904T142500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20261030T134000
+SUMMARY:7. Інформатика · 9-А (група)
+DESCRIPTION:Клас 9-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-9b-t0-d5-l3@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260904T094000
+DTEND;TZID=Europe/Kyiv:20260904T102500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20261030T094000
+SUMMARY:3. Інформатика · 9-Б (група)
+DESCRIPTION:Клас 9-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d1-l7@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260907T134000
+DTEND;TZID=Europe/Kyiv:20260907T142500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=MO
+EXDATE;TZID=Europe/Kyiv:20261026T134000
+SUMMARY:7. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d3-l5-20260909@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260909T120000
+DTEND;TZID=Europe/Kyiv:20260909T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d3-l5-20260923@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260923T120000
+DTEND;TZID=Europe/Kyiv:20260923T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d3-l5-20261007@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261007T120000
+DTEND;TZID=Europe/Kyiv:20261007T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d3-l5-20261021@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261021T120000
+DTEND;TZID=Europe/Kyiv:20261021T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d3-l5-20261111@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261111T120000
+DTEND;TZID=Europe/Kyiv:20261111T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d3-l5-20261125@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261125T120000
+DTEND;TZID=Europe/Kyiv:20261125T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d3-l5-20261209@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261209T120000
+DTEND;TZID=Europe/Kyiv:20261209T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t0-d3-l5-20261223@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261223T120000
+DTEND;TZID=Europe/Kyiv:20261223T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
 UID:v-ostolosh-vv-11-t0-d1-l6@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20260907T125000
 DTEND;TZID=Europe/Kyiv:20260907T133500
 RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=MO
@@ -211,8 +543,88 @@ DESCRIPTION:Клас 11. Заняття за групами: Остолош
  Юріївна
 END:VEVENT
 BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t0-d3-l3-20260909@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260909T094000
+DTEND;TZID=Europe/Kyiv:20260909T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t0-d3-l3-20260923@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20260923T094000
+DTEND;TZID=Europe/Kyiv:20260923T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t0-d3-l3-20261007@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261007T094000
+DTEND;TZID=Europe/Kyiv:20261007T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t0-d3-l3-20261021@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261021T094000
+DTEND;TZID=Europe/Kyiv:20261021T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t0-d3-l3-20261111@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261111T094000
+DTEND;TZID=Europe/Kyiv:20261111T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t0-d3-l3-20261125@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261125T094000
+DTEND;TZID=Europe/Kyiv:20261125T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t0-d3-l3-20261209@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261209T094000
+DTEND;TZID=Europe/Kyiv:20261209T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t0-d3-l3-20261223@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20261223T094000
+DTEND;TZID=Europe/Kyiv:20261223T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d1-l3@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270118T094000
 DTEND;TZID=Europe/Kyiv:20270118T102500
 RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=MO
@@ -224,203 +636,646 @@ DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270120@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270120T080000
-DTEND;TZID=Europe/Kyiv:20270120T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270127@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270127T080000
 DTEND;TZID=Europe/Kyiv:20270127T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270203@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270203T080000
-DTEND;TZID=Europe/Kyiv:20270203T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270210@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270210T080000
 DTEND;TZID=Europe/Kyiv:20270210T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270217@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270217T080000
-DTEND;TZID=Europe/Kyiv:20270217T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270224@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270224T080000
 DTEND;TZID=Europe/Kyiv:20270224T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270303@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270303T080000
-DTEND;TZID=Europe/Kyiv:20270303T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270310@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270310T080000
 DTEND;TZID=Europe/Kyiv:20270310T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270317@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270317T080000
-DTEND;TZID=Europe/Kyiv:20270317T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270324@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270324T080000
 DTEND;TZID=Europe/Kyiv:20270324T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270407@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270407T080000
-DTEND;TZID=Europe/Kyiv:20270407T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270414@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270414T080000
 DTEND;TZID=Europe/Kyiv:20270414T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270421@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270421T080000
-DTEND;TZID=Europe/Kyiv:20270421T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270428@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270428T080000
 DTEND;TZID=Europe/Kyiv:20270428T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270505@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270505T080000
-DTEND;TZID=Europe/Kyiv:20270505T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270512@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270512T080000
 DTEND;TZID=Europe/Kyiv:20270512T084500
 SUMMARY:1. Інформатика · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
- ш Владислав Васильович\, Калинич Людмила
-  Юріївна
-END:VEVENT
-BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270519@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270519T080000
-DTEND;TZID=Europe/Kyiv:20270519T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-6a-t1-d3-l1-20270526@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270526T080000
 DTEND;TZID=Europe/Kyiv:20270526T084500
 SUMMARY:1. Інформатика · 6-А (група)
+LOCATION:Кабінет Інформатики
 DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
 END:VEVENT
 BEGIN:VEVENT
-UID:v-ostolosh-vv-6a-t1-d3-l1-20270602@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
-DTSTART;TZID=Europe/Kyiv:20270602T080000
-DTEND;TZID=Europe/Kyiv:20270602T084500
-SUMMARY:1. Іноземна мова I · 6-А (група)
-DESCRIPTION:Клас 6-А. Заняття за групами: Остоло
+UID:v-ostolosh-vv-6b-t1-d1-l4@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270118T105000
+DTEND;TZID=Europe/Kyiv:20270118T113500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=MO
+EXDATE;TZID=Europe/Kyiv:20270329T105000
+SUMMARY:4. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
  ш Владислав Васильович\, Калинич Людмила
   Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270127@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270127T085000
+DTEND;TZID=Europe/Kyiv:20270127T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270210@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270210T085000
+DTEND;TZID=Europe/Kyiv:20270210T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270224@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270224T085000
+DTEND;TZID=Europe/Kyiv:20270224T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270310@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270310T085000
+DTEND;TZID=Europe/Kyiv:20270310T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270324@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270324T085000
+DTEND;TZID=Europe/Kyiv:20270324T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270414@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270414T085000
+DTEND;TZID=Europe/Kyiv:20270414T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270428@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270428T085000
+DTEND;TZID=Europe/Kyiv:20270428T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270512@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270512T085000
+DTEND;TZID=Europe/Kyiv:20270512T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-6b-t1-d3-l2-20270526@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270526T085000
+DTEND;TZID=Europe/Kyiv:20270526T093500
+SUMMARY:2. Інформатика · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-7-t1-d5-l6@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270122T125000
+DTEND;TZID=Europe/Kyiv:20270122T133500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20270402T125000
+SUMMARY:6. Інформатика · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Остолош 
+ Владислав Васильович\, Калинич Людмила Ю
+ ріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d1-l5@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270118T120000
+DTEND;TZID=Europe/Kyiv:20270118T124500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=MO
+EXDATE;TZID=Europe/Kyiv:20270329T120000
+SUMMARY:5. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270129@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270129T085000
+DTEND;TZID=Europe/Kyiv:20270129T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270212@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270212T085000
+DTEND;TZID=Europe/Kyiv:20270212T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270226@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270226T085000
+DTEND;TZID=Europe/Kyiv:20270226T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270312@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270312T085000
+DTEND;TZID=Europe/Kyiv:20270312T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270326@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270326T085000
+DTEND;TZID=Europe/Kyiv:20270326T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270416@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270416T085000
+DTEND;TZID=Europe/Kyiv:20270416T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270430@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270430T085000
+DTEND;TZID=Europe/Kyiv:20270430T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270514@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270514T085000
+DTEND;TZID=Europe/Kyiv:20270514T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8a-t1-d5-l2-20270528@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270528T085000
+DTEND;TZID=Europe/Kyiv:20270528T093500
+SUMMARY:2. Інформатика · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270129@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270129T080000
+DTEND;TZID=Europe/Kyiv:20270129T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270212@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270212T080000
+DTEND;TZID=Europe/Kyiv:20270212T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270226@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270226T080000
+DTEND;TZID=Europe/Kyiv:20270226T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270312@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270312T080000
+DTEND;TZID=Europe/Kyiv:20270312T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270326@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270326T080000
+DTEND;TZID=Europe/Kyiv:20270326T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270416@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270416T080000
+DTEND;TZID=Europe/Kyiv:20270416T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270430@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270430T080000
+DTEND;TZID=Europe/Kyiv:20270430T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270514@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270514T080000
+DTEND;TZID=Europe/Kyiv:20270514T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l1-20270528@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270528T080000
+DTEND;TZID=Europe/Kyiv:20270528T084500
+SUMMARY:1. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-8b-t1-d5-l5@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270122T120000
+DTEND;TZID=Europe/Kyiv:20270122T124500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20270402T120000
+SUMMARY:5. Інформатика · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-9a-t1-d5-l7@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270122T134000
+DTEND;TZID=Europe/Kyiv:20270122T142500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20270402T134000
+SUMMARY:7. Інформатика · 9-А (група)
+DESCRIPTION:Клас 9-А. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-9b-t1-d5-l3@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270122T094000
+DTEND;TZID=Europe/Kyiv:20270122T102500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20270402T094000
+SUMMARY:3. Інформатика · 9-Б (група)
+DESCRIPTION:Клас 9-Б. Заняття за групами: Остоло
+ ш Владислав Васильович\, Калинич Людмила
+  Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d1-l7@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270118T134000
+DTEND;TZID=Europe/Kyiv:20270118T142500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=MO
+EXDATE;TZID=Europe/Kyiv:20270329T134000
+SUMMARY:7. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270127@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270127T120000
+DTEND;TZID=Europe/Kyiv:20270127T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270210@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270210T120000
+DTEND;TZID=Europe/Kyiv:20270210T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270224@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270224T120000
+DTEND;TZID=Europe/Kyiv:20270224T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270310@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270310T120000
+DTEND;TZID=Europe/Kyiv:20270310T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270324@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270324T120000
+DTEND;TZID=Europe/Kyiv:20270324T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270414@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270414T120000
+DTEND;TZID=Europe/Kyiv:20270414T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270428@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270428T120000
+DTEND;TZID=Europe/Kyiv:20270428T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270512@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270512T120000
+DTEND;TZID=Europe/Kyiv:20270512T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-10-t1-d3-l5-20270526@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270526T120000
+DTEND;TZID=Europe/Kyiv:20270526T124500
+SUMMARY:5. Інформатика · 10 (група)
+DESCRIPTION:Клас 10. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-ostolosh-vv-11-t1-d1-l6@kushnytsia-lyceum
-DTSTAMP:20261204T112322Z
+DTSTAMP:20261206T185651Z
 DTSTART;TZID=Europe/Kyiv:20270118T125000
 DTEND;TZID=Europe/Kyiv:20270118T133500
 RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=MO
 EXDATE;TZID=Europe/Kyiv:20270329T125000
 SUMMARY:6. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270127@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270127T094000
+DTEND;TZID=Europe/Kyiv:20270127T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270210@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270210T094000
+DTEND;TZID=Europe/Kyiv:20270210T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270224@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270224T094000
+DTEND;TZID=Europe/Kyiv:20270224T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270310@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270310T094000
+DTEND;TZID=Europe/Kyiv:20270310T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270324@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270324T094000
+DTEND;TZID=Europe/Kyiv:20270324T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270414@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270414T094000
+DTEND;TZID=Europe/Kyiv:20270414T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270428@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270428T094000
+DTEND;TZID=Europe/Kyiv:20270428T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270512@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270512T094000
+DTEND;TZID=Europe/Kyiv:20270512T102500
+SUMMARY:3. Інформатика · 11 (група)
+DESCRIPTION:Клас 11. Заняття за групами: Остолош
+  Владислав Васильович\, Калинич Людмила 
+ Юріївна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-ostolosh-vv-11-t1-d3-l3-20270526@kushnytsia-lyceum
+DTSTAMP:20261206T185651Z
+DTSTART;TZID=Europe/Kyiv:20270526T094000
+DTEND;TZID=Europe/Kyiv:20270526T102500
+SUMMARY:3. Інформатика · 11 (група)
 DESCRIPTION:Клас 11. Заняття за групами: Остолош
   Владислав Васильович\, Калинич Людмила 
  Юріївна
