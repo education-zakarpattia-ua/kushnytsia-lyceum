@@ -11,8 +11,8 @@ import assert from "node:assert/strict";
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const M = require(path.join(root, "planner", "model.js"));
-const Solver = require(path.join(root, "planner", "solver.js"));
+const M = require(path.join(root, "admin", "planner", "model.js"));
+const Solver = require(path.join(root, "admin", "planner", "solver.js"));
 const json = async (f) => JSON.parse(await readFile(path.join(root, f), "utf8"));
 const seconds = Number(process.argv[2]) || 12;
 

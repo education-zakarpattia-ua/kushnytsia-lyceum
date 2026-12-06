@@ -1020,7 +1020,7 @@
 
   // ---------- діалоги дій ----------
   async function importSite() {
-    const get = async (f) => { const r = await fetch("../" + f, { cache: "no-store" }); if (!r.ok) throw new Error(f + ": " + r.status); return r.json(); };
+    const get = async (f) => { const r = await fetch("../../" + f, { cache: "no-store" }); if (!r.ok) throw new Error(f + ": " + r.status); return r.json(); };
     const opt = async (f) => { try { return await get(f); } catch (e) { return null; } };
     let rozklad;
     try { rozklad = await get("data/rozklad.json"); }
