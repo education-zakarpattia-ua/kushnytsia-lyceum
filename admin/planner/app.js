@@ -548,7 +548,15 @@
       const x = cells[s];
       if (x.length > 1 && !(x.length === 2 && x[0].week >= 0 && x[1].week >= 0 && x[0].week !== x[1].week)) hardList.push(`${M.shortName((L.t.get(tid) || {}).name || "?")}: два уроки одночасно — ${DSH[(s / Pn) | 0]}, ${(s % Pn) + 1}-й`);
     }
-    if (rep.forbidden) hardList.push(`уроків у заборонений для вчителя час: ${rep.forbidden}`);
+    C.units.forEach((u, i) => {
+      const al = C.problem.units[i].allow, s = slots[i];
+      if (!al || !(s >= 0) || al[s]) return;
+      const A = C.acts[u.acts.find((x) => x >= 0 && C.acts[x].allow)];
+      if (!A) return;
+      const sb = A.subjects.map((x) => L.s.get(x)).find((x) => M.isBooked(x));
+      hardList.push(`${A.classes.map((c) => (L.c.get(c) || {}).name).join("+")}: ${A.name} — ${DSH[(s / Pn) | 0]}, ${(s % Pn) + 1}-й урок, а заброньовано ${sb ? M.bookedLabel(sb) : "інший час"}`);
+    });
+    if (rep.forbidden - rep.offBooked > 0) hardList.push(`уроків у заборонений для вчителя час: ${rep.forbidden - rep.offBooked}`);
     if (rep.classOver) hardList.push(`понад максимум уроків класу на день: ${rep.classOver}`);
     if (rep.conflicts.room) hardList.push(`накладок кабінетів: ${rep.conflicts.room}`);
     if (hardList.length) items.push(`<div class="issue error"><span class="dot"></span><span><b>Порушення</b><ul class="plain">${hardList.slice(0, 10).map((x) => `<li>${esc(x)}</li>`).join("")}${hardList.length > 10 ? `<li>ще ${hardList.length - 10}</li>` : ""}</ul>Натисніть «Покращити» або переставте вручну.</span></div>`);
@@ -973,13 +981,14 @@
     return `<div class="grid2">
       <section class="panel">
         <div class="row"><h2 style="margin-right:auto">Предмети</h2><button class="btn primary" type="button" data-act="add-subject">+ Предмет</button></div>
-        <p class="help" style="margin-top:8px"><b>Складний</b> — краще на 2–4 уроках, не першим і не останнім (як радить санітарний регламент; позначки можна змінити). <b>Кабінет</b> — де предмет іде завжди (спортзал, лабораторія): тоді два класи не потраплять туди одночасно.</p>
-        <div class="scroll"><table class="data"><thead><tr><th>Назва</th><th>Скорочено</th><th>Складний</th><th>Кабінет</th><th class="num">Рядків</th><th></th></tr></thead><tbody>
+        <p class="help" style="margin-top:8px"><b>Складний</b> — краще на 2–4 уроках, не першим і не останнім (як радить санітарний регламент; позначки можна змінити). <b>Кабінет</b> — де предмет іде завжди (спортзал, лабораторія): тоді два класи не потраплять туди одночасно. <b>Коли</b> — заброньовані дні (і, за потреби, уроки) предмета: напр. «Захист України» лише у вівторок і четвер — розклад ставитиме його тільки туди.</p>
+        <div class="scroll"><table class="data"><thead><tr><th>Назва</th><th>Скорочено</th><th>Складний</th><th>Кабінет</th><th>Коли</th><th class="num">Рядків</th><th></th></tr></thead><tbody>
         ${subs.map((s) => `<tr data-sub="${s.id}">
           <td><input type="text" data-sf="name" data-fk="${s.id}:n" value="${esc(s.name)}" style="min-width:200px" aria-label="Назва предмета"></td>
           <td><input type="text" data-sf="short" data-fk="${s.id}:s" value="${esc(s.short)}" placeholder="${esc(M.subjectShort(Object.assign({}, s, { short: "" })))}" style="width:120px" aria-label="Скорочено"></td>
           <td style="text-align:center"><input type="checkbox" data-sf="hard" ${s.hard ? "checked" : ""} aria-label="Складний предмет"></td>
           <td><select data-sf="room" aria-label="Кабінет">${ropts(s.room)}</select></td>
+          <td><button class="btn small${M.isBooked(s) ? " booked" : ""}" type="button" data-act="booked" title="Заброньовані дні й уроки предмета">${esc(M.bookedLabel(s) || "будь-коли")}</button></td>
           <td class="num">${used.get(s.id) || 0}</td>
           <td><button class="x" type="button" data-act="del-subject" aria-label="Видалити предмет">×</button></td>
         </tr>`).join("")}
@@ -992,6 +1001,43 @@
         ${P.rooms.map((r) => `<tr data-room="${r.id}"><td><input type="text" data-rf="name" data-fk="${r.id}:n" value="${esc(r.name)}" aria-label="Назва кабінету"></td><td><input type="number" data-rf="cap" data-fk="${r.id}:c" value="${r.cap}" min="1" max="9" style="width:80px" aria-label="Місткість"></td><td><button class="x" type="button" data-act="del-room" aria-label="Видалити кабінет">×</button></td></tr>`).join("") || `<tr><td colspan="3" class="muted" style="padding:16px">Кабінетів не вказано.</td></tr>`}
         </tbody></table></div>
       </section></div>`;
+  }
+
+  // заброньований час предмета: дні тижня і (необов'язково) номери уроків
+  function bookedDialog(sid) {
+    const sb = P.subjects.find((x) => x.id === sid);
+    if (!sb) return;
+    const D = P.settings.days, Pn = P.settings.periods;
+    const days = new Set((sb.days || []).filter((d) => d < D)), periods = new Set((sb.periods || []).filter((q) => q < Pn));
+    const L = lk();
+    const rows = P.load.filter((l) => l.subject === sid && l.hours > 0);
+    const seg = (kind, n, label) => `<div class="seg wrap" role="group" aria-label="${label}">${Array.from({ length: n }, (_, i) => `<button type="button" data-${kind}="${i}" aria-pressed="${(kind === "bd" ? days : periods).has(i)}">${kind === "bd" ? DSH[i] : i + 1}</button>`).join("")}</div>`;
+    const info = () => {
+      const tmp = { days: [...days].sort((a, b) => a - b), periods: [...periods].sort((a, b) => a - b) };
+      const al = M.subjectAllow(P, tmp);
+      const places = al ? al.filter(Boolean).length : D * Pn;
+      const h = rows.reduce((a, l) => a + l.hours, 0);
+      const who = rows.map((l) => `${l.classes.map((c) => (L.c.get(c) || {}).name).join("+")} — ${fmt(l.hours)} год${l.teachers.length ? " (" + l.teachers.map((t) => M.shortName((L.t.get(t) || {}).name || "")).join(", ") + ")" : ""}`);
+      return `${al ? `<b>${esc(M.bookedLabel(tmp))}</b>: ${places} ${plural(places, "урок", "уроки", "уроків")} на тиждень.` : "<b>Будь-коли.</b>"} ${rows.length ? `Уроків предмета: ${fmt(h)} год — ${esc(who.join("; "))}.` : "Предмета ще немає в навантаженні."}`;
+    };
+    openDialog(`Коли йде предмет: ${sb.name}`, `<p class="help">Позначте дні, заброньовані під цей предмет: розклад ставитиме його уроки лише в ці дні. За потреби позначте й уроки (напр. лише 8-й). Нічого не позначено — будь-коли.</p>
+      <fieldset class="pick"><legend>Дні</legend>${seg("bd", D, "Дні")}</fieldset>
+      <fieldset class="pick"><legend>Уроки (необов'язково)</legend>${seg("bp", Pn, "Уроки")}</fieldset>
+      <p class="small" id="bkInfo" style="margin-top:10px">${info()}</p>`,
+    [
+      { label: "Будь-коли", action: () => { change(() => { sb.days = []; sb.periods = []; }); } },
+      { label: "Скасувати" },
+      { label: "Зберегти", cls: "primary", action: () => { change(() => { sb.days = [...days].sort((a, b) => a - b); sb.periods = [...periods].sort((a, b) => a - b); }); } },
+    ], (d) => {
+      $(".db", d).onclick = (e) => {
+        const b = e.target.closest("[data-bd],[data-bp]");
+        if (!b) return;
+        const set = b.dataset.bd != null ? days : periods, i = Number(b.dataset.bd != null ? b.dataset.bd : b.dataset.bp);
+        if (set.has(i)) set.delete(i); else set.add(i);
+        b.setAttribute("aria-pressed", String(set.has(i)));
+        $("#bkInfo", d).innerHTML = info();
+      };
+    });
   }
 
   // ---------- вкладка «Правила» ----------
@@ -1020,7 +1066,7 @@
           <label class="chk"><input type="checkbox" data-set="method" ${s.method ? "checked" : ""}>Методичний день для вчителів</label>
         </div>
         <h3 style="margin-top:18px">Що важливіше</h3>
-        <p class="help">Жорсткі правила виконуються завжди: немає накладок, у класів немає вікон, не більше уроків на день, ніж дозволено, вчитель не стоїть там, де «не може». Нижче — побажання: пошук балансує їх за важливістю.</p>
+        <p class="help">Жорсткі правила виконуються завжди: немає накладок, у класів немає вікон, не більше уроків на день, ніж дозволено, вчитель не стоїть там, де «не може», предмет іде лише в заброньовані дні. Нижче — побажання: пошук балансує їх за важливістю.</p>
         <table class="data"><tbody>${WEIGHTS.map(([k, t, h]) => `<tr><td><b>${t}</b><div class="small muted">${h}</div></td><td style="width:170px"><select data-w="${k}" aria-label="${esc(t)}">${LEVELS.map(([v, n]) => `<option value="${v}" ${Number(s.weights[k]) === v ? "selected" : ""}>${n}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
       </section>
       <section class="panel">
@@ -1710,6 +1756,7 @@
         break;
       }
       case "avail": availDialog(tr.dataset.t); break;
+      case "booked": bookedDialog(tr.dataset.sub); break;
       case "add-subject": {
         const id = M.newId("s");
         change(() => { P.subjects.push({ id, name: "Новий предмет", short: "", hard: false, room: "" }); });

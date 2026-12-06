@@ -3,7 +3,8 @@
 // 1) імпортує навчальний план з data/rozklad.json, підказує вчителів за посадами (staff.json);
 // 2) складає розклад і перевіряє жорсткі правила незалежно від оптимізатора;
 // 3) перевіряє, що експорт у формат data/rozklad.json зберігає всі уроки кожного класу;
-// 4) перевіряє профільні групи (блок двох класів) і чернетку наступного року.
+// 4) перевіряє профільні групи (блок двох класів) і чернетку наступного року;
+// 5) заброньовані дні й уроки предмета («Захист України» лише у вівторок і четвер).
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -58,6 +59,21 @@ function check(p, comp, slots) {
     else for (const a of u.acts) if (a >= 0) got.set(a, (got.get(a) || 0) + 0.5);
   });
   comp.acts.forEach((A, a) => { if (Math.abs((got.get(a) || 0) - A.hours) > 1e-9) problems.push(`${A.name}: ${got.get(a)} замість ${A.hours} год`); });
+  // заброньований час предметів
+  const subj = new Map(p.subjects.map((x) => [x.id, x]));
+  comp.units.forEach((u, i) => {
+    const s = slots[i];
+    if (!(s >= 0)) return;
+    const d = Math.floor(s / P), q = s % P;
+    for (const a of u.acts) {
+      if (a < 0) continue;
+      for (const sid of comp.acts[a].subjects) {
+        const sb = subj.get(sid);
+        if ((sb.days || []).length && !sb.days.includes(d)) problems.push(`${sb.name}: урок у день ${d + 1}, а заброньовано ${M.bookedLabel(sb)}`);
+        if ((sb.periods || []).length && !sb.periods.includes(q)) problems.push(`${sb.name}: ${q + 1}-й урок, а заброньовано ${M.bookedLabel(sb)}`);
+      }
+    }
+  });
   return problems;
 }
 
@@ -170,4 +186,48 @@ const tenRz = rzQ.classes.find((c) => c.class === ten.name);
 const profLessons = M.DAY_KEYS.flatMap((k) => tenRz[k] || []).filter((l) => l.subject === "Профільні предмети");
 assert.equal(profLessons.length, 4, "у розкладі 10 класу 4 профільні уроки");
 assert.deepEqual(profLessons[0].teacher.slice().sort(), [mathT.name, histT.name].sort(), "обидва вчителі груп в уроці");
+
+// ---------- 5. заброньовані дні предмета ----------
+// «Захист України» лише у вівторок і четвер; вчитель веде 16 год — тобто обидва дні по 8 уроків.
+function withZU(rows, booked) {
+  const z = M.fromSite(site);
+  M.suggestTeachers(z);
+  const zu = Object.assign(M.addSubject(z, "Захист України"), booked);
+  const zt = M.findTeacher(z, "Вчитель Захисту України", true);
+  for (const [cn, h] of Object.entries(rows)) {
+    const c = z.classes.find((x) => x.name === cn);
+    assert.ok(c, "клас " + cn);
+    z.load.push({ id: M.newId("l"), classes: [c.id], subject: zu.id, teachers: [zt.id], hours: h, block: "", double: false, rooms: [], pair: "", auto: false });
+  }
+  return { z: M.normalize(z), zu, zt };
+}
+function solveZU(z, zu, label) {
+  assert.equal(M.validate(z).filter((v) => v.level === "error").length, 0, label + ": перевірка без помилок");
+  const comp = M.compile(z);
+  const eng = new Solver.Engine(comp.problem);
+  eng.init(comp.init, 5);
+  eng.runSync({ timeLimit: Math.max(3, seconds / 2) * 1000, seed: 5 });
+  const r = eng.report(), sl = Array.from(eng.slot);
+  console.log(`${label}: ${summary(r)}; поза заброньованим: ${r.offBooked}`);
+  const pr = check(z, comp, sl);
+  if (pr.length) console.log("  Проблеми:\n   " + pr.slice(0, 20).join("\n   "));
+  assert.equal(pr.length, 0, label + ": незалежна перевірка без проблем");
+  assert.equal(r.offBooked, 0);
+  return comp.units.map((u, i) => [u, i]).filter(([u]) => comp.acts[u.acts[0]].subjects.includes(zu.id)).map(([, i]) => sl[i]).map((s) => [Math.floor(s / comp.P), s % comp.P]);
+}
+const Z = withZU({ "8-А": 3, "9-А": 3, "9-Б": 3, "10": 3, "11": 4 }, { days: [1, 3] });
+assert.equal(M.bookedLabel(Z.zu), "Вт, Чт");
+const zuAt = solveZU(Z.z, Z.zu, "Захист України лише Вт і Чт, 16 год");
+assert.equal(zuAt.length, 16);
+assert.ok(zuAt.every(([d]) => d === 1 || d === 3), "усі уроки Захисту України — у вівторок і четвер");
+// годин більше, ніж заброньованих уроків, — перевірка каже про це ще до складання
+Z.z.load.find((l) => l.subject === Z.zu.id).hours += 1;
+assert.ok(M.validate(Z.z).some((v) => v.level === "error" && /не вміщуються в заброньований час/.test(v.text)), "17 год у 16 уроків не вміщуються");
+// заброньовано ще й урок: лише 8-м уроком
+const Z8 = withZU({ "10": 1, "11": 1 }, { days: [1, 3], periods: [7] });
+assert.equal(M.bookedLabel(Z8.zu), "Вт, Чт, 8-й урок");
+const at8 = solveZU(Z8.z, Z8.zu, "Захист України Вт і Чт 8-м уроком");
+assert.ok(at8.every(([d, q]) => (d === 1 || d === 3) && q === 7), "8-м уроком у вівторок і четвер");
+Z8.z.classes.find((c) => c.name === "10").maxDay = 7;
+assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист України/.test(v.text)), "клас до 7 уроків не має 8-го уроку");
 console.log("Усі перевірки пройдено.");
