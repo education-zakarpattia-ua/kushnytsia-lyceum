@@ -101,6 +101,8 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 15px/1.1 var(--f-display); }
 .brand .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 17px; }
+.brand .mark.logo { width: 40px; height: 40px; border-radius: 50%; background: none; flex: none; display: block; }
+footer .brand .mark.logo { width: 56px; height: 56px; }
 nav { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 nav a { text-decoration: none; padding: 8px 9px; border-radius: 999px; font-weight: 500; font-size: 14px; color: var(--muted); }
 nav a:hover { background: var(--surface); color: var(--ink); }
@@ -526,7 +528,7 @@ footer .fbottom a:hover { color: var(--accent); }
 <div class="wrap" id="announceHost"></div>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#top"><span class="mark">К</span><span>Кушницький<br>ліцей</span></a>
+    <a class="brand" href="#top"><img class="mark logo" src="brand/logo-96.png" width="40" height="40" alt="Логотип Кушницького ліцею"><span>Кушницький<br>ліцей</span></a>
     <nav aria-label="Основна навігація" id="mainNav">
       <a class="keep" href="#news">Новини</a>
       <a id="navEvents" href="#events" hidden>Події</a>
@@ -1308,7 +1310,7 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-06T10:13:46.307Z",
+  "updated": "2026-12-06T10:30:45.277Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -5704,7 +5706,7 @@ window.__sheetOr = function (name, fallback) {
   <div class="wrap">
     <div class="fgrid">
       <div class="fcol">
-        <a class="brand" href="#top"><span class="mark">К</span><span>Кушницький<br>ліцей</span></a>
+        <a class="brand" href="#top"><img class="mark logo" src="brand/logo-96.png" width="40" height="40" alt="Логотип Кушницького ліцею"><span>Кушницький<br>ліцей</span></a>
         <p>Заклад загальної середньої освіти, 1–11 класи. Працює з 1953 року.</p>
         <p>90151, Закарпатська область, Хустський район, с. Кушниця, вул. Шкільна, 29</p>
       </div>
