@@ -14,7 +14,8 @@
  *   units[] — уроки, які треба поставити: parts[w] = { a: дисципліна, res: [ресурси] } або null (цього тижня уроку немає).
  *
  * Жорсткі обмеження (рахуються в hard, мають бути 0): накладки класів/вчителів/кабінетів,
- * вікна й пізній початок у класів, понад максимум уроків класу на день, заборонений для вчителя час.
+ * вікна й пізній початок у класів, понад максимум уроків класу на день, заборонений для вчителя час,
+ * урок поза заброньованим часом предмета (units[u].allow).
  * М'які (soft, мінімізуються): вікна вчителів (довге вікно набагато дорожче), методичний день,
  * рівномірність днів класу, той самий предмет двічі на день, складні предмети першим/останніми уроками,
  * один урок за день у вчителя, небажаний час, понад бажаний максимум уроків вчителя, розірвані спарені уроки.
@@ -625,7 +626,7 @@
     this.evalAll();
     const out = {
       hard: this.totH, soft: this.totS,
-      conflicts: { class: 0, teacher: 0, room: 0 }, classGaps: 0, classOver: 0, forbidden: 0,
+      conflicts: { class: 0, teacher: 0, room: 0 }, classGaps: 0, classOver: 0, forbidden: 0, offBooked: 0,
       parts: { gaps: 0, method: 0, balance: 0, repeat: 0, hardSubj: 0, single: 0, undesirable: 0, teacherMax: 0, double: 0 },
       windows: 0, teachersWithWindows: 0, maxWindow: 0, methodWanted: 0, methodOk: 0,
       repeats: 0, hardSubjBad: 0, brokenDoubles: 0,
@@ -710,6 +711,8 @@
       const s = this.slot[u];
       if (s < 0) continue;
       out.forbidden += this.uH[u * S + s];
+      const al = this.prob.units[u].allow;
+      if (al && !Number(al[s])) out.offBooked++;
       const p = s % P;
       for (let w = 0; w < W; w++) {
         const pt = this.parts[u][w];

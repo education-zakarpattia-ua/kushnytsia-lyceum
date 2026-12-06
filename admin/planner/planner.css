@@ -124,6 +124,9 @@ label.chk input { width: 18px; height: 18px; accent-color: var(--accent); }
 .seg button { border: 0; background: none; padding: 8px 14px; min-height: 40px; cursor: pointer; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.seg.wrap { flex-wrap: wrap; justify-self: start; }
+.seg.wrap button { min-width: 48px; }
+.btn.booked { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 
 /* показники */
 .kpis { display: flex; gap: 8px; flex-wrap: wrap; }
