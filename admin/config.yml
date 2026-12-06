@@ -38,11 +38,14 @@ collections:
       - label: Додаткові фото
         name: gallery
         widget: list
+        collapsed: true
         required: false
         field: { label: Фото, name: photo, widget: image }
       - label: Документи до новини
         name: files
         widget: list
+        collapsed: true
+        summary: "{{title}}"
         required: false
         fields:
           - { label: Назва, name: title, widget: string }
@@ -68,6 +71,7 @@ collections:
           - label: Альбоми
             name: albums
             widget: list
+            collapsed: true
             label_singular: альбом
             summary: "{{title}}"
             fields:
@@ -77,6 +81,7 @@ collections:
               - label: Фото
                 name: photos
                 widget: list
+                collapsed: true
                 field: { label: Фото, name: photo, widget: image }
                 hint: "Перше фото буде обкладинкою альбому."
 
@@ -91,6 +96,7 @@ collections:
           - label: Розділи
             name: groups
             widget: list
+            collapsed: true
             label_singular: розділ
             summary: "{{title}}"
             fields:
@@ -99,6 +105,7 @@ collections:
               - label: Документи
                 name: links
                 widget: list
+                collapsed: true
                 label_singular: документ
                 summary: "{{title}}"
                 fields:
@@ -116,6 +123,7 @@ collections:
           - label: Сторінки
             name: items
             widget: list
+            collapsed: true
             label_singular: сторінку
             summary: "{{title}}"
             hint: "Щоб сторінка з'явилась у «Документах», додайте туди документ із посиланням #page-ідентифікатор."
@@ -128,6 +136,8 @@ collections:
               - label: Файли
                 name: files
                 widget: list
+                collapsed: true
+                summary: "{{title}}"
                 required: false
                 fields:
                   - { label: Назва, name: title, widget: string }
@@ -135,6 +145,8 @@ collections:
               - label: Посилання
                 name: links
                 widget: list
+                collapsed: true
+                summary: "{{title}}"
                 required: false
                 fields:
                   - { label: Назва, name: title, widget: string }
@@ -152,6 +164,7 @@ collections:
           - label: Групи
             name: groups
             widget: list
+            collapsed: true
             label_singular: групу
             summary: "{{title}}"
             fields:
@@ -159,6 +172,7 @@ collections:
               - label: Працівники
                 name: people
                 widget: list
+                collapsed: true
                 label_singular: працівника
                 summary: "{{name}}"
                 fields:
@@ -208,6 +222,7 @@ collections:
           - label: Класи
             name: items
             widget: list
+            collapsed: true
             label_singular: клас
             summary: "{{name}} · {{teacher}} · {{students}}"
             hint: "Розділ з'явиться на сайті, щойно заповните класного керівника або кількість учнів."
@@ -230,6 +245,7 @@ collections:
           - label: Класи
             name: classes
             widget: list
+            collapsed: true
             label_singular: клас
             summary: "{{class}}"
             hint: "Після збереження сайт і календарі класів оновляться самі за 1–2 хвилини."
@@ -238,6 +254,7 @@ collections:
               - label: Понеділок
                 name: mon
                 widget: list
+                collapsed: true
                 required: false
                 label_singular: урок
                 hint: "Уроки йдуть по порядку: перший у списку — 1-й урок. Порожній предмет — вікно (уроку немає). Порядок можна змінювати перетягуванням."
@@ -252,6 +269,7 @@ collections:
               - label: Вівторок
                 name: tue
                 widget: list
+                collapsed: true
                 required: false
                 label_singular: урок
                 summary: "{{subject}} {{subject2}}"
@@ -265,6 +283,7 @@ collections:
               - label: Середа
                 name: wed
                 widget: list
+                collapsed: true
                 required: false
                 label_singular: урок
                 summary: "{{subject}} {{subject2}}"
@@ -278,6 +297,7 @@ collections:
               - label: Четвер
                 name: thu
                 widget: list
+                collapsed: true
                 required: false
                 label_singular: урок
                 summary: "{{subject}} {{subject2}}"
@@ -291,6 +311,7 @@ collections:
               - label: П'ятниця
                 name: fri
                 widget: list
+                collapsed: true
                 required: false
                 label_singular: урок
                 summary: "{{subject}} {{subject2}}"
@@ -304,6 +325,7 @@ collections:
           - label: Дзвінки
             name: bells
             widget: list
+            collapsed: true
             label_singular: урок
             summary: "{{from}}–{{to}}"
             hint: "По порядку: перший рядок — 1-й урок."
@@ -313,6 +335,7 @@ collections:
           - label: Навчальні періоди
             name: terms
             widget: list
+            collapsed: true
             label_singular: період
             summary: "{{from}} – {{to}}"
             hint: "Семестри: у календарях класів уроки стоять лише в ці дати."
@@ -322,6 +345,7 @@ collections:
           - label: Канікули й вихідні
             name: holidays
             widget: list
+            collapsed: true
             label_singular: канікули
             summary: "{{name}}: {{from}} – {{to}}"
             hint: "У ці дні уроків немає ні на сайті, ні в календарях. Тижні канікул не рахуються в чергуванні тижнів."
@@ -361,6 +385,7 @@ collections:
           - label: Оголошення
             name: items
             widget: list
+            collapsed: true
             label_singular: оголошення
             summary: "{{title}}"
             hint: "Усі увімкнені оголошення показуються в банері по черзі. Зніміть прапорець «Показувати», щоб сховати оголошення, не видаляючи його."
@@ -388,6 +413,7 @@ collections:
           - label: Події
             name: items
             widget: list
+            collapsed: true
             label_singular: подію
             summary: "{{date}} · {{title}}"
             fields:
@@ -414,6 +440,7 @@ collections:
           - label: Опитування
             name: items
             widget: list
+            collapsed: true
             label_singular: опитування
             summary: "{{title}}"
             fields:
@@ -439,6 +466,7 @@ collections:
           - label: Дні
             name: days
             widget: list
+            collapsed: true
             label_singular: день
             summary: "Тиждень {{week}} · {{day}}"
             hint: "Двотижневе меню: внесіть 5 днів для тижня 1 і 5 днів для тижня 2. Якщо меню однакове щотижня, усі дні лишайте в тижні 1."
@@ -478,6 +506,7 @@ collections:
           - label: Досягнення
             name: items
             widget: list
+            collapsed: true
             label_singular: досягнення
             summary: "{{title}}"
             fields:
@@ -503,6 +532,7 @@ collections:
           - label: Кабінети
             name: items
             widget: list
+            collapsed: true
             label_singular: кабінет
             summary: "{{title}}"
             fields:
@@ -525,6 +555,7 @@ collections:
               - label: Додаткові фото (карусель)
                 name: gallery
                 widget: list
+                collapsed: true
                 required: false
                 field: { label: Фото, name: photo, widget: image }
 
@@ -539,6 +570,7 @@ collections:
           - label: Гуртки
             name: items
             widget: list
+            collapsed: true
             label_singular: гурток
             summary: "{{title}} — {{teacher}}"
             fields:
@@ -558,6 +590,7 @@ collections:
               - label: Додаткові фото (карусель)
                 name: gallery
                 widget: list
+                collapsed: true
                 required: false
                 field: { label: Фото, name: photo, widget: image }
               - label: Досягнення
@@ -578,6 +611,7 @@ collections:
           - label: Посилання
             name: items
             widget: list
+            collapsed: true
             label_singular: посилання
             summary: "{{title}}"
             hint: "Показуються в кінці головної сторінки в тому порядку, як тут (перетягуйте, щоб змінити)."
@@ -600,6 +634,7 @@ collections:
           - label: Дошки
             name: boards
             widget: list
+            collapsed: true
             label_singular: дошку
             summary: "{{title}}"
             fields:
@@ -610,6 +645,7 @@ collections:
               - label: Люди
                 name: people
                 widget: list
+                collapsed: true
                 label_singular: людину
                 summary: "{{name}} — {{caption}}"
                 required: false
