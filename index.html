@@ -137,6 +137,21 @@ nav a:hover { background: var(--surface); color: var(--ink); }
 }
 
 /* hero */
+/* шапка головної: великий логотип у кольорах прапора (як на логотипі), однакова для всіх кольорових тем */
+.masthead-wrap { padding-top: 24px; }
+.masthead { position: relative; overflow: hidden; display: flex; align-items: center; gap: clamp(18px, 4vw, 40px); padding: clamp(20px, 4vw, 36px) clamp(20px, 5vw, 48px); border-radius: 28px; color: #fff;
+  background: radial-gradient(120% 140% at 0% 0%, #2f7fd6 0%, rgba(47,127,214,0) 60%), radial-gradient(90% 120% at 100% 100%, #134b8c 0%, rgba(19,75,140,0) 70%), #1d5fa8; }
+.masthead::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #ffd23f; }
+.masthead::before { content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%; border: 36px solid rgba(255,255,255,.07); }
+.masthead .mh-logo { width: clamp(104px, 16vw, 160px); height: auto; flex: none; filter: drop-shadow(0 8px 22px rgba(0,0,0,.28)); position: relative; }
+.masthead .mh-text { position: relative; min-width: 0; padding-bottom: 6px; }
+.masthead .mh-kicker { font: 500 12px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: #ffe38a; }
+.masthead .mh-name { margin: 8px 0 0; font: 700 clamp(30px, 5.6vw, 60px)/1.02 var(--f-display); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.masthead .mh-sub { margin: 10px 0 0; font-size: clamp(15px, 2vw, 19px); color: rgba(255,255,255,.86); }
+:root[data-theme="dark"] .masthead { background: radial-gradient(120% 140% at 0% 0%, #245f9f 0%, rgba(36,95,159,0) 60%), #133c6b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .masthead { background: radial-gradient(120% 140% at 0% 0%, #245f9f 0%, rgba(36,95,159,0) 60%), #133c6b; } }
+@media (max-width: 560px) { .masthead { flex-direction: column; text-align: center; gap: 12px; padding-bottom: 30px; } }
+.masthead-wrap + .hero { padding-top: 40px; }
 .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; padding-block: 56px 48px; align-items: center; }
 .hero > * { min-width: 0; }
 .hero h1 { font-size: clamp(30px, 5.2vw, 52px); margin-top: 16px; }
@@ -5477,7 +5492,10 @@ footer .fbottom a:hover { color: var(--accent); }
  "{n} урок": "lesson {n}",
  "Далі:": "Next:",
  "Далі о {t}:": "Next at {t}:",
- "група": "group"
+ "група": "group",
+ "Закарпаття · з 1953 року": "Zakarpattia · since 1953",
+ "Керецьківська територіальна громада": "Keretsky territorial community",
+ "Логотип Кушницького ліцею": "Kushnytsia Lyceum logo"
 }</script>
 <!--/I18N-->
 <script>
@@ -5569,6 +5587,16 @@ window.__sheetOr = function (name, fallback) {
 };
 </script>
 <main id="top" data-view="main">
+  <div class="wrap masthead-wrap">
+    <header class="masthead">
+      <img class="mh-logo" src="brand/logo-320.png" width="160" height="160" alt="Логотип Кушницького ліцею" fetchpriority="high">
+      <div class="mh-text">
+        <span class="mh-kicker">Закарпаття · з 1953 року</span>
+        <p class="mh-name">Кушницький ліцей</p>
+        <p class="mh-sub">Керецьківська територіальна громада</p>
+      </div>
+    </header>
+  </div>
   <div class="wrap hero">
     <div>
       <span class="eyebrow">Заклад загальної середньої освіти</span>
