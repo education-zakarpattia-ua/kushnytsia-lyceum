@@ -133,6 +133,17 @@ nav a:hover { background: var(--surface); color: var(--ink); }
 .bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--sun); transition: width .6s ease; }
 .bell .next { margin-top: 14px; font: 500 13px var(--f-mono); color: var(--muted); }
+/* «Зараз» на сторінці розкладу: той самий живий дзвінок + урок вибраного класу чи вчителя */
+.live { display: grid; grid-template-columns: minmax(96px, auto) 1fr; gap: 6px 24px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 20px 24px; margin: 8px 0 24px; }
+.live .lv-big { font: 700 52px/1 var(--f-display); color: var(--accent); white-space: nowrap; }
+.live .lv-big small { display: block; font: 500 13px var(--f-mono); color: var(--muted); letter-spacing: .04em; margin-top: 6px; }
+.live .lv-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.live .lv-state { margin: 4px 0 10px; color: var(--muted); }
+.live .lv-now { margin-top: 12px; font-weight: 700; }
+.live .lv-now:empty, .live .lv-next:empty { display: none; }
+.live .lv-now small, .live .lv-next small { font-weight: 400; color: var(--muted); }
+.live .lv-next { margin-top: 4px; font: 500 13px var(--f-mono); color: var(--muted); }
+@media (max-width: 560px) { .live { grid-template-columns: 1fr; padding: 18px; } .live .lv-big { font-size: 44px; } .live .lv-big small { display: inline; margin-left: 8px; } }
 @media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 28px; padding-block: 32px; } }
 
 section { padding-block: 56px; border-top: 1px solid var(--line); }
@@ -1310,10 +1321,18 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-06T10:30:45.277Z",
+  "updated": "2026-12-07T02:59:29.959Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
+    {
+      "id": "1480116371853200_122099235789574667",
+      "date": "2026-12-06T16:06:35+0000",
+      "text": "🇺🇦 До Дня Збройних Сил України в Кушницькому ліцеї провели практичний військово-патріотичний захід! 🇺🇦\n\nНа базі оновленого осередку з предмета «Захист України» для учнів ліцею організували інтенсивне тренування, де кожен зміг перевірити свої сили, здобути нові знання та вдосконалити важливі практичні навички.\n\nПід керівництвом викладачів Мирослав Бучмей та Владислав Остолош ліцеїсти опановували ключові напрямки підготовки:\n🩺 Тактична медицина — відпрацювання алгоритмів надання першої домедичної допомоги в екстремальних умовах.\n🛡️ Тактична підготовка — основи пересування, маскування та злагодженої роботи в команді.\n🎯 Вогнева підготовка — тренування влучності під час стрільби по мішенях.\n⚙️ Зброєзнавство — практичне відпрацювання нормативів зі збирання та розбирання автомата АК-47.\n\nТакі заняття не лише формують життєво необхідні навички безпеки, а й виховують стійкість, відповідальність та глибоку повагу до наших захисників і захисниць.\n\nДякуємо Збройним Силам України за можливість навчатися, розвиватися та жити під українським прапором! Слава Україні! Героям Слава! 💙💛\n\n#ДеньЗСУ #ЗахистУкраїни #КушницькийЛіцей #ПатріотичнеВиховання #ОсвітаУкраїни #ЗСУ",
+      "image": "",
+      "gallery": [],
+      "url": "https://www.facebook.com/1480116371853200/posts/122099235789574667"
+    },
     {
       "id": "1480116371853200_122098943085574667",
       "date": "2026-12-06T08:19:51+0000",
@@ -3037,7 +3056,7 @@ footer .fbottom a:hover { color: var(--accent); }
 <script type="application/json" id="data-streets.json">["Шкільна", "Гірська", "Перемоги", "Раковий", "Центральна", "Набережна", "Пушкіна", "Вовчий", "Лесі Українки", "Українська", "Молодіжна", "Зелена", "Садова", "Шевченка", "Лужок", "Лісова", "Фізкультурна", "Першотравнева"]</script>
 <script type="application/json" id="data-schedule.json">{
  "sample": false,
- "updated": "2026-12-04",
+ "updated": "2026-12-06",
  "days": [
   "Понеділок",
   "Вівторок",
@@ -3725,10 +3744,11 @@ footer .fbottom a:hover { color: var(--accent); }
     "3": [
      {
       "s": "Іноземна мова I / Інформатика",
-      "t": [
+      "t2": [
        "Остолош Владислав Васильович",
        "Калинич Людмила Юріївна"
-      ]
+      ],
+      "r2": "Кабінет Інформатики"
      },
      {
       "s": "Українська мова"
@@ -3812,7 +3832,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Історія"
      },
      {
-      "s": "Інформатика"
+      "s": "Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Здоров'я, безпека та добробут"
@@ -3852,7 +3876,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Українська мова"
      },
      {
-      "s": "Іноземна мова I / Інформатика"
+      "s": "Іноземна мова I / Інформатика",
+      "t2": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Математика"
@@ -3933,16 +3961,25 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Українська мова"
      },
      {
-      "s": "Історія"
+      "s": "Історія",
+      "t": [
+       "Чічур Вікторія Валеріївна"
+      ]
      },
      {
       "s": "Іноземна мова II"
      },
      {
-      "s": "Алгебра"
+      "s": "Алгебра",
+      "t": [
+       "Гецко Марія Михайлівна"
+      ]
      },
      {
-      "s": "Українська мова"
+      "s": "Українська мова",
+      "t": [
+       "Денчиля Ганна Михайлівна"
+      ]
      }
     ],
     "2": [
@@ -3950,22 +3987,34 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Зарубіжна література"
      },
      {
-      "s": "Хімія"
+      "s": "Хімія",
+      "t": [
+       "Самолюк Ганна Федорівна"
+      ]
      },
      {
       "s": "Іноземна мова I"
      },
      {
-      "s": "Алгебра"
+      "s": "Алгебра",
+      "t": [
+       "Гецко Марія Михайлівна"
+      ]
      },
      {
       "s": "Біологія"
      },
      {
-      "s": "Геометрія"
+      "s": "Геометрія",
+      "t": [
+       "Гецко Марія Михайлівна"
+      ]
      },
      {
-      "s": "Українська література"
+      "s": "Українська література",
+      "t": [
+       "Батрин Валерій Іванович"
+      ]
      }
     ],
     "3": [
@@ -3973,19 +4022,34 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Біологія"
      },
      {
-      "s": "Історія"
+      "s": "Історія",
+      "t": [
+       "Чічур Вікторія Валеріївна"
+      ]
      },
      {
-      "s": "Фізика"
+      "s": "Фізика",
+      "t": [
+       "Барна Ганна Іванівна"
+      ]
      },
      {
-      "s": "Алгебра"
+      "s": "Алгебра",
+      "t": [
+       "Гецко Марія Михайлівна"
+      ]
      },
      {
-      "s": "Українська мова"
+      "s": "Українська мова",
+      "t": [
+       "Денчиля Ганна Михайлівна"
+      ]
      },
      {
-      "s": "Географія"
+      "s": "Географія",
+      "t": [
+       "Бучмей Олександра Василівна"
+      ]
      },
      {
       "s": "Фізична культура"
@@ -4002,13 +4066,22 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Здоров'я, безпека та добробут"
      },
      {
-      "s": "Географія"
+      "s": "Географія",
+      "t": [
+       "Бучмей Олександра Василівна"
+      ]
      },
      {
-      "s": "Українська мова"
+      "s": "Українська мова",
+      "t": [
+       "Денчиля Ганна Михайлівна"
+      ]
      },
      {
-      "s": "Фізика"
+      "s": "Фізика",
+      "t": [
+       "Барна Ганна Іванівна"
+      ]
      },
      {
       "s": "Трудове навчання"
@@ -4022,7 +4095,10 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Фізична культура"
      },
      {
-      "s": "Геометрія"
+      "s": "Геометрія",
+      "t": [
+       "Гецко Марія Михайлівна"
+      ]
      },
      {
       "s": "Іноземна мова I"
@@ -4031,7 +4107,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Музичне мистецтво"
      },
      {
-      "s": "Інформатика"
+      "s": "Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Іноземна мова I / Історія"
@@ -4057,7 +4137,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Іноземна мова I"
      },
      {
-      "s": "Інформатика"
+      "s": "Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Українська література"
@@ -4143,7 +4227,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Історія"
      },
      {
-      "s": "Іноземна мова I / Інформатика"
+      "s": "Іноземна мова I / Інформатика",
+      "t2": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Хімія"
@@ -4264,7 +4352,11 @@ footer .fbottom a:hover { color: var(--accent); }
     ],
     "5": [
      {
-      "s": "Іноземна мова I / Інформатика"
+      "s": "Іноземна мова I / Інформатика",
+      "t2": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Фізика"
@@ -4276,7 +4368,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Хімія"
      },
      {
-      "s": "Інформатика"
+      "s": "Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Алгебра"
@@ -4406,7 +4502,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Біологія"
      },
      {
-      "s": "Інформатика"
+      "s": "Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      }
     ]
    }
@@ -4518,7 +4618,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Здоров'я, безпека та добробут / Фінансова грамотність"
      },
      {
-      "s": "Інформатика"
+      "s": "Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Іноземна мова I"
@@ -4559,7 +4663,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Іноземна мова"
      },
      {
-      "s": "Інформатика"
+      "s": "Інформатика",
+      "t": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      }
     ],
     "2": [
@@ -4599,7 +4707,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Фізична культура"
      },
      {
-      "s": "Мистецтво / Інформатика"
+      "s": "Мистецтво / Інформатика",
+      "t2": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Біологія"
@@ -4715,7 +4827,11 @@ footer .fbottom a:hover { color: var(--accent); }
       "s": "Українська мова"
      },
      {
-      "s": "Мистецтво / Інформатика"
+      "s": "Мистецтво / Інформатика",
+      "t2": [
+       "Остолош Владислав Васильович",
+       "Калинич Людмила Юріївна"
+      ]
      },
      {
       "s": "Фізика"
@@ -4781,12 +4897,40 @@ footer .fbottom a:hover { color: var(--accent); }
  ],
  "teachers": [
   {
+   "id": "barna-hi",
+   "name": "Барна Ганна Іванівна"
+  },
+  {
+   "id": "batryn-vi",
+   "name": "Батрин Валерій Іванович"
+  },
+  {
+   "id": "buchmei-ov",
+   "name": "Бучмей Олександра Василівна"
+  },
+  {
+   "id": "hetsko-mm",
+   "name": "Гецко Марія Михайлівна"
+  },
+  {
+   "id": "denchylia-hm",
+   "name": "Денчиля Ганна Михайлівна"
+  },
+  {
    "id": "kalynych-li",
    "name": "Калинич Людмила Юріївна"
   },
   {
    "id": "ostolosh-vv",
    "name": "Остолош Владислав Васильович"
+  },
+  {
+   "id": "samoliuk-hf",
+   "name": "Самолюк Ганна Федорівна"
+  },
+  {
+   "id": "chichur-vv",
+   "name": "Чічур Вікторія Валеріївна"
   }
  ]
 }</script>
@@ -5295,7 +5439,25 @@ footer .fbottom a:hover { color: var(--accent); }
  "Підпишіться на свій календар уроків: у телефоні з'являться всі ваші уроки в усіх класах (предмет, клас, кабінет), і календар сам оновлюватиметься, коли ліцей змінить розклад. Google Календар може оновлювати підписки з затримкою до доби.": "Subscribe to your lesson calendar: all your lessons in every class (subject, class, room) will appear on your phone and update automatically when the lyceum changes the timetable. Google Calendar may take up to a day to refresh subscriptions.",
  "Календар уроків: {t}": "Lesson calendar: {t}",
  "за групами: {t}": "in groups: {t}",
- "(група)": "(group)"
+ "(група)": "(group)",
+ "Зараз у ліцеї": "Now at the lyceum",
+ "Зараз: {w}": "Now: {w}",
+ "Наступні уроки: {d}, о {t}": "Next lessons: {d} at {t}",
+ "Сьогодні уроків немає (канікули чи вихідний).": "No lessons today (holiday or day off).",
+ "Сьогодні вихідний.": "Today is a day off.",
+ "Сьогодні уроків немає.": "No lessons today.",
+ "перший урок": "first lesson",
+ "Уроки почнуться за {n} хв": "Lessons start in {n} min",
+ "{n} урок:": "Lesson {n}:",
+ "Уроки на сьогодні завершено о {t}": "Lessons ended today at {t}",
+ "Зараз:": "Now:",
+ "вікно, уроку немає": "free period",
+ "уроку немає": "no lesson",
+ "Далі о {t}": "Next at {t}",
+ "{n} урок": "lesson {n}",
+ "Далі:": "Next:",
+ "Далі о {t}:": "Next at {t}:",
+ "група": "group"
 }</script>
 <!--/I18N-->
 <script>
@@ -5645,6 +5807,16 @@ window.__sheetOr = function (name, fallback) {
   <div class="wrap pagehead">
     <span class="eyebrow">Навчальний рік 2026/2027</span>
     <h1>Розклад уроків</h1>
+    <aside class="live" id="live" aria-live="polite" hidden>
+      <div class="lv-big" id="lvBig">—<small id="lvUnit"></small></div>
+      <div class="lv-main">
+        <div class="lv-top"><span class="eyebrow" id="lvWho">Зараз у ліцеї</span><span class="eyebrow" id="lvClock">--:--</span></div>
+        <div class="lv-state" id="lvState"></div>
+        <div class="bar" role="progressbar" aria-label="Прогрес уроку" aria-valuemin="0" aria-valuemax="100" id="lvBar"><i id="lvFill"></i></div>
+        <div class="lv-now" id="lvNow"></div>
+        <div class="lv-next" id="lvNext"></div>
+      </div>
+    </aside>
     <div class="banner" id="banner" hidden>Показано зразок розкладу для перевірки вигляду сторінки. Справжній розклад ліцею вноситься в адмін-панелі.</div>
 
     <div class="controls">
@@ -6387,6 +6559,111 @@ window.__sheetOr = function (name, fallback) {
   }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
+  // ---- «Зараз»: живий дзвінок і поточний / наступний урок вибраного класу чи вчителя (завжди за сьогоднішнім днем і тижнем)
+  function pickV(l, v) {
+    if (!l) return null;
+    var parts = String(l.s).split(" / "), two = parts.length === 2, s = two ? parts[(v || 1) - 1].trim() : String(l.s || "").trim(), vv = two ? (v || 1) : 1;
+    if (!s || s === "—") return null;
+    return { s: s, t: whoOf(l, vv), r: (vv === 2 && l.r2) || l.r || "", l: l, v: vv };
+  }
+  // уроки дня для поточного вигляду: масив за номером уроку (null — немає уроку / вікно)
+  function dayLessons(dk, v) {
+    var out = [], n = data.bells.length;
+    if (view === "class") {
+      var c = data.classes.filter(function (x) { return x.id === clsId; })[0];
+      for (var i = 0; i < n; i++) out.push(c ? pickV((c.days[dk] || [])[i], v) : null);
+    } else if (view === "teacher") {
+      var t = (data.teachers || []).filter(function (x) { return x.id === tchId; })[0];
+      for (var j = 0; j < n; j++) {
+        var hit = null;
+        if (t) data.classes.forEach(function (c) { var x = pickV((c.days[dk] || [])[j], v); if (!hit && x && x.t.indexOf(t.name) >= 0) hit = { s: x.s, c: c.name, r: roomOf(x.l, x.v, t.name), grp: x.t.length > 1 }; });
+        out.push(hit);
+      }
+    }
+    return out;
+  }
+  function lessonText(x) {
+    if (!x) return "";
+    if (view === "teacher") return [x.c, _t(x.s) + (x.grp ? " (" + _t("група") + ")" : ""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ");
+    return [_t(x.s), x.t.length > 1 ? _tf("за групами: {t}", { t: x.t.map(_tn).join(", ") }) : x.t.map(_tn).join(""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ");
+  }
+  function isSchoolDay(ymd) {
+    var w = new Date(ymd + "T12:00:00Z").getUTCDay();
+    if (w < 1 || w > 5) return false;
+    return data.terms && data.terms.length ? schoolDay(ymd) : !inRanges(ymd, data.holidays);
+  }
+  function liveTick() {
+    var box = $("live");
+    if (!data || !data.bells || !data.bells.length || !data.classes || !data.classes.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var B = data.bells, n = nowKyiv(), today = ymdKyiv(new Date());
+    var pad = function (x) { return (x < 10 ? "0" : "") + x; };
+    $("lvClock").textContent = pad(Math.floor(n.t / 60)) + ":" + pad(n.t % 60);
+    var who = view === "class" ? (data.classes.filter(function (x) { return x.id === clsId; })[0] || {}).name : view === "teacher" ? _tn(((data.teachers || []).filter(function (x) { return x.id === tchId; })[0] || {}).name || "") : "";
+    $("lvWho").textContent = who ? _tf("Зараз: {w}", { w: who }) : _t("Зараз у ліцеї");
+    var big = $("lvBig"), unit = $("lvUnit"), state = $("lvState"), fill = $("lvFill"), bar = $("lvBar"), now = $("lvNow"), nxt = $("lvNext");
+    var setBig = function (t, u) { big.firstChild.nodeValue = t; unit.textContent = u || ""; };
+    var setNow = function (label, x, empty) {
+      now.textContent = "";
+      if (!label) return;
+      now.appendChild(el("small", "", label + " "));
+      now.appendChild(document.createTextNode(x ? lessonText(x) : empty || ""));
+    };
+    fill.style.width = "0"; bar.removeAttribute("aria-valuenow"); nxt.textContent = ""; setNow("");
+    // наступний навчальний день і його перший урок
+    var nextDay = function () {
+      var d = today;
+      for (var k = 0; k < 120; k++) {
+        d = addDays(d, 1);
+        if (!isSchoolDay(d)) continue;
+        var wd = new Date(d + "T12:00:00Z").getUTCDay(), L = view === "general" ? [] : dayLessons(String(wd), variantOf(d) || 1), f = -1;
+        for (var q = 0; q < L.length; q++) if (L[q]) { f = q; break; }
+        if (view !== "general" && f < 0) continue;
+        var date = new Date(d + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+        return _tf("Наступні уроки: {d}, о {t}", { d: date, t: B[Math.max(f, 0)][0] }) + (f >= 0 ? " — " + lessonText(L[f]) : "");
+      }
+      return "";
+    };
+    if (!n.d || !isSchoolDay(today)) {
+      setBig("—", ""); state.textContent = n.d ? _t("Сьогодні уроків немає (канікули чи вихідний).") : _t("Сьогодні вихідний."); nxt.textContent = nextDay(); return;
+    }
+    var L = view === "general" ? [] : dayLessons(String(n.d), variantOf(today) || 1);
+    var first = 0, last = B.length - 1;
+    if (view !== "general") {
+      first = -1; last = -1;
+      L.forEach(function (x, i) { if (x) { if (first < 0) first = i; last = i; } });
+      if (first < 0) { setBig("—", ""); state.textContent = _t("Сьогодні уроків немає."); nxt.textContent = nextDay(); return; }
+    }
+    var after = function (i) { for (var k = i; k <= last; k++) if (view === "general" || L[k]) return k; return -1; };
+    var cur = -1, brk = -1;
+    B.forEach(function (b, i) {
+      if (n.t >= mins(b[0]) && n.t < mins(b[1])) cur = i;
+      else if (i < B.length - 1 && n.t >= mins(b[1]) && n.t < mins(B[i + 1][0])) brk = i;
+    });
+    if (n.t < mins(B[first][0])) {
+      var wait = mins(B[first][0]) - n.t;
+      setBig(B[first][0], _t("перший урок"));
+      state.textContent = wait <= 60 ? _tf("Уроки почнуться за {n} хв", { n: wait }) : _t("Уроки ще не почалися");
+      if (view !== "general") setNow(_tf("{n} урок:", { n: first + 1 }), L[first]);
+    } else if (n.t >= mins(B[last][1])) {
+      setBig("✓", ""); state.textContent = view === "general" ? _t("Уроки на сьогодні завершено") : _tf("Уроки на сьогодні завершено о {t}", { t: B[last][1] }); fill.style.width = "100%"; nxt.textContent = nextDay();
+    } else if (cur >= 0) {
+      var s0 = mins(B[cur][0]), e0 = mins(B[cur][1]), pct = Math.round((n.t - s0) / (e0 - s0) * 100);
+      setBig(String(cur + 1), _t("урок"));
+      state.textContent = _tf("До дзвінка {n} хв", { n: e0 - n.t }) + " · " + B[cur][0] + "–" + B[cur][1];
+      fill.style.width = pct + "%"; bar.setAttribute("aria-valuenow", pct);
+      if (view !== "general") setNow(_t("Зараз:"), L[cur], view === "teacher" ? _t("вікно, уроку немає") : _t("уроку немає"));
+      var k = after(cur + 1);
+      if (k >= 0) nxt.textContent = _tf("Далі о {t}", { t: B[k][0] }) + (view !== "general" ? ": " + lessonText(L[k]) : " — " + _tf("{n} урок", { n: k + 1 }));
+    } else if (brk >= 0) {
+      var k2 = after(brk + 1), st = mins(B[brk + 1][0]), bl = st - mins(B[brk][1]);
+      setBig(String(st - n.t), _t("хв"));
+      state.textContent = _tf("Перерва. Далі {n} урок", { n: brk + 2 }) + " · " + B[brk + 1][0];
+      fill.style.width = Math.round((bl - (st - n.t)) / bl * 100) + "%";
+      if (view !== "general" && k2 >= 0) setNow(k2 === brk + 1 ? _t("Далі:") : _tf("Далі о {t}:", { t: B[k2][0] }), L[k2]);
+    }
+  }
+
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function lessonCell(raw, extra) {
     var td = el("td", extra || ""), l = pick(raw);
@@ -6546,6 +6823,7 @@ window.__sheetOr = function (name, fallback) {
     chips($("clsChips"), data.classes.map(function (c) { return { label: c.name, value: c.id }; }), clsId, function (v) { clsId = v; store("lyceum-class", v); setHash(); render(); });
     var host = $("sched"); host.textContent = "";
     host.appendChild(view === "general" ? renderGeneral() : view === "teacher" ? renderTeacher() : renderClass());
+    liveTick();
     updateCal();
   }
 
@@ -6589,6 +6867,7 @@ window.__sheetOr = function (name, fallback) {
     if (window.__addIdx && tl.length) window.__addIdx(tl.map(function (t) { return { k: "Розклад", title: _tf("Розклад: {t}", { t: _tn(t.name) }), text: _t("уроки вчитель розклад"), hash: "rozklad-vchytel-" + t.id }; }));
     readHash(); if (active) render();
     setInterval(function () { if (!document.hidden && active) render(); }, 60000);
+    setInterval(function () { if (!document.hidden && active) liveTick(); }, 15000);
   }).catch(function () { $("sched").appendChild(el("div", "empty", _t("Не вдалося завантажити розклад. Спробуйте оновити сторінку."))); });
 })();
 </script>
