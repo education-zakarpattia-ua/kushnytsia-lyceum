@@ -172,7 +172,8 @@ nav a:hover { background: var(--surface); color: var(--ink); }
 .live { display: grid; grid-template-columns: minmax(96px, auto) 1fr; gap: 6px 24px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 20px 24px; margin: 8px 0 24px; }
 .live .lv-big { font: 700 52px/1 var(--f-display); color: var(--accent); white-space: nowrap; }
 .live .lv-big small { display: block; font: 500 13px var(--f-mono); color: var(--muted); letter-spacing: .04em; margin-top: 6px; }
-.live .lv-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.live .lv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.live .lv-clock { font: 700 clamp(26px, 3.4vw, 34px)/1 var(--f-mono); color: var(--ink); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 .live .lv-state { margin: 4px 0 10px; color: var(--muted); }
 .live .lv-now { margin-top: 12px; font-weight: 700; }
 .live .lv-now:empty, .live .lv-next:empty { display: none; }
@@ -5858,7 +5859,7 @@ window.__sheetOr = function (name, fallback) {
     <aside class="live" id="live" aria-live="polite" hidden>
       <div class="lv-big" id="lvBig">—<small id="lvUnit"></small></div>
       <div class="lv-main">
-        <div class="lv-top"><span class="eyebrow" id="lvWho">Зараз у ліцеї</span><span class="eyebrow" id="lvClock">--:--</span></div>
+        <div class="lv-top"><span class="eyebrow" id="lvWho">Зараз у ліцеї</span><span class="lv-clock" id="lvClock">--:--</span></div>
         <div class="lv-state" id="lvState"></div>
         <div class="bar" role="progressbar" aria-label="Прогрес уроку" aria-valuemin="0" aria-valuemax="100" id="lvBar"><i id="lvFill"></i></div>
         <div class="lv-now" id="lvNow"></div>
@@ -6125,7 +6126,11 @@ window.__sheetOr = function (name, fallback) {
       setBig("—", ""); state.textContent = _t("Уроки на сьогодні завершено"); fill.style.width = "100%"; next.textContent = "";
     }
   }
-  tick(); setInterval(tick, 20000);
+  // фонові вкладки браузер «присипляє» і таймери там майже не спрацьовують, тому, крім частого оновлення,
+  // перераховуємо одразу, щойно вкладка знову видима (повернення з іншої вкладки, розблокування телефона, кнопка «Назад»)
+  tick(); setInterval(function () { if (!document.hidden) tick(); }, 5000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
+  window.addEventListener("pageshow", tick); window.addEventListener("focus", tick);
 
   // новини
   var grid = document.getElementById("newsGrid"), moreBtn = document.getElementById("moreBtn"), info = document.getElementById("syncInfo");
@@ -6915,7 +6920,10 @@ window.__sheetOr = function (name, fallback) {
     if (window.__addIdx && tl.length) window.__addIdx(tl.map(function (t) { return { k: "Розклад", title: _tf("Розклад: {t}", { t: _tn(t.name) }), text: _t("уроки вчитель розклад"), hash: "rozklad-vchytel-" + t.id }; }));
     readHash(); if (active) render();
     setInterval(function () { if (!document.hidden && active) render(); }, 60000);
-    setInterval(function () { if (!document.hidden && active) liveTick(); }, 15000);
+    setInterval(function () { if (!document.hidden && active) liveTick(); }, 5000);
+    // після повернення на вкладку — одразу свіжий стан (таблиця з підсвіткою поточного уроку теж)
+    var wake = function () { if (!document.hidden && active) render(); };
+    document.addEventListener("visibilitychange", wake); window.addEventListener("pageshow", wake); window.addEventListener("focus", wake);
   }).catch(function () { $("sched").appendChild(el("div", "empty", _t("Не вдалося завантажити розклад. Спробуйте оновити сторінку."))); });
 })();
 </script>
