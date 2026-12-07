@@ -6105,7 +6105,11 @@ window.__sheetOr = function (name, fallback) {
       setBig("—", ""); state.textContent = _t("Уроки на сьогодні завершено"); fill.style.width = "100%"; next.textContent = "";
     }
   }
-  tick(); setInterval(tick, 20000);
+  // фонові вкладки браузер «присипляє» і таймери там майже не спрацьовують, тому, крім частого оновлення,
+  // перераховуємо одразу, щойно вкладка знову видима (повернення з іншої вкладки, розблокування телефона, кнопка «Назад»)
+  tick(); setInterval(function () { if (!document.hidden) tick(); }, 5000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
+  window.addEventListener("pageshow", tick); window.addEventListener("focus", tick);
 
   // новини
   var grid = document.getElementById("newsGrid"), moreBtn = document.getElementById("moreBtn"), info = document.getElementById("syncInfo");
@@ -6895,7 +6899,10 @@ window.__sheetOr = function (name, fallback) {
     if (window.__addIdx && tl.length) window.__addIdx(tl.map(function (t) { return { k: "Розклад", title: _tf("Розклад: {t}", { t: _tn(t.name) }), text: _t("уроки вчитель розклад"), hash: "rozklad-vchytel-" + t.id }; }));
     readHash(); if (active) render();
     setInterval(function () { if (!document.hidden && active) render(); }, 60000);
-    setInterval(function () { if (!document.hidden && active) liveTick(); }, 15000);
+    setInterval(function () { if (!document.hidden && active) liveTick(); }, 5000);
+    // після повернення на вкладку — одразу свіжий стан (таблиця з підсвіткою поточного уроку теж)
+    var wake = function () { if (!document.hidden && active) render(); };
+    document.addEventListener("visibilitychange", wake); window.addEventListener("pageshow", wake); window.addEventListener("focus", wake);
   }).catch(function () { $("sched").appendChild(el("div", "empty", _t("Не вдалося завантажити розклад. Спробуйте оновити сторінку."))); });
 })();
 </script>
