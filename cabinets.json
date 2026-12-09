@@ -54,6 +54,18 @@
       "room": "",
       "scheduleRoom": "Кабінет хімії",
       "seats": null,
+      "teacher": "Самолюк Ганна Федорівна",
+      "description": "",
+      "equipment": [],
+      "photo": "",
+      "gallery": []
+    },
+    {
+      "title": "Кабінет біології",
+      "area": "Природнича",
+      "room": "",
+      "scheduleRoom": "Кабінет біології",
+      "seats": null,
       "teacher": "Дочинець Вікторія Юріївна",
       "description": "",
       "equipment": [],
