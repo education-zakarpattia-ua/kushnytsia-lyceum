@@ -3,21 +3,28 @@
  "items": [
   {
    "name": "1",
-   "teacher": "",
+   "teacher": "Павлович Марія Дмитрівна",
    "students": 0,
    "boys": 0,
    "girls": 0
   },
   {
-   "name": "2",
-   "teacher": "",
+   "name": "2-А",
+   "teacher": "Будул Ганна Михайлівна",
+   "students": 0,
+   "boys": 0,
+   "girls": 0
+  },
+  {
+   "name": "2-Б",
+   "teacher": "Борбіль Тетяна Василівна",
    "students": 0,
    "boys": 0,
    "girls": 0
   },
   {
    "name": "3",
-   "teacher": "",
+   "teacher": "Лолин Наталія Василівна",
    "students": 0,
    "boys": 0,
    "girls": 0
