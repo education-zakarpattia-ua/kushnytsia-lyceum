@@ -205,6 +205,12 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .cls table { min-width: 0; }
 .cls td.n small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
 @media (max-width: 520px) { .cls th, .cls td { padding: 10px 12px; } }
+.lvls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.lvl { border: 1px solid var(--line); border-radius: var(--r); padding: 16px; background: var(--surface); }
+.lvl.all { border-color: var(--accent); }
+.lvl span { display: block; font-size: 14px; color: var(--muted); }
+.lvl b { display: block; font: 700 28px/1.1 var(--f-display); color: var(--accent); margin: 6px 0 2px; }
+.lvl small { font-size: 13px; color: var(--muted); }
 .cls tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; }
 .cls a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .cls a:hover { text-decoration: underline; }
@@ -6415,7 +6421,12 @@ footer .fbottom a:hover { color: var(--accent); }
  "Спортзал": "Gym",
  "STEM-кабінет": "STEM room",
  "Кабінет біології": "Biology room",
- "Кабінет німецької мови": "German language room"
+ "Кабінет німецької мови": "German language room",
+ "Усього в ліцеї": "Total in the lyceum",
+ "Початкова школа (1–4 класи)": "Primary school (grades 1–4)",
+ "Середня школа (5–9 класи)": "Middle school (grades 5–9)",
+ "Профільна школа (10–12 класи)": "Upper secondary (profile) school (grades 10–12)",
+ "Учні за рівнями освіти": "Students by school level"
 }</script>
 <!--/I18N-->
 <script>
@@ -6650,6 +6661,7 @@ window.__sheetOr = function (name, fallback) {
       <span class="eyebrow">Класи</span>
       <h2>Наповнюваність класів</h2>
       <p class="asof" id="clsAsOf" hidden></p>
+      <div class="lvls" id="clsLevels" aria-label="Учні за рівнями освіти" hidden></div>
       <div class="tablewrap"><table>
         <thead><tr><th>Клас</th><th>Класний керівник</th><th class="n">Учнів</th></tr></thead>
         <tbody id="clsBody"></tbody>
@@ -7381,6 +7393,22 @@ window.__sheetOr = function (name, fallback) {
     var sex = boys || girls ? _tf("хл. {b}, дів. {g}", { b: boys, g: girls }) : "";
     if (sex) ct.appendChild(node("small", "", sex));
     var fs = document.getElementById("factStudents"); if (fs && total) fs.textContent = String(total);
+    // учні за рівнями освіти: початкова 1–4, середня 5–9, профільна 10–12
+    var LV = [["Усього в ліцеї", 1, 12], ["Початкова школа (1–4 класи)", 1, 4], ["Середня школа (5–9 класи)", 5, 9], ["Профільна школа (10–12 класи)", 10, 12]];
+    var lvBox = document.getElementById("clsLevels");
+    if (lvBox && total) {
+      LV.forEach(function (L, i) {
+        var s = 0, b = 0, g = 0;
+        items.forEach(function (c) { var k = parseInt(c.name, 10); if (k >= L[1] && k <= L[2]) { s += +c.students || 0; b += +c.boys || 0; g += +c.girls || 0; } });
+        if (!s) return;
+        var card = node("div", "lvl" + (i ? "" : " all"));
+        card.appendChild(node("span", "", _t(L[0])));
+        card.appendChild(node("b", "", String(s)));
+        if (b || g) card.appendChild(node("small", "", _tf("хл. {b}, дів. {g}", { b: b, g: g })));
+        lvBox.appendChild(card);
+      });
+      lvBox.hidden = !lvBox.children.length;
+    }
     var fx = document.getElementById("factSex"); if (fx && sex) { fx.textContent = sex; fx.hidden = false; }
     if (d.asOf) { var dt = new Date(d.asOf), el = document.getElementById("clsAsOf"); if (!isNaN(dt)) { el.textContent = _tf("Станом на {d}", { d: dt.toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { day: "numeric", month: "long", year: "numeric" }) }); el.hidden = false; } }
     document.getElementById("classes").hidden = false;
