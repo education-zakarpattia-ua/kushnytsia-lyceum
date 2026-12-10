@@ -535,5 +535,10 @@
  "Спортзал": "Gym",
  "STEM-кабінет": "STEM room",
  "Кабінет біології": "Biology room",
- "Кабінет німецької мови": "German language room"
+ "Кабінет німецької мови": "German language room",
+ "Усього в ліцеї": "Total in the lyceum",
+ "Початкова школа (1–4 класи)": "Primary school (grades 1–4)",
+ "Середня школа (5–9 класи)": "Middle school (grades 5–9)",
+ "Профільна школа (10–12 класи)": "Upper secondary (profile) school (grades 10–12)",
+ "Учні за рівнями освіти": "Students by school level"
 }
