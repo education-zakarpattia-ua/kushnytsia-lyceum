@@ -811,7 +811,220 @@
       ]
     },
     {
-      "class": "4",
+      "class": "4-А",
+      "mon": [
+        {
+          "subject": "Математика",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Мистецтво",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Я досліджую світ",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Інформатика",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Фізична культура",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [
+            "Спортзал"
+          ],
+          "room2": []
+        }
+      ],
+      "tue": [
+        {
+          "subject": "Українська мова",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Англійська мова",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Фізична культура",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [
+            "Спортзал"
+          ],
+          "room2": []
+        },
+        {
+          "subject": "Я досліджую світ",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Інформатика",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        }
+      ],
+      "wed": [
+        {
+          "subject": "Математика",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Українська мова",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Мистецтво",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Фізична культура",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [
+            "Спортзал"
+          ],
+          "room2": []
+        },
+        {
+          "subject": "Я досліджую світ",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        }
+      ],
+      "thu": [
+        {
+          "subject": "Українська мова",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Фізична культура",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [
+            "Спортзал"
+          ],
+          "room2": []
+        },
+        {
+          "subject": "Інформатика",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Мистецтво",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Я досліджую світ",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        }
+      ],
+      "fri": [
+        {
+          "subject": "Мистецтво",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Я досліджую світ",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Англійська мова",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        },
+        {
+          "subject": "Інформатика",
+          "subject2": "",
+          "teacher": [],
+          "teacher2": [],
+          "room": [],
+          "room2": []
+        }
+      ]
+    },
+    {
+      "class": "4-Б",
       "mon": [
         {
           "subject": "Математика",
