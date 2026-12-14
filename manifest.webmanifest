@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Кушницький ліцей",
+  "short_name": "Ліцей",
+  "description": "Новини, розклад уроків і дзвінків, події та документи Кушницького ліцею.",
+  "lang": "uk",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f3",
+  "theme_color": "#f4f6f3",
+  "icons": [
+    { "src": "brand/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "brand/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "brand/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Розклад уроків", "url": "./#rozklad", "icons": [{ "src": "brand/logo-96.png", "sizes": "96x96" }] },
+    { "name": "Новини", "url": "./#news", "icons": [{ "src": "brand/logo-96.png", "sizes": "96x96" }] }
+  ]
+}
