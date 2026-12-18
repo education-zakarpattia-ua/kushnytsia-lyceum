@@ -7,7 +7,10 @@
 //   FB_LIMIT        скільки публікацій на сторінку запиту (25)
 //   FB_PAGES        скільки сторінок запиту гортати за один запуск (2; для першого заповнення можна 20)
 //   FB_KEEP         скільки публікацій зберігати в posts.json (0 або порожньо — усі, без обмеження)
-//   FB_PHOTOS       скільки фото зберігати з однієї публікації (1: головне фото; решта дивляться у Facebook)
+//   FB_PHOTOS       скільки фото зберігати з однієї публікації (5; решта — у Facebook)
+//   MEDIA_URL       адреса Worker'а lyceum-media (Cloudflare R2). Якщо задано разом з MEDIA_TOKEN,
+//                   фото кладуться в R2, а не в репозиторій (README, «Фото новин у Cloudflare R2»)
+//   MEDIA_TOKEN     ключ запису цього Worker'а (UPLOAD_TOKEN)
 
 import { readFile, writeFile, mkdir, readdir, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -19,7 +22,10 @@ const VERSION = (process.env.FB_API_VERSION || "").trim();
 const LIMIT = Number(process.env.FB_LIMIT || 25);
 const PAGES = Number(process.env.FB_PAGES || 2);
 const KEEP = Number(process.env.FB_KEEP || 0); // 0 — без обмеження
-const PHOTOS = Math.max(1, Number(process.env.FB_PHOTOS || 1));
+const PHOTOS = Math.max(1, Number(process.env.FB_PHOTOS || 5));
+const MEDIA_URL = (process.env.MEDIA_URL || "").trim().replace(/\/$/, "");
+const MEDIA_TOKEN = (process.env.MEDIA_TOKEN || "").trim();
+const R2 = !!(MEDIA_URL && MEDIA_TOKEN);
 
 if (!PAGE_ID || !TOKEN) {
   // Без ключів просто пропускаємо, щоб щоденний запуск не «падав», доки їх не додано.
@@ -53,7 +59,14 @@ async function download(url, name) {
     const type = res.headers.get("content-type") || "";
     const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
     const file = `${name}.${ext}`;
-    await writeFile(path.join(imagesDir, file), Buffer.from(await res.arrayBuffer()));
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (R2) {
+      // фото — у Cloudflare R2 через Worker lyceum-media; у posts.json — повна адреса
+      const put = await fetch(`${MEDIA_URL}/fb/${file}`, { method: "PUT", headers: { Authorization: `Bearer ${MEDIA_TOKEN}`, "Content-Type": type || "image/jpeg" }, body: buf });
+      if (!put.ok) { console.log(`Не вдалося зберегти фото в R2 (${put.status}): ${file}`); return ""; }
+      return `${MEDIA_URL}/fb/${file}`;
+    }
+    await writeFile(path.join(imagesDir, file), buf);
     return `images/${file}`;
   } catch {
     return "";
@@ -178,7 +191,7 @@ async function main() {
   data.sort((a, b) => new Date(b.created_time) - new Date(a.created_time));
   if (!data.length) console.log("Facebook не повернув жодного допису. Якщо на сторінці дописи є, перевірте, що застосунок у режимі Live, а токен — від сторінки (див. README).");
 
-  let added = 0, updated = 0, skipped = 0, sharedNoPhoto = 0;
+  let added = 0, updated = 0, skipped = 0, sharedNoPhoto = 0, fetched = 0;
   const remote = {}; // id → посилання на головне фото у Facebook, для Viber (у репозиторій не зберігається)
   for (const p of data) {
     if (isHidden({ id: p.id, url: p.permalink_url || "" })) continue;
@@ -187,14 +200,13 @@ async function main() {
     if (!text && !urls.length) { skipped++; continue; } // порожні службові події пропускаємо
     const prev = known.get(p.id);
     const safeId = p.id.replace(/[^\w-]/g, "_");
-    // фото тягнемо лише раз: посилання Facebook CDN з часом протухають
-    let gallery = prev?.gallery || (prev?.image ? [prev.image] : []);
-    if (!gallery.length && urls.length) {
-      gallery = [];
-      for (let k = 0; k < urls.length; k++) {
-        const f = await download(urls[k], k ? `${safeId}-${k + 1}` : safeId);
-        if (f) gallery.push(f);
-      }
+    // фото тягнемо лише раз: посилання Facebook CDN з часом протухають. Якщо збережено менше,
+    // ніж дозволяє FB_PHOTOS (напр. раніше брали одне фото), дотягуємо решту
+    let gallery = [...(prev?.gallery || (prev?.image ? [prev.image] : []))];
+    for (let k = gallery.length; k < urls.length; k++) {
+      const f = await download(urls[k], k ? `${safeId}-${k + 1}` : safeId);
+      if (!f) break;
+      gallery.push(f); fetched++;
     }
     const video = (p.attachments?.data || []).some((a) => /video/.test(a.media_type || "")) || /video/.test(p.status_type || "");
     const item = { id: p.id, date: p.created_time, text, image: gallery[0] || "", gallery, url: postUrl(p.id, p.permalink_url) };
@@ -229,8 +241,32 @@ async function main() {
     if (!used.has(f) && /\.(jpe?g|png|webp)$/i.test(f)) { await unlink(path.join(imagesDir, f)); removed++; }
   }
   if (removed) console.log(`Видалено фото, які більше не потрібні: ${removed}.`);
+  if (fetched) console.log(`Збережено нових фото: ${fetched}` + (R2 ? " (у Cloudflare R2)." : "."));
+  if (R2) await cleanR2(posts);
   if (sharedNoPhoto) console.log(`Репостів із групи без фото: ${sharedNoPhoto}. Facebook не віддає сторінці фото з груп — на сайті вони з тематичною обкладинкою (README, «Репости з групи Facebook»).`);
   console.log(`Готово: ${posts.length} публікацій, нових: ${added}, змінених: ${updated}` + (skipped ? `, пропущено без тексту й фото: ${skipped}` : "") + ".");
+}
+
+// фото в R2 від дописів, яких більше немає (сховані чи видалені). Обережно: якщо зникає підозріло
+// багато, нічого не видаляємо — це радше помилка, ніж справжнє прибирання (копія все одно є на Google Диску)
+async function cleanR2(posts) {
+  try {
+    const used = new Set(posts.flatMap((q) => (q.gallery || [q.image]).filter((f) => f && f.startsWith(MEDIA_URL + "/")).map((f) => f.slice(MEDIA_URL.length + 1))));
+    const keys = [];
+    let cursor = "";
+    do {
+      const r = await fetch(`${MEDIA_URL}/_list?prefix=fb/&cursor=${encodeURIComponent(cursor)}`, { headers: { Authorization: `Bearer ${MEDIA_TOKEN}` } });
+      if (!r.ok) throw new Error("список R2: " + r.status);
+      const j = await r.json();
+      keys.push(...j.objects.map((o) => o.key));
+      cursor = j.cursor || "";
+    } while (cursor);
+    const extra = keys.filter((k) => !used.has(k));
+    if (!extra.length) return;
+    if (!used.size || extra.length > Math.max(10, keys.length * 0.3)) { console.log(`R2: не використовуються ${extra.length} з ${keys.length} фото — забагато, нічого не видаляю.`); return; }
+    for (const k of extra) await fetch(`${MEDIA_URL}/${k}`, { method: "DELETE", headers: { Authorization: `Bearer ${MEDIA_TOKEN}` } });
+    console.log(`R2: видалено фото, які більше не потрібні: ${extra.length}.`);
+  } catch (e) { console.log("R2: прибирання пропущено — " + e.message); }
 }
 
 main().catch((e) => {
