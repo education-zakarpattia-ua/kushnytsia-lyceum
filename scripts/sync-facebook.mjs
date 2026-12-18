@@ -178,7 +178,7 @@ async function main() {
   data.sort((a, b) => new Date(b.created_time) - new Date(a.created_time));
   if (!data.length) console.log("Facebook не повернув жодного допису. Якщо на сторінці дописи є, перевірте, що застосунок у режимі Live, а токен — від сторінки (див. README).");
 
-  let added = 0, updated = 0, skipped = 0;
+  let added = 0, updated = 0, skipped = 0, sharedNoPhoto = 0;
   const remote = {}; // id → посилання на головне фото у Facebook, для Viber (у репозиторій не зберігається)
   for (const p of data) {
     if (isHidden({ id: p.id, url: p.permalink_url || "" })) continue;
@@ -199,6 +199,9 @@ async function main() {
     const video = (p.attachments?.data || []).some((a) => /video/.test(a.media_type || "")) || /video/.test(p.status_type || "");
     const item = { id: p.id, date: p.created_time, text, image: gallery[0] || "", gallery, url: postUrl(p.id, p.permalink_url) };
     if (video) item.video = true;
+    // репост допису з групи: Facebook віддає замість вкладення заглушку «матеріал недоступний», без фото.
+    // Сайт покаже тематичну обкладинку й посилання «Фото й відео — у дописі на Facebook».
+    if (!gallery.length && (p.attachments?.data || []).some((a) => UNAVAILABLE.test(`${a.title || ""} ${a.description || ""}`) || /facebook\.com\/groups\//.test(a.url || ""))) { item.shared = true; sharedNoPhoto++; }
     if (all.length > gallery.length) item.morePhotos = all.length; // решта фото лише у Facebook
     if (urls[0]) remote["fb:" + p.id] = urls[0];
     if (!prev) added++;
@@ -226,6 +229,7 @@ async function main() {
     if (!used.has(f) && /\.(jpe?g|png|webp)$/i.test(f)) { await unlink(path.join(imagesDir, f)); removed++; }
   }
   if (removed) console.log(`Видалено фото, які більше не потрібні: ${removed}.`);
+  if (sharedNoPhoto) console.log(`Репостів із групи без фото: ${sharedNoPhoto}. Facebook не віддає сторінці фото з груп — на сайті вони з тематичною обкладинкою (README, «Репости з групи Facebook»).`);
   console.log(`Готово: ${posts.length} публікацій, нових: ${added}, змінених: ${updated}` + (skipped ? `, пропущено без тексту й фото: ${skipped}` : "") + ".");
 }
 
