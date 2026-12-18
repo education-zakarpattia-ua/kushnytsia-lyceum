@@ -1,0 +1,928 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Кушницький ліцей//Розклад уроків//UK
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Уроки: Дочинець Світлана Григорів
+ на
+X-WR-TIMEZONE:Europe/Kyiv
+REFRESH-INTERVAL;VALUE=DURATION:PT12H
+X-PUBLISHED-TTL:PT12H
+BEGIN:VTIMEZONE
+TZID:Europe/Kyiv
+BEGIN:STANDARD
+DTSTART:19701025T040000
+TZOFFSETFROM:+0300
+TZOFFSETTO:+0200
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+TZNAME:EET
+END:STANDARD
+BEGIN:DAYLIGHT
+DTSTART:19700329T030000
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0300
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+TZNAME:EEST
+END:DAYLIGHT
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d2-l1@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260901T080000
+DTEND;TZID=Europe/Kyiv:20260901T084500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20261027T080000
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l1-20260902@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260902T080000
+DTEND;TZID=Europe/Kyiv:20260902T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l1-20260916@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260916T080000
+DTEND;TZID=Europe/Kyiv:20260916T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l1-20260930@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260930T080000
+DTEND;TZID=Europe/Kyiv:20260930T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l1-20261014@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261014T080000
+DTEND;TZID=Europe/Kyiv:20261014T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l1-20261104@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261104T080000
+DTEND;TZID=Europe/Kyiv:20261104T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l1-20261118@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261118T080000
+DTEND;TZID=Europe/Kyiv:20261118T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l1-20261202@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261202T080000
+DTEND;TZID=Europe/Kyiv:20261202T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l1-20261216@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261216T080000
+DTEND;TZID=Europe/Kyiv:20261216T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d3-l6@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260902T125000
+DTEND;TZID=Europe/Kyiv:20260902T133500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=WE
+EXDATE;TZID=Europe/Kyiv:20261028T125000
+SUMMARY:6. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t0-d5-l2@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260904T085000
+DTEND;TZID=Europe/Kyiv:20260904T093500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20261030T085000
+SUMMARY:2. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d2-l2@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260901T085000
+DTEND;TZID=Europe/Kyiv:20260901T093500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20261027T085000
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d3-l2-20260902@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260902T085000
+DTEND;TZID=Europe/Kyiv:20260902T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d3-l2-20260916@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260916T085000
+DTEND;TZID=Europe/Kyiv:20260916T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d3-l2-20260930@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260930T085000
+DTEND;TZID=Europe/Kyiv:20260930T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d3-l2-20261014@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261014T085000
+DTEND;TZID=Europe/Kyiv:20261014T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d3-l2-20261104@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261104T085000
+DTEND;TZID=Europe/Kyiv:20261104T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d3-l2-20261118@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261118T085000
+DTEND;TZID=Europe/Kyiv:20261118T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d3-l2-20261202@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261202T085000
+DTEND;TZID=Europe/Kyiv:20261202T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d3-l2-20261216@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261216T085000
+DTEND;TZID=Europe/Kyiv:20261216T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d4-l2@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260903T085000
+DTEND;TZID=Europe/Kyiv:20260903T093500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TH
+EXDATE;TZID=Europe/Kyiv:20261029T085000
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t0-d5-l5@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260904T120000
+DTEND;TZID=Europe/Kyiv:20260904T124500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20261030T120000
+SUMMARY:5. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d2-l3@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260901T094000
+DTEND;TZID=Europe/Kyiv:20260901T102500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20261027T094000
+SUMMARY:3. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d4-l1@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260903T080000
+DTEND;TZID=Europe/Kyiv:20260903T084500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TH
+EXDATE;TZID=Europe/Kyiv:20261029T080000
+SUMMARY:1. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l4@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260904T105000
+DTEND;TZID=Europe/Kyiv:20260904T113500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20261030T105000
+SUMMARY:4. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l7-20260904@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260904T134000
+DTEND;TZID=Europe/Kyiv:20260904T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l7-20260918@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260918T134000
+DTEND;TZID=Europe/Kyiv:20260918T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l7-20261002@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261002T134000
+DTEND;TZID=Europe/Kyiv:20261002T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l7-20261016@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261016T134000
+DTEND;TZID=Europe/Kyiv:20261016T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l7-20261106@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261106T134000
+DTEND;TZID=Europe/Kyiv:20261106T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l7-20261120@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261120T134000
+DTEND;TZID=Europe/Kyiv:20261120T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l7-20261204@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261204T134000
+DTEND;TZID=Europe/Kyiv:20261204T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t0-d5-l7-20261218@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20261218T134000
+DTEND;TZID=Europe/Kyiv:20261218T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-8a-t0-d2-l6@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260901T125000
+DTEND;TZID=Europe/Kyiv:20260901T133500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20261027T125000
+SUMMARY:6. Іноземна мова II · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Гецко Ірина Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-8a-t0-d3-l5@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260902T120000
+DTEND;TZID=Europe/Kyiv:20260902T124500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=WE
+EXDATE;TZID=Europe/Kyiv:20261028T120000
+SUMMARY:5. Іноземна мова II · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Гецко Ірина Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-8b-t0-d3-l3@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260902T094000
+DTEND;TZID=Europe/Kyiv:20260902T102500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=WE
+EXDATE;TZID=Europe/Kyiv:20261028T094000
+SUMMARY:3. Іноземна мова II · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Гецко Ірина Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-8b-t0-d4-l7@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260903T134000
+DTEND;TZID=Europe/Kyiv:20260903T142500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TH
+EXDATE;TZID=Europe/Kyiv:20261029T134000
+SUMMARY:7. Іноземна мова II · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Гецко Ірина Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-9a-t0-d2-l5@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260901T120000
+DTEND;TZID=Europe/Kyiv:20260901T124500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20261027T120000
+SUMMARY:5. Іноземна мова II · 9-А (група)
+DESCRIPTION:Клас 9-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-9a-t0-d4-l5@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20260903T120000
+DTEND;TZID=Europe/Kyiv:20260903T124500
+RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TH
+EXDATE;TZID=Europe/Kyiv:20261029T120000
+SUMMARY:5. Іноземна мова II · 9-А (група)
+DESCRIPTION:Клас 9-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d2-l1@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270119T080000
+DTEND;TZID=Europe/Kyiv:20270119T084500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20270330T080000
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270120@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270120T080000
+DTEND;TZID=Europe/Kyiv:20270120T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270203@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270203T080000
+DTEND;TZID=Europe/Kyiv:20270203T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270217@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270217T080000
+DTEND;TZID=Europe/Kyiv:20270217T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270303@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270303T080000
+DTEND;TZID=Europe/Kyiv:20270303T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270317@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270317T080000
+DTEND;TZID=Europe/Kyiv:20270317T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270407@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270407T080000
+DTEND;TZID=Europe/Kyiv:20270407T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270421@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270421T080000
+DTEND;TZID=Europe/Kyiv:20270421T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270505@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270505T080000
+DTEND;TZID=Europe/Kyiv:20270505T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270519@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270519T080000
+DTEND;TZID=Europe/Kyiv:20270519T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l1-20270602@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270602T080000
+DTEND;TZID=Europe/Kyiv:20270602T084500
+SUMMARY:1. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d3-l6@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270120T125000
+DTEND;TZID=Europe/Kyiv:20270120T133500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=WE
+EXDATE;TZID=Europe/Kyiv:20270331T125000
+SUMMARY:6. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6a-t1-d5-l2@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270122T085000
+DTEND;TZID=Europe/Kyiv:20270122T093500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20270402T085000
+SUMMARY:2. Іноземна мова I · 6-А (група)
+DESCRIPTION:Клас 6-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d2-l2@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270119T085000
+DTEND;TZID=Europe/Kyiv:20270119T093500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20270330T085000
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270120@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270120T085000
+DTEND;TZID=Europe/Kyiv:20270120T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270203@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270203T085000
+DTEND;TZID=Europe/Kyiv:20270203T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270217@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270217T085000
+DTEND;TZID=Europe/Kyiv:20270217T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270303@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270303T085000
+DTEND;TZID=Europe/Kyiv:20270303T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270317@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270317T085000
+DTEND;TZID=Europe/Kyiv:20270317T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270407@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270407T085000
+DTEND;TZID=Europe/Kyiv:20270407T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270421@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270421T085000
+DTEND;TZID=Europe/Kyiv:20270421T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270505@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270505T085000
+DTEND;TZID=Europe/Kyiv:20270505T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270519@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270519T085000
+DTEND;TZID=Europe/Kyiv:20270519T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d3-l2-20270602@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270602T085000
+DTEND;TZID=Europe/Kyiv:20270602T093500
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d4-l2@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270121T085000
+DTEND;TZID=Europe/Kyiv:20270121T093500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TH
+EXDATE;TZID=Europe/Kyiv:20270401T085000
+SUMMARY:2. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-6b-t1-d5-l5@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270122T120000
+DTEND;TZID=Europe/Kyiv:20270122T124500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20270402T120000
+SUMMARY:5. Іноземна мова I · 6-Б (група)
+DESCRIPTION:Клас 6-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d2-l3@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270119T094000
+DTEND;TZID=Europe/Kyiv:20270119T102500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20270330T094000
+SUMMARY:3. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d4-l1@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270121T080000
+DTEND;TZID=Europe/Kyiv:20270121T084500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TH
+EXDATE;TZID=Europe/Kyiv:20270401T080000
+SUMMARY:1. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l4@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270122T105000
+DTEND;TZID=Europe/Kyiv:20270122T113500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=FR
+EXDATE;TZID=Europe/Kyiv:20270402T105000
+SUMMARY:4. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270122@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270122T134000
+DTEND;TZID=Europe/Kyiv:20270122T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270205@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270205T134000
+DTEND;TZID=Europe/Kyiv:20270205T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270219@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270219T134000
+DTEND;TZID=Europe/Kyiv:20270219T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270305@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270305T134000
+DTEND;TZID=Europe/Kyiv:20270305T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270319@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270319T134000
+DTEND;TZID=Europe/Kyiv:20270319T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270409@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270409T134000
+DTEND;TZID=Europe/Kyiv:20270409T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270423@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270423T134000
+DTEND;TZID=Europe/Kyiv:20270423T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270507@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270507T134000
+DTEND;TZID=Europe/Kyiv:20270507T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270521@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270521T134000
+DTEND;TZID=Europe/Kyiv:20270521T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-7-t1-d5-l7-20270604@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270604T134000
+DTEND;TZID=Europe/Kyiv:20270604T142500
+SUMMARY:7. Іноземна мова I · 7 (група)
+DESCRIPTION:Клас 7. Заняття за групами: Дочинец
+ ь Світлана Григорівна\, Ньорба Віра Іван
+ івна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-8a-t1-d2-l6@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270119T125000
+DTEND;TZID=Europe/Kyiv:20270119T133500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20270330T125000
+SUMMARY:6. Іноземна мова II · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Гецко Ірина Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-8a-t1-d3-l5@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270120T120000
+DTEND;TZID=Europe/Kyiv:20270120T124500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=WE
+EXDATE;TZID=Europe/Kyiv:20270331T120000
+SUMMARY:5. Іноземна мова II · 8-А (група)
+DESCRIPTION:Клас 8-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Гецко Ірина Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-8b-t1-d3-l3@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270120T094000
+DTEND;TZID=Europe/Kyiv:20270120T102500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=WE
+EXDATE;TZID=Europe/Kyiv:20270331T094000
+SUMMARY:3. Іноземна мова II · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Гецко Ірина Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-8b-t1-d4-l7@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270121T134000
+DTEND;TZID=Europe/Kyiv:20270121T142500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TH
+EXDATE;TZID=Europe/Kyiv:20270401T134000
+SUMMARY:7. Іноземна мова II · 8-Б (група)
+DESCRIPTION:Клас 8-Б. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Гецко Ірина Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-9a-t1-d2-l5@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270119T120000
+DTEND;TZID=Europe/Kyiv:20270119T124500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TU
+EXDATE;TZID=Europe/Kyiv:20270330T120000
+SUMMARY:5. Іноземна мова II · 9-А (група)
+DESCRIPTION:Клас 9-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+BEGIN:VEVENT
+UID:v-dochynets-sh-9a-t1-d4-l5@kushnytsia-lyceum
+DTSTAMP:20261218T121133Z
+DTSTART;TZID=Europe/Kyiv:20270121T120000
+DTEND;TZID=Europe/Kyiv:20270121T124500
+RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TH
+EXDATE;TZID=Europe/Kyiv:20270401T120000
+SUMMARY:5. Іноземна мова II · 9-А (група)
+DESCRIPTION:Клас 9-А. Заняття за групами: Дочине
+ ць Світлана Григорівна\, Ньорба Віра Іва
+ нівна
+END:VEVENT
+END:VCALENDAR
