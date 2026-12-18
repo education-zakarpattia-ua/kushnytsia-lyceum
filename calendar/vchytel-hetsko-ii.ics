@@ -26,96 +26,104 @@ END:DAYLIGHT
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:v-hetsko-ii-8a-t0-d2-l6@kushnytsia-lyceum
-DTSTAMP:20261218T133251Z
+DTSTAMP:20261218T134106Z
 DTSTART;TZID=Europe/Kyiv:20260901T125000
 DTEND;TZID=Europe/Kyiv:20260901T133500
 RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TU
 EXDATE;TZID=Europe/Kyiv:20261027T125000
 SUMMARY:6. Іноземна мова II · 8-А (група)
+LOCATION:Свій клас або вільний кабінет
 DESCRIPTION:Клас 8-А. Заняття за групами: Дочине
  ць Світлана Григорівна\, Гецко Ірина Іва
  нівна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-hetsko-ii-8a-t0-d3-l5@kushnytsia-lyceum
-DTSTAMP:20261218T133251Z
+DTSTAMP:20261218T134106Z
 DTSTART;TZID=Europe/Kyiv:20260902T120000
 DTEND;TZID=Europe/Kyiv:20260902T124500
 RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=WE
 EXDATE;TZID=Europe/Kyiv:20261028T120000
 SUMMARY:5. Іноземна мова II · 8-А (група)
+LOCATION:Свій клас або вільний кабінет
 DESCRIPTION:Клас 8-А. Заняття за групами: Дочине
  ць Світлана Григорівна\, Гецко Ірина Іва
  нівна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-hetsko-ii-8b-t0-d3-l3@kushnytsia-lyceum
-DTSTAMP:20261218T133251Z
+DTSTAMP:20261218T134106Z
 DTSTART;TZID=Europe/Kyiv:20260902T094000
 DTEND;TZID=Europe/Kyiv:20260902T102500
 RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=WE
 EXDATE;TZID=Europe/Kyiv:20261028T094000
 SUMMARY:3. Іноземна мова II · 8-Б (група)
+LOCATION:Свій клас або вільний кабінет
 DESCRIPTION:Клас 8-Б. Заняття за групами: Дочине
  ць Світлана Григорівна\, Гецко Ірина Іва
  нівна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-hetsko-ii-8b-t0-d4-l7@kushnytsia-lyceum
-DTSTAMP:20261218T133251Z
+DTSTAMP:20261218T134106Z
 DTSTART;TZID=Europe/Kyiv:20260903T134000
 DTEND;TZID=Europe/Kyiv:20260903T142500
 RRULE:FREQ=WEEKLY;UNTIL=20261225T215959Z;BYDAY=TH
 EXDATE;TZID=Europe/Kyiv:20261029T134000
 SUMMARY:7. Іноземна мова II · 8-Б (група)
+LOCATION:Свій клас або вільний кабінет
 DESCRIPTION:Клас 8-Б. Заняття за групами: Дочине
  ць Світлана Григорівна\, Гецко Ірина Іва
  нівна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-hetsko-ii-8a-t1-d2-l6@kushnytsia-lyceum
-DTSTAMP:20261218T133251Z
+DTSTAMP:20261218T134106Z
 DTSTART;TZID=Europe/Kyiv:20270119T125000
 DTEND;TZID=Europe/Kyiv:20270119T133500
 RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TU
 EXDATE;TZID=Europe/Kyiv:20270330T125000
 SUMMARY:6. Іноземна мова II · 8-А (група)
+LOCATION:Свій клас або вільний кабінет
 DESCRIPTION:Клас 8-А. Заняття за групами: Дочине
  ць Світлана Григорівна\, Гецко Ірина Іва
  нівна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-hetsko-ii-8a-t1-d3-l5@kushnytsia-lyceum
-DTSTAMP:20261218T133251Z
+DTSTAMP:20261218T134106Z
 DTSTART;TZID=Europe/Kyiv:20270120T120000
 DTEND;TZID=Europe/Kyiv:20270120T124500
 RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=WE
 EXDATE;TZID=Europe/Kyiv:20270331T120000
 SUMMARY:5. Іноземна мова II · 8-А (група)
+LOCATION:Свій клас або вільний кабінет
 DESCRIPTION:Клас 8-А. Заняття за групами: Дочине
  ць Світлана Григорівна\, Гецко Ірина Іва
  нівна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-hetsko-ii-8b-t1-d3-l3@kushnytsia-lyceum
-DTSTAMP:20261218T133251Z
+DTSTAMP:20261218T134106Z
 DTSTART;TZID=Europe/Kyiv:20270120T094000
 DTEND;TZID=Europe/Kyiv:20270120T102500
 RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=WE
 EXDATE;TZID=Europe/Kyiv:20270331T094000
 SUMMARY:3. Іноземна мова II · 8-Б (група)
+LOCATION:Свій клас або вільний кабінет
 DESCRIPTION:Клас 8-Б. Заняття за групами: Дочине
  ць Світлана Григорівна\, Гецко Ірина Іва
  нівна
 END:VEVENT
 BEGIN:VEVENT
 UID:v-hetsko-ii-8b-t1-d4-l7@kushnytsia-lyceum
-DTSTAMP:20261218T133251Z
+DTSTAMP:20261218T134106Z
 DTSTART;TZID=Europe/Kyiv:20270121T134000
 DTEND;TZID=Europe/Kyiv:20270121T142500
 RRULE:FREQ=WEEKLY;UNTIL=20270604T215959Z;BYDAY=TH
 EXDATE;TZID=Europe/Kyiv:20270401T134000
 SUMMARY:7. Іноземна мова II · 8-Б (група)
+LOCATION:Свій клас або вільний кабінет
 DESCRIPTION:Клас 8-Б. Заняття за групами: Дочине
  ць Світлана Григорівна\, Гецко Ірина Іва
  нівна
