@@ -230,6 +230,7 @@ collections:
             fields:
               - { label: Клас, name: name, widget: string, hint: "Як на сайті, наприклад 5-А, або просто 7, якщо клас у паралелі один." }
               - { label: Класний керівник, name: teacher, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], required: false, hint: "Вибирається зі списку вчителів; на сайті біля вчителя з'явиться «Класний керівник»." }
+              - { label: Асистенти вчителя, name: assistants, widget: relation, collection: schedule, file: teachers, value_field: "teachers.*", search_fields: ["teachers.*"], multiple: true, required: false, hint: "Асистенти, що супроводжують клас на уроках. На сайті вони показуються над розкладом класу, а на картці вчителя — «Асистент вчителя: клас». В уроки розкладу асистентів не вписуйте." }
               - { label: Кількість учнів, name: students, widget: number, value_type: int, min: 0, required: false }
               - { label: З них хлопців, name: boys, widget: number, value_type: int, min: 0, required: false }
               - { label: З них дівчат, name: girls, widget: number, value_type: int, min: 0, required: false }
