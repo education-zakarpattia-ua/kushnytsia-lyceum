@@ -13,12 +13,36 @@ i18n = '<!--I18N-->\n<script type="application/json" id="i18n-en">%s</script>\n<
 page = re.sub(r"<!--DATA-->.*?<!--/DATA-->", lambda m: "<!--DATA-->\n" + blocks + "<!--/DATA-->", src.read_text(), flags=re.S)
 page = re.sub(r"<!--I18N-->.*?<!--/I18N-->", lambda m: i18n, page, flags=re.S)
 src.write_text(page)
+# адреса сайту для пошукових систем (canonical, sitemap.xml, robots.txt, опис закладу); при зміні домену — змінити тут
+SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua"
+import json as _json
+_site = _json.loads((root/"site.json").read_text()) if (root/"site.json").exists() else {}
+_org = {
+    "@context": "https://schema.org", "@type": "School",
+    "name": "Кушницький ліцей",
+    "alternateName": ["Кушницький ліцей Керецьківської сільської ради", "Kushnytsia Lyceum"],
+    "url": SITE + "/", "logo": SITE + "/brand/logo.png", "image": SITE + "/brand/og-image.jpg",
+    "foundingDate": "1953",
+    "telephone": "+380314473393",
+    "email": _site.get("email") or "kyshnica-soh@ukr.net",
+    "address": {"@type": "PostalAddress", "streetAddress": "вул. Шкільна, 29", "addressLocality": "с. Кушниця",
+                "addressRegion": "Закарпатська область", "postalCode": "90151", "addressCountry": "UA"},
+    "sameAs": [u for u in ["https://www.facebook.com/1480116371853200", _site.get("telegram")] if u],
+}
+(root/"robots.txt").write_text("User-agent: *\nDisallow: /admin/\n\nSitemap: " + SITE + "/sitemap.xml\n")
+(root/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                '  <url><loc>' + SITE + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n</urlset>\n')
 head = ('<!doctype html>\n<html lang="uk">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<meta name="color-scheme" content="light dark">\n'
         '<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">\n'
         '<meta name="theme-color" content="#0e1613" media="(prefers-color-scheme: dark)">\n'
-        '<meta name="description" content="Кушницький ліцей (с. Кушниця, Закарпаття): новини, розклад, події, документи. Kushnytsia Lyceum: news, schedule, events.">\n'
+        '<meta name="description" content="Кушницький ліцей Керецьківської сільської ради, с. Кушниця, Хустський район, Закарпатська область: новини, розклад уроків і дзвінків, вчителі, вступ, документи. Kushnytsia Lyceum.">\n'
+        '<link rel="canonical" href="' + SITE + '/">\n'
+        # підтвердження власника сайту в Google Search Console
+        '<meta name="google-site-verification" content="-oFgTwzMq6SbGR4yYauMEXdXMyvgNHHdT_27S4eGG3Y">\n'
+        # для пошукових систем: що це школа, адреса, контакти (Schema.org)
+        '<script type="application/ld+json">' + _json.dumps(_org, ensure_ascii=False) + '</script>\n'
         # логотип: вкладка браузера, іконка на телефоні, прев'ю посилання в месенджерах і соцмережах
         '<link rel="icon" href="favicon.ico" sizes="48x48">\n'
         '<link rel="icon" href="brand/logo-192.png" type="image/png" sizes="192x192">\n'
@@ -32,7 +56,8 @@ head = ('<!doctype html>\n<html lang="uk">\n<head>\n<meta charset="utf-8">\n'
         '<meta property="og:type" content="website">\n'
         '<meta property="og:title" content="Кушницький ліцей">\n'
         '<meta property="og:description" content="Новини, розклад, події й документи ліцею в с. Кушниця, Закарпаття.">\n'
-        '<meta property="og:image" content="https://kushnytsia-lyceum.education.zakarpattia.ua/brand/og-image.jpg">\n'
+        '<meta property="og:url" content="' + SITE + '/">\n'
+        '<meta property="og:image" content="' + SITE + '/brand/og-image.jpg">\n'
         '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n</head>\n<body>\n')
 (root/"index.html").write_text(head + page + "\n</body>\n</html>\n")
 print("ok", len(page)//1024, "KB")

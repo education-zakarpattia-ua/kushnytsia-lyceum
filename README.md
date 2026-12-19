@@ -71,7 +71,7 @@
 
 Токен нікому не передавайте й не вставляйте в код, лише в Secrets.
 
-**Що забирається:** текст і одне головне фото допису (зберігається на сайті), посилання на допис. Якщо в дописі кілька фото, на сайті є кнопка «Усі фото у Facebook», для відео — «Переглянути відео у Facebook». На сайті перший рядок допису стає заголовком. Зберігаються всі дописи, без обмеження кількості (місця на GitHub Pages — до 1 ГБ — вистачить на кілька тисяч дописів з фото; поточний розмір видно в Settings → General або в `gh api repos/<власник>/<назва> --jq .size`, у КБ). Щоб лишати лише N найновіших, задайте змінну `FB_KEEP` (Settings → Variables), напр. `1000`: старіші дописи тоді зникають із сайту й адмін-панелі разом із фото й правками. Фото прихованих і видалених дописів прибираються автоматично. Щоб зберігати більше фото з допису, задайте змінну `FB_PHOTOS` (Settings → Variables), наприклад `3`.
+**Що забирається:** текст і до 5 фото допису (зберігаються на сайті або в Cloudflare R2 — див. нижче), посилання на допис. Якщо фото більше, на сайті є кнопка «Усі фото у Facebook», для відео — «Переглянути відео у Facebook». На сайті перший рядок допису стає заголовком. Зберігаються всі дописи, без обмеження кількості (місця на GitHub Pages — до 1 ГБ — вистачить на кілька тисяч дописів з фото; поточний розмір видно в Settings → General або в `gh api repos/<власник>/<назва> --jq .size`, у КБ). Щоб лишати лише N найновіших, задайте змінну `FB_KEEP` (Settings → Variables), напр. `1000`: старіші дописи тоді зникають із сайту й адмін-панелі разом із фото й правками. Фото прихованих і видалених дописів прибираються автоматично. Кількість фото з допису задає змінна `FB_PHOTOS` (Settings → Variables), за замовчуванням `5`.
 
 **Редагування й видалення новин з Facebook:** адмін-панель → **Новини** (спільний розділ із новинами, написаними вручну, див. «Адмін-панель: новини…»). Дописи з Facebook з'являються там самі після синхронізації. Якщо допис потім змінять у Facebook, нередаговані новини оновляться, а відредаговані лишаться у вашому варіанті.
 
@@ -84,6 +84,23 @@
 **Якщо синхронізація зламалась** (GitHub надішле листа про невдалий запуск): найчастіше токен став недійсним, бо змінили пароль Facebook або прибрали адміністратора сторінки. Повторіть кроки 2–5. Текст помилки видно у вкладці **Actions**.
 
 **Додатково:** змінна `FB_API_VERSION` (Settings → Variables), наприклад `v23.0`, фіксує версію Graph API; без неї береться версія застосунку.
+
+## Фото новин у Cloudflare R2 і копія на Google Диску
+
+Синхронізація бере з кожного допису Facebook до **5 фото** (змінна `FB_PHOTOS`); решту дивляться у Facebook. Щоб репозиторій сайту не розростався, фото можна зберігати в **Cloudflare R2** (безкоштовно до 10 ГБ, трафік не оплачується), а копію — на **Google Диску**. Поки R2 не налаштовано, фото, як і раніше, лягають у папку `images/`.
+
+**Cloudflare (один раз):**
+1. dash.cloudflare.com → **R2 Object Storage** → увімкнути R2 (Cloudflare може попросити платіжні дані навіть для безкоштовного обсягу) → **Create bucket** → назва `lyceum-media`.
+2. **Workers & Pages** → Create → Worker → назва `lyceum-media` → Deploy → **Edit code** → вставити вміст `cloudflare/media-worker.js` → Deploy.
+3. Worker → **Settings → Bindings** → Add → **R2 bucket**: Variable name `MEDIA`, bucket `lyceum-media`.
+4. Worker → **Settings → Variables and Secrets** → два секрети (тип Secret): `UPLOAD_TOKEN` і `BACKUP_TOKEN` — різні довгі випадкові рядки (40+ символів, напр. з генератора паролів). Збережіть їх у надійному місці.
+5. Перевірка: адреса Worker'а `https://lyceum-media.<ваш-обліковий-запис>.workers.dev/_list` має відповідати `Forbidden`.
+
+**GitHub:** Settings → Secrets and variables → Actions → секрет `MEDIA_TOKEN` (= `UPLOAD_TOKEN`) і змінна `MEDIA_URL` (адреса Worker'а без `/` у кінці). Якщо серед змінних є `FB_PHOTOS` зі значенням `1`, змініть на `5` або видаліть. Далі Actions → «Синхронізація новин з Facebook» → Run workflow: у журналі має бути «Збережено нових фото: N (у Cloudflare R2)». Для свіжих дописів, де було одне фото, синхронізація дотягне решту. Фото схованих чи видалених дописів вона прибирає з R2 (з Google Диска — ні).
+
+**Копія на Google Диск:** script.google.com → **Новий проєкт** → вставити `google/drive-backup.gs` → Зберегти → ⚙ **Налаштування проєкту → Властивості скрипта**: `MEDIA_URL` (адреса Worker'а), `BACKUP_TOKEN` (той самий, що у Worker'і), за бажанням `SITE_URL` (адреса сайту — тоді зберігається й список новин `posts.json`). Потім вибрати функцію **setup** → Виконати → дозволити доступ. Скрипт щогодини докачує нові фото в папку «Кушницький ліцей — резервна копія фото» (з тією ж структурою, що в R2: `fb/…`) і нічого з Диска не видаляє.
+
+**Якщо доступ до Cloudflare втрачено:** створіть нове сховище й Worker (кроки 1–4), завантажте в нього файли з папки на Диску з тими самими шляхами (`fb/…`), змініть `MEDIA_URL` і замініть стару адресу на нову в `posts.json`.
 
 ## Публікація на GitHub Pages
 
@@ -178,6 +195,16 @@ FB_PAGE_ID=... FB_PAGE_TOKEN=... node scripts/sync-facebook.mjs
 
 Перед першою публікацією Viber вимагає зареєструвати **вебхук**: https-адресу, яка відповідає кодом 200. Найпростіше зробити її в Cloudflare: **Workers & Pages → Create → Start with Hello World → Deploy** (назва, напр., `viber-hook`). Адресу на кшталт `https://viber-hook.<ваш-акаунт>.workers.dev` додайте в **Settings → Secrets and variables → Actions → Variables** як змінну `VIBER_WEBHOOK_URL`. Скрипт сам зареєструє її під час першої публікації. Скрипт підписує вебхук лише на службові події про помилки доставки; Worker «Hello World» їх просто ігнорує.
 
+## Пошук у Google і Bing
+
+`scripts/build.py` додає на сайт усе технічне для пошукових систем: опис сторінки, основну адресу (canonical), опис закладу у форматі Schema.org (назва, адреса, телефон, логотип, Facebook і Telegram), а також файли `robots.txt` (адмін-панель не індексується) і `sitemap.xml`. Адреса сайту для них — змінна `SITE` на початку `build.py`.
+
+Що зробити вручну (один раз):
+1. **Google Search Console** (search.google.com/search-console) → «Додати ресурс» → «Префікс URL» → адреса сайту. Спосіб підтвердження «HTML-тег»: скопіюйте значення `content` з тегу `google-site-verification` і додайте його в `build.py` (або надішліть розробнику) → після оновлення сайту натисніть «Підтвердити». Потім «Файли Sitemap» → `sitemap.xml`.
+2. **Bing Webmaster Tools** (bing.com/webmasters) → «Імпортувати з Google Search Console» (так сайт з’явиться і в DuckDuckGo).
+3. **Профіль у Google Картах** (business.google.com) — картка ліцею з адресою, телефоном і посиланням на сайт.
+4. Посилання на сайт зі сторінки Facebook (поле «Сайт»), Telegram, Viber, сайту громади й відділу освіти.
+
 ## Адреса сайту і власний домен
 
 Репозиторій: `education-zakarpattia-ua/kushnytsia-lyceum`. Сайт на GitHub Pages: `https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/`.
@@ -187,7 +214,7 @@ FB_PAGE_ID=... FB_PAGE_TOKEN=... node scripts/sync-facebook.mjs
 2. **DNS**: оскільки це піддомен, потрібен один запис **CNAME** `kushnytsia-lyceum.education.zakarpattia.ua` → `education-zakarpattia-ua.github.io` (без назви репозиторію). Записи A `185.199.108–111.153` потрібні лише для кореневого домену (без піддомену), тут їх не додають; `www`-запис теж не потрібен. Якщо DNS у Cloudflare, для запису вимкніть проксі (сіра хмарка), інакше GitHub не видасть сертифікат.
 3. **Репозиторій → Settings → Pages → Custom domain** → `kushnytsia-lyceum.education.zakarpattia.ua` → Save (GitHub перевірить DNS і сам додасть файл `CNAME` у репозиторій). Коли з'явиться сертифікат (від кількох хвилин до доби), увімкніть **Enforce HTTPS**.
 4. **Змінна** `SITE_URL` (Settings → Secrets and variables → Actions → Variables) = `https://kushnytsia-lyceum.education.zakarpattia.ua` без слеша в кінці.
-5. У `admin/config.yml` замініть `site_url` на `https://kushnytsia-lyceum.education.zakarpattia.ua/`, а в Cloudflare у Worker'і `sveltia-cms-auth` допишіть `kushnytsia-lyceum.education.zakarpattia.ua` у `ALLOWED_DOMAINS`.
+5. У `scripts/build.py` змініть `SITE`, а в `admin/config.yml` замініть `site_url` на `https://kushnytsia-lyceum.education.zakarpattia.ua/`, а в Cloudflare у Worker'і `sveltia-cms-auth` допишіть `kushnytsia-lyceum.education.zakarpattia.ua` у `ALLOWED_DOMAINS`.
 
 Кроки 3–5 робіть після того, як запрацює DNS: інакше github.io-адреса почне перенаправляти на домен, який ще не відкривається.
 
