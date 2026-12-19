@@ -800,12 +800,12 @@
       }
       out.push(cur); return out;
     };
-    let cols = { cls: 0, subj: 1, teach: 2, hours: 3, block: 4, dbl: 5, room: 6 };
+    let cols = { cls: 0, subj: 1, teach: 2, hours: 3, block: 4, dbl: 5, room: 6, pair: 7 };
     let start = 0;
     const h = split(lines[0]).map(low);
     if (h.some((x) => /клас/.test(x)) && h.some((x) => /предмет|дисципл/.test(x))) {
       const f = (re) => h.findIndex((x) => re.test(x));
-      cols = { cls: f(/клас/), subj: f(/предмет|дисципл/), teach: f(/вчител|педагог|викладач/), hours: f(/год/), block: f(/блок|груп|паралел/), dbl: f(/спарен/), room: f(/кабінет|аудитор/) };
+      cols = { cls: f(/клас/), subj: f(/предмет|дисципл/), teach: f(/вчител|педагог|викладач/), hours: f(/год/), block: f(/блок|груп|паралел/), dbl: f(/спарен/), room: f(/кабінет|аудитор/), pair: f(/^пара(?!лел)/) };
       start = 1;
     }
     const before = { classes: p.classes.length, subjects: p.subjects.length, teachers: p.teachers.length };
@@ -824,7 +824,7 @@
       rows.push({
         id: newId("l"), classes: uniq(clsNames.map((n) => addClass(p, n).id)), subject: addSubject(p, sname).id,
         teachers: uniq(teachers), hours, block: get("block"), double: /^(так|1|\+|x|х|yes|true|спарені)$/i.test(get("dbl")),
-        rooms: roomsL, pair: "", auto: false,
+        rooms: roomsL, pair: get("pair"), auto: false,
       });
     }
     for (const c of p.classes) if (!c.maxDay) c.maxDay = 0;
@@ -879,8 +879,9 @@
         continue;
       }
       for (const l of q.load.filter((x) => x.classes.includes(t.id))) {
-        // класи, які отримують цей рядок: усі нові класи, шаблон яких серед класів рядка
-        const targets = next.filter((m) => { const tm = tplOf(m); return tm && l.classes.includes(tm.id); });
+        // хто отримує рядок: спільне заняття кількох класів лишається спільним для їхніх наступників,
+        // а звичайний рядок кожен новий клас отримує окремо (навіть якщо в паралелі стало більше класів)
+        const targets = l.classes.length > 1 ? next.filter((m) => { const tm = tplOf(m); return tm && l.classes.includes(tm.id); }) : [n];
         const key = l.id + ">" + targets.map((m) => m.id).sort().join("+");
         if (done.has(key)) continue;
         done.add(key);
