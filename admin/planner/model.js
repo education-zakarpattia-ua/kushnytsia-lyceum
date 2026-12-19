@@ -800,6 +800,8 @@
       }
       out.push(cur); return out;
     };
+    const head0 = split(lines[0]).map(low);
+    if (!head0.some((x) => /^клас/.test(x)) && head0.some((x) => /предмет|дисципл/.test(x)) && head0.some(isClassName)) return parseMatrix(p, lines.map(split));
     let cols = { cls: 0, subj: 1, teach: 2, hours: 3, block: 4, dbl: 5, room: 6, pair: 7 };
     let start = 0;
     const h = split(lines[0]).map(low);
@@ -829,6 +831,55 @@
     }
     for (const c of p.classes) if (!c.maxDay) c.maxDay = 0;
     return { rows, errors, created: { classes: p.classes.length - before.classes, subjects: p.subjects.length - before.subjects, teachers: p.teachers.length - before.teachers } };
+  }
+
+  // назва класу в заголовку таблиці: 7, 10-А, 2-Б
+  const isClassName = (x) => /^(1[0-2]|[1-9])(\s*[-–]?\s*[а-яґєіїa-z])?$/i.test(str(x));
+
+  // Таблиця «вчитель + предмет × класи» (рядок — вчитель і його предмет, у клітинці класу — години).
+  // Без колонки «Вчитель» — навчальний план (предмет × класи) без вчителів.
+  // Той самий предмет у класі з однаковими годинами в кількох вчителів — урок за групами (одночасно).
+  function parseMatrix(p, rows) {
+    const h = rows[0].map(low);
+    const iS = h.findIndex((x) => /предмет|дисципл/.test(x)), iT = h.findIndex((x) => /вчител|педагог|викладач/.test(x));
+    const clsCols = h.map((x, i) => (i !== iS && i !== iT && isClassName(rows[0][i]) ? i : -1)).filter((i) => i >= 0);
+    const before = { classes: p.classes.length, subjects: p.subjects.length, teachers: p.teachers.length };
+    const errors = [];
+    const groups = new Map(); // клас|предмет → [{ teacher, hours }]
+    const order = [];
+    for (let r = 1; r < rows.length; r++) {
+      const c = rows[r].map(str);
+      const sname = c[iS] || "";
+      const tname = iT >= 0 ? c[iT] || "" : "";
+      const filled = clsCols.filter((i) => c[i]);
+      if (!sname) { if (filled.length || tname) errors.push(`Рядок ${r + 1}: немає предмета.`); continue; }
+      for (const i of filled) {
+        const hours = Math.round((Number(c[i].replace(",", ".")) || 0) * 2) / 2;
+        if (!(hours > 0)) { errors.push(`Рядок ${r + 1} (${sname}, ${rows[0][i]}): незрозумілі години «${c[i]}».`); continue; }
+        const key = low(normClassName(rows[0][i])) + "|" + low(sname);
+        if (!groups.has(key)) { groups.set(key, { cls: str(rows[0][i]), sname, list: [] }); order.push(key); }
+        groups.get(key).list.push({ tnames: tname.split(/[,;+]|\s\/\s/).map(str).filter(Boolean), hours });
+      }
+    }
+    // рядки — по класах у порядку колонок, у класі — у порядку таблиці (від нього залежать пари через тиждень)
+    const colOrder = clsCols.map((i) => low(normClassName(rows[0][i])));
+    order.sort((a, b) => colOrder.indexOf(a.split("|")[0]) - colOrder.indexOf(b.split("|")[0]));
+    // пари «через тиждень» у таблиці не вказуються — беремо ті, що вже налаштовані в планувальнику
+    const oldPair = new Map(p.load.filter((l) => l.pair && l.classes.length === 1).map((l) => [l.classes[0] + "|" + l.subject, l.pair]));
+    const out = [];
+    for (const key of order) {
+      const g = groups.get(key);
+      const byHours = new Map();
+      for (const x of g.list) { if (!byHours.has(x.hours)) byHours.set(x.hours, []); byHours.get(x.hours).push(...x.tnames); }
+      for (const [hours, tnames] of byHours) {
+        const cid = addClass(p, g.cls).id, sid = addSubject(p, g.sname).id;
+        out.push({
+          id: newId("l"), classes: [cid], subject: sid,
+          teachers: uniq(tnames.map((n) => findTeacher(p, n, true).id)), hours, block: "", double: false, rooms: [], pair: hours % 1 ? oldPair.get(cid + "|" + sid) || "" : "", auto: false,
+        });
+      }
+    }
+    return { rows: out, errors, created: { classes: p.classes.length - before.classes, subjects: p.subjects.length - before.subjects, teachers: p.teachers.length - before.teachers } };
   }
 
   // ---------- наступний навчальний рік ----------

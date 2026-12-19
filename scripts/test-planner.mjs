@@ -267,5 +267,24 @@ assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист
   }
   const halves = p.load.filter((l) => l.pair).length;
   console.log(`Вставка з таблиці: ${p.load.length} рядків, ${want.length} уроків, міток пар: ${halves} — ті самі уроки`);
+  // таблиця «вчитель + предмет × класи»: рядок на вчителя й предмет, групи — той самий предмет у класі з тими самими годинами
+  const cls = p.classes.slice().sort(M.classSort);
+  const mrows = new Map();
+  for (const l of p.load) for (const t of l.teachers) {
+    const k = Lt.get(t) + "|" + Ls.get(l.subject);
+    if (!mrows.has(k)) mrows.set(k, [Lt.get(t), Ls.get(l.subject), ...cls.map(() => "")]);
+    const r = mrows.get(k), i = 2 + cls.findIndex((c) => c.id === l.classes[0]);
+    r[i] = String((Number(String(r[i]).replace(",", ".")) || 0) + l.hours).replace(".", ",");
+  }
+  const matrix = [["Вчитель", "Предмет", ...cls.map((c) => c.name), "Разом"], ...[...mrows.values()].map((r) => [...r, "1"])].map((r) => r.join("\t")).join("\n");
+  const q3 = M.fromSite(site);
+  const res3 = M.parsePaste(q3, matrix);
+  assert.equal(res3.errors.length, 0, "таблиця вчителів без помилок");
+  q3.load = res3.rows;
+  M.normalize(q3);
+  // порядок рядків тут за вчителями, тож який предмет пари йде першим тижнем, може помінятися
+  const unordered = (list) => list.map((x) => x.split(" | ").sort().join(" | ")).sort();
+  assert.deepEqual(unordered(sig(q3)), unordered(want), "таблиця вчителів дає ті самі уроки (пари через тиждень беруться з планувальника)");
+  console.log(`Таблиця «вчитель + предмет × класи»: ${mrows.size} рядків — ті самі ${want.length} уроків`);
 }
 console.log("Усі перевірки пройдено.");
