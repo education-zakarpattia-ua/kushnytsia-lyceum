@@ -217,6 +217,11 @@ table.pivot th, table.pivot td { border: 1px solid var(--line); padding: 4px 8px
 table.pivot thead th { background: var(--surface2); position: sticky; top: 0; }
 table.pivot td { text-align: center; font-variant-numeric: tabular-nums; min-width: 46px; }
 table.pivot td.miss { background: var(--warn-bg); }
+table.pivot td:has(input.ph) { padding: 0; }
+table.pivot input.ph { width: 52px; height: 30px; border: 1px solid transparent; background: transparent; text-align: center; font: inherit; color: inherit; border-radius: 4px; padding: 0; }
+table.pivot input.ph:hover { border-color: var(--line); }
+table.pivot input.ph:focus { border-color: var(--accent); background: var(--surface); outline: none; }
+table.pivot td.ro { color: var(--muted); cursor: help; }
 table.pivot th:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
 
 /* список проблем */

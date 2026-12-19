@@ -150,12 +150,40 @@ assert.ok(comp2.init.every((s) => s >= 0), "збережені слоти зна
 console.log(`Експорт у rozklad.json: ${rz.classes.length} класів, ок. CSV: ${M.toCSVClasses(p, comp, slots).length} байт, вчителі: ${M.toCSVTeachers(p, comp, slots).length} байт`);
 
 // ---------- 4. профільні групи і наступний рік ----------
-const q = M.promote(p, { lastGrade: 12 }).project;
+const promoted = M.promote(p, { lastGrade: 12 });
+const q = promoted.project;
 console.log(`Наступний рік: ${q.classes.map((c) => c.name).join(", ")}; рядків ${q.load.length}`);
 assert.ok(q.classes.some((c) => c.name === "12"), "є 12 клас");
 // кожен новий клас отримує власні рядки, навіть коли в паралелі стало більше класів (2-А, 2-Б → 3-А, 3-Б при одному 3 класі),
 // а вчителі переходять разом із класом
 if (!p.load.some((l) => l.classes.length > 1)) assert.ok(q.load.every((l) => l.classes.length === 1), "у чернетці немає випадкових спільних занять");
+// перехід 4 → 5: вчитель початкових класів не йде в 5 клас, а набирає новий 1 клас (підказка), класні керівники — з класами
+{
+  const nm = (proj) => new Map(proj.teachers.map((t) => [t.id, t]));
+  const Tq = nm(q), Tp = nm(p);
+  const primary = (t) => /початков/i.test((t || {}).role || "");
+  const rowsOf = (proj, name) => { const c = proj.classes.find((x) => x.name === name); return c ? proj.load.filter((l) => l.classes.includes(c.id)) : []; };
+  for (const c of q.classes.filter((x) => M.parseClassName(x.name).grade === 5)) {
+    assert.ok(rowsOf(q, c.name).every((l) => !l.teachers.some((t) => primary(Tq.get(t)))), `${c.name}: без вчителів початкових класів`);
+    assert.equal(c.head, "", `${c.name}: класного керівника треба вибрати`);
+  }
+  const first = q.classes.find((x) => M.parseClassName(x.name).grade === 1);
+  const old4 = p.classes.filter((x) => M.parseClassName(x.name).grade === 4).map((x) => x.head);
+  assert.ok(old4.includes(first.head), "новий 1 клас: класний керівник — вчитель, що випускає 4 клас");
+  assert.ok(rowsOf(q, first.name).every((l) => l.auto), "новий 1 клас — підказки");
+  assert.ok(promoted.stats.kept > promoted.stats.guessed, "більшість вчителів переходить разом з класами");
+  // навчальний план — з паралелі: інформатика в майбутньому 7 класі — як у теперішньому 7-му, вчителі — ті, що вели в 6-му
+  const subjId = (proj) => (proj.subjects.find((x) => x.name === "Інформатика") || {}).id;
+  const inf = (proj, name) => rowsOf(proj, name).find((l) => l.subject === subjId(proj));
+  const now7 = inf(p, "7"), from6 = inf(p, "6-А"), next7 = q.classes.find((x) => /^7/.test(x.name) && x.name.endsWith("А")) || q.classes.find((x) => x.name === "7");
+  if (now7 && from6 && next7) {
+    const r = inf(q, next7.name);
+    assert.equal(r.hours, now7.hours, "години — з навчального плану паралелі");
+    assert.deepEqual(r.teachers.map((t) => Tq.get(t).name).sort(), from6.teachers.map((t) => Tp.get(t).name).sort(), "вчителі переходять з класом");
+    assert.equal(r.auto, false, "той самий вчитель — не підказка");
+  }
+  console.log(`Перехід на наступний рік: вчителі з класом — ${promoted.stats.kept}, підказки — ${promoted.stats.guessed}, без вчителя — ${promoted.stats.empty}; класних керівників треба вибрати: ${promoted.stats.headsNeeded.join(", ") || "—"}`);
+}
 for (const [from, to] of [["2-А", "3-А"], ["2-Б", "3-Б"]]) {
   const a0 = p.classes.find((c) => c.name === from), a1 = q.classes.find((c) => c.name === to);
   if (!a0 || !a1) continue;

@@ -885,24 +885,45 @@
   // ---------- наступний навчальний рік ----------
   // Класи переходять на рік вище; випускники (lastGrade) вибувають; додається новий 1 клас.
   // Навчальний план (предмети й години) кожного класу береться з теперішнього класу тієї ж паралелі,
-  // вчителі — ті, що вели предмет у цьому класі (наступність), інакше вчитель з того плану.
+  // вчителі — ті, що вели предмет у цьому класі (наступність), інакше вчитель з того плану (підказка).
+  // Класні керівники переходять разом із класами. Виняток — перехід з 4 у 5 клас: вчитель початкових
+  // класів лишається в початковій школі й набирає новий 1 клас (підказка), а 5 клас отримує предметників.
   function promote(p, opts) {
     opts = opts || {};
     const lastGrade = opts.lastGrade || 11;
     const q = normalize(JSON.parse(JSON.stringify(p)));
-    const subj = byId(q.subjects);
+    const subj = byId(q.subjects), tch = byId(q.teachers);
+    const primaryT = (tid) => /початков/i.test((tch.get(tid) || {}).role || "");
+    const primaryName = (name) => { const t = name ? findTeacher(q, name, false) : null; return !!t && primaryT(t.id); };
     const old = q.classes.map((c) => Object.assign({}, c, parseClassName(c.name)));
+    const stats = { kept: 0, guessed: 0, empty: 0, headsKept: 0, headsNeeded: [], headsSuggested: [] };
     const fam = (sid) => { const s = subj.get(sid); return s ? FAMILIES.findIndex((f) => f.subj.test(s.name)) : -1; };
     const next = [];
     const mapOldToNew = new Map(); // старий клас → новий (той самий колектив)
     for (const c of old) {
       if (!c.grade || c.grade + 1 > lastGrade) continue;
-      const n = { id: newId("c"), name: "", grade: c.grade + 1, letter: c.letter, maxDay: 0, start: c.start || 1, head: c.head, from: c.id };
+      // з 4 у 5 клас класний керівник-«початківець» не переходить
+      const head = c.grade + 1 >= 5 && c.grade < 5 && primaryName(c.head) ? "" : c.head;
+      const n = { id: newId("c"), name: "", grade: c.grade + 1, letter: c.letter, maxDay: 0, start: c.start || 1, head, from: c.id };
       next.push(n); mapOldToNew.set(c.id, n);
     }
     const firstTpl = old.filter((c) => c.grade === 1);
     const firsts = (firstTpl.length ? firstTpl : [{ letter: "" }]).map((t) => ({ id: newId("c"), name: "", grade: 1, letter: t.letter, maxDay: 0, start: 1, head: "", from: null, tpl: t.id }));
     next.unshift(...firsts);
+    // вчителі початкових класів, які випускають 4 клас, — підказка для нових 1 класів (за літерою, інакше по черзі)
+    const freed = old.filter((c) => c.grade === 4).map((c) => {
+      const h = new Map();
+      for (const l of q.load) if (l.classes.includes(c.id)) for (const t of l.teachers) if (primaryT(t)) h.set(t, (h.get(t) || 0) + l.hours);
+      const main = [...h].sort((a, b) => b[1] - a[1])[0];
+      return { letter: c.letter, teacher: main ? main[0] : "" };
+    }).filter((x) => x.teacher);
+    firsts.forEach((n, i) => {
+      const f = freed.find((x) => x.letter && x.letter === n.letter && !x.used) || freed.find((x) => !x.used);
+      if (!f) return;
+      f.used = true;
+      n.freed = f.teacher;
+      n.head = (tch.get(f.teacher) || {}).name || "";
+    });
     const perGrade = {};
     next.forEach((n) => { perGrade[n.grade] = (perGrade[n.grade] || 0) + 1; });
     next.forEach((n) => { n.name = perGrade[n.grade] > 1 ? `${n.grade}-${n.letter || "А"}` : String(n.grade); });
@@ -937,23 +958,43 @@
         if (done.has(key)) continue;
         done.add(key);
         let teachers = l.teachers.slice();
-        let auto = l.auto;
+        let auto = l.auto || teachers.length > 0, kept = false;
         if (targets.length === 1 && own.length) {
-          const same = own.find((x) => x.subject === l.subject && x.teachers.length) || own.find((x) => fam(x.subject) >= 0 && fam(x.subject) === fam(l.subject) && x.teachers.length);
-          if (same) { teachers = same.teachers.slice(); auto = same.auto; }
+          // вчитель початкових класів у 5 клас не переходить
+          const usable = (x) => x.teachers.length && !(n.grade >= 5 && x.teachers.every(primaryT));
+          const exact = own.find((x) => x.subject === l.subject && usable(x));
+          const same = exact || own.find((x) => fam(x.subject) >= 0 && fam(x.subject) === fam(l.subject) && usable(x));
+          if (same) {
+            teachers = same.teachers.filter((t) => !(n.grade >= 5 && primaryT(t)));
+            // груп у плані більше — решту вчителів беремо з плану паралелі
+            for (const t of l.teachers) if (teachers.length < l.teachers.length && !teachers.includes(t)) teachers.push(t);
+            // той самий предмет і ті самі вчителі — наступність; схожий предмет чи доповнені групи — підказка
+            kept = !!exact && teachers.every((t) => same.teachers.includes(t));
+            auto = kept ? same.auto : true;
+          }
         }
-        if (!n.from) { teachers = []; auto = false; }
+        if (!n.from) {
+          // новий 1 клас: замість теперішнього вчителя 1 класу (він іде з класом далі) — вчитель, що випускає 4 клас
+          teachers = n.freed && teachers.length && teachers.every(primaryT) ? [n.freed] : teachers;
+          auto = teachers.length > 0;
+        }
+        if (kept) stats.kept++; else if (teachers.length) stats.guessed++; else stats.empty++;
         load.push(Object.assign({}, l, { id: newId("l"), classes: targets.map((m) => m.id), teachers, auto, pair: l.pair }));
       }
     }
     q.classes = next.map((n) => ({ id: n.id, name: n.name, maxDay: 0, start: n.start, head: n.head || "" }));
+    for (const n of next) {
+      if (!n.from) { if (n.head) stats.headsSuggested.push(n.name); else stats.headsNeeded.push(n.name); }
+      else if (n.head) stats.headsKept++;
+      else stats.headsNeeded.push(n.name);
+    }
     q.load = load;
     for (const c of q.classes) c.maxDay = defaultMaxDay(q, c);
     q.timetable = { slots: {}, locked: [], at: "" };
     q.name = opts.name || (p.name.replace(/(\d{4})\s*\/\s*(\d{4})/, (m, a, b) => `${+a + 1}/${+b + 1}`) + (/\d{4}\s*\/\s*\d{4}/.test(p.name) ? "" : " — наступний рік") + " (чернетка)");
     q.site = Object.assign({}, q.site, { terms: [], holidays: [] });
     normalize(q);
-    return { project: q, warnings };
+    return { project: q, warnings, stats };
   }
 
   // ---------- зразок для профільної школи ----------
