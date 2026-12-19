@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /admin/
+
+Sitemap: https://kushnytsia-lyceum.education.zakarpattia.ua/sitemap.xml

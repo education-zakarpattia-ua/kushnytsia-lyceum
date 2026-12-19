@@ -195,6 +195,16 @@ FB_PAGE_ID=... FB_PAGE_TOKEN=... node scripts/sync-facebook.mjs
 
 Перед першою публікацією Viber вимагає зареєструвати **вебхук**: https-адресу, яка відповідає кодом 200. Найпростіше зробити її в Cloudflare: **Workers & Pages → Create → Start with Hello World → Deploy** (назва, напр., `viber-hook`). Адресу на кшталт `https://viber-hook.<ваш-акаунт>.workers.dev` додайте в **Settings → Secrets and variables → Actions → Variables** як змінну `VIBER_WEBHOOK_URL`. Скрипт сам зареєструє її під час першої публікації. Скрипт підписує вебхук лише на службові події про помилки доставки; Worker «Hello World» їх просто ігнорує.
 
+## Пошук у Google і Bing
+
+`scripts/build.py` додає на сайт усе технічне для пошукових систем: опис сторінки, основну адресу (canonical), опис закладу у форматі Schema.org (назва, адреса, телефон, логотип, Facebook і Telegram), а також файли `robots.txt` (адмін-панель не індексується) і `sitemap.xml`. Адреса сайту для них — змінна `SITE` на початку `build.py`.
+
+Що зробити вручну (один раз):
+1. **Google Search Console** (search.google.com/search-console) → «Додати ресурс» → «Префікс URL» → адреса сайту. Спосіб підтвердження «HTML-тег»: скопіюйте значення `content` з тегу `google-site-verification` і додайте його в `build.py` (або надішліть розробнику) → після оновлення сайту натисніть «Підтвердити». Потім «Файли Sitemap» → `sitemap.xml`.
+2. **Bing Webmaster Tools** (bing.com/webmasters) → «Імпортувати з Google Search Console» (так сайт з’явиться і в DuckDuckGo).
+3. **Профіль у Google Картах** (business.google.com) — картка ліцею з адресою, телефоном і посиланням на сайт.
+4. Посилання на сайт зі сторінки Facebook (поле «Сайт»), Telegram, Viber, сайту громади й відділу освіти.
+
 ## Адреса сайту і власний домен
 
 Репозиторій: `education-zakarpattia-ua/kushnytsia-lyceum`. Сайт на GitHub Pages: `https://education-zakarpattia-ua.github.io/kushnytsia-lyceum/`.
@@ -204,7 +214,7 @@ FB_PAGE_ID=... FB_PAGE_TOKEN=... node scripts/sync-facebook.mjs
 2. **DNS**: оскільки це піддомен, потрібен один запис **CNAME** `kushnytsia-lyceum.education.zakarpattia.ua` → `education-zakarpattia-ua.github.io` (без назви репозиторію). Записи A `185.199.108–111.153` потрібні лише для кореневого домену (без піддомену), тут їх не додають; `www`-запис теж не потрібен. Якщо DNS у Cloudflare, для запису вимкніть проксі (сіра хмарка), інакше GitHub не видасть сертифікат.
 3. **Репозиторій → Settings → Pages → Custom domain** → `kushnytsia-lyceum.education.zakarpattia.ua` → Save (GitHub перевірить DNS і сам додасть файл `CNAME` у репозиторій). Коли з'явиться сертифікат (від кількох хвилин до доби), увімкніть **Enforce HTTPS**.
 4. **Змінна** `SITE_URL` (Settings → Secrets and variables → Actions → Variables) = `https://kushnytsia-lyceum.education.zakarpattia.ua` без слеша в кінці.
-5. У `admin/config.yml` замініть `site_url` на `https://kushnytsia-lyceum.education.zakarpattia.ua/`, а в Cloudflare у Worker'і `sveltia-cms-auth` допишіть `kushnytsia-lyceum.education.zakarpattia.ua` у `ALLOWED_DOMAINS`.
+5. У `scripts/build.py` змініть `SITE`, а в `admin/config.yml` замініть `site_url` на `https://kushnytsia-lyceum.education.zakarpattia.ua/`, а в Cloudflare у Worker'і `sveltia-cms-auth` допишіть `kushnytsia-lyceum.education.zakarpattia.ua` у `ALLOWED_DOMAINS`.
 
 Кроки 3–5 робіть після того, як запрацює DNS: інакше github.io-адреса почне перенаправляти на домен, який ще не відкривається.
 
