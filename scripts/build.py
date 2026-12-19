@@ -39,6 +39,8 @@ head = ('<!doctype html>\n<html lang="uk">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="theme-color" content="#0e1613" media="(prefers-color-scheme: dark)">\n'
         '<meta name="description" content="Кушницький ліцей Керецьківської сільської ради, с. Кушниця, Хустський район, Закарпатська область: новини, розклад уроків і дзвінків, вчителі, вступ, документи. Kushnytsia Lyceum.">\n'
         '<link rel="canonical" href="' + SITE + '/">\n'
+        # підтвердження власника сайту в Google Search Console
+        '<meta name="google-site-verification" content="-oFgTwzMq6SbGR4yYauMEXdXMyvgNHHdT_27S4eGG3Y">\n'
         # для пошукових систем: що це школа, адреса, контакти (Schema.org)
         '<script type="application/ld+json">' + _json.dumps(_org, ensure_ascii=False) + '</script>\n'
         # логотип: вкладка браузера, іконка на телефоні, прев'ю посилання в месенджерах і соцмережах
