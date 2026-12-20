@@ -38,10 +38,10 @@
   let C = null, slots = null, eng = null, rep = null, sel = null, hints = null;
   let job = null, worker = null;
   const undoS = [], redoS = [];
-  const ui = Object.assign({ tab: "timetable", view: "classes", cls: "", teacher: "", time: 30, lf: { cls: "", teacher: "", q: "", none: false, auto: false }, loadView: "list", onlyLoaded: true }, (() => { try { return JSON.parse(store.get(K_UI) || "{}"); } catch (e) { return {}; } })());
+  const ui = Object.assign({ tab: "timetable", view: "classes", cls: "", teacher: "", time: 30, lf: { cls: "", teacher: "", q: "", none: false, auto: false }, loadView: "list", onlyLoaded: true, planPar: true }, (() => { try { return JSON.parse(store.get(K_UI) || "{}"); } catch (e) { return {}; } })());
   ui.lf = Object.assign({ cls: "", teacher: "", q: "", none: false, auto: false }, ui.lf || {});
 
-  function saveUi() { store.set(K_UI, JSON.stringify({ tab: ui.tab, view: ui.view, cls: ui.cls, teacher: ui.teacher, time: ui.time, lf: ui.lf, loadView: ui.loadView, onlyLoaded: ui.onlyLoaded })); }
+  function saveUi() { store.set(K_UI, JSON.stringify({ tab: ui.tab, view: ui.view, cls: ui.cls, teacher: ui.teacher, time: ui.time, lf: ui.lf, loadView: ui.loadView, onlyLoaded: ui.onlyLoaded, planPar: ui.planPar })); }
   function setStatus(t) { const el = $("#status"); if (el) el.textContent = t; }
 
   function persist() {
@@ -818,21 +818,62 @@
     return head + dl + `<section class="panel"><div class="scroll"><table class="data"><thead><tr><th>Клас(и)</th><th>Предмет</th><th>Вчитель (групи)</th><th>Год/тиж</th><th>Блок</th><th>Пара</th><th>Спар.</th><th>Кабінет</th><th></th></tr></thead><tbody>${body || `<tr><td colspan="9" class="muted" style="padding:16px">Нічого не знайдено.</td></tr>`}</tbody></table></div></section>`;
   }
 
+  // Навчальний план: години предмета в кожному класі; клітинку можна змінити (для класу або всієї паралелі)
+  let planExtra = []; // предмети, щойно додані в план (ще без годин)
   function planHTML(L, sortedCls) {
-    const subjects = P.subjects.filter((s) => P.load.some((l) => l.subject === s.id));
-    let h = `<section class="panel"><p class="help">Скільки годин кожного предмета в кожному класі (рядки кількох класів враховано в кожному). Жовтим — є години без вчителя.</p><div class="scroll"><table class="pivot"><thead><tr><th>Предмет</th>${sortedCls.map((c) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
+    planExtra = planExtra.filter((id) => P.subjects.some((s) => s.id === id));
+    const subjects = P.subjects.filter((s) => P.load.some((l) => l.subject === s.id) || planExtra.includes(s.id));
+    let h = `<section class="panel"><div class="row"><p class="help" style="margin:0 auto 0 0">Години кожного предмета в кожному класі. Клацніть клітинку й змініть години (0,5 — урок через тиждень); порожньо — предмета в класі немає. Новий рядок отримує вчителя з паралелі як підказку або лишається без вчителя — його видно в «Списку». Жовтим — є години без вчителя.</p>
+      <label class="chk"><input type="checkbox" data-act="plan-par" ${ui.planPar ? "checked" : ""}>однаково для всієї паралелі (5-А і 5-Б)</label></div>
+      <div class="scroll" style="margin-top:8px"><table class="pivot"><thead><tr><th>Предмет</th>${sortedCls.map((c) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
     for (const s of subjects) {
       h += `<tr><th>${esc(s.name)}</th>`;
       for (const c of sortedCls) {
         const rows = P.load.filter((l) => l.subject === s.id && l.classes.includes(c.id));
         const hrs = rows.reduce((a, l) => a + l.hours, 0);
         const miss = rows.some((l) => !l.teachers.length);
-        h += `<td class="${miss ? "miss" : ""}" title="${esc(rows.map((l) => l.teachers.map((t) => (L.t.get(t) || {}).name).join(", ") || "без вчителя").join("; "))}">${hrs ? fmt(hrs) : ""}</td>`;
+        const who = rows.map((l) => l.teachers.map((t) => (L.t.get(t) || {}).name).join(", ") || "без вчителя").join("; ");
+        const editable = !rows.length || (rows.length === 1 && rows[0].classes.length === 1 && !rows[0].block);
+        h += editable
+          ? `<td class="${miss ? "miss" : ""}"><input class="ph" type="text" inputmode="decimal" data-pc="${c.id}" data-ps="${s.id}" data-fk="pc:${c.id}:${s.id}" value="${hrs ? fmt(hrs) : ""}" aria-label="${esc(s.name)}, ${esc(c.name)}: годин на тиждень" title="${esc(who || "немає в навантаженні")}"></td>`
+          : `<td class="ro ${miss ? "miss" : ""}" title="${esc(who)}. Кілька рядків або спільне заняття — змінюйте у «Списку»">${fmt(hrs)}</td>`;
       }
       h += "</tr>";
     }
     h += `<tr><th>Разом годин</th>${sortedCls.map((c) => `<td><b>${fmt(M.classSlots(P, c.id).hours)}</b></td>`).join("")}</tr>`;
-    return h + "</tbody></table></div></section>";
+    h += `</tbody></table></div>
+      <div class="row" style="margin-top:10px"><label class="field" style="width:320px"><span>Додати предмет у план</span><input type="text" data-act="plan-add" list="dl-subjects" placeholder="назва предмета"></label></div></section>`;
+    return h;
+  }
+
+  function planEdit(t) {
+    const cid = t.dataset.pc, sid = t.dataset.ps, raw = t.value.trim();
+    const h = raw === "" ? 0 : Math.round((Number(raw.replace(",", ".")) || 0) * 2) / 2;
+    if (raw !== "" && !(h > 0)) { toast("Години: число, кратне 0,5 (0,5 — урок через тиждень); порожньо — предмета немає"); render(); return; }
+    const c0 = P.classes.find((c) => c.id === cid);
+    if (!c0) return;
+    const grade = (c) => M.parseClassName(c.name).grade;
+    const g = grade(c0);
+    const targets = ui.planPar && g ? P.classes.filter((c) => grade(c) === g).sort(M.classSort) : [c0];
+    const done = [], skipped = [];
+    let noTeacher = 0;
+    change(() => {
+      for (const c of targets) {
+        const rows = P.load.filter((l) => l.subject === sid && l.classes.includes(c.id));
+        if (rows.length > 1 || (rows[0] && (rows[0].classes.length > 1 || rows[0].block))) { skipped.push(c.name); continue; }
+        const r = rows[0];
+        if (!h) { if (r) { P.load = P.load.filter((l) => l !== r); done.push(c.name); } continue; }
+        if (r) { if (r.hours !== h) { r.hours = h; if (!(h % 1)) r.pair = ""; done.push(c.name); } continue; }
+        // вчитель-підказка: той, хто веде цей предмет у паралелі
+        const near = P.load.find((l) => l.subject === sid && l.teachers.length && l.classes.some((x) => { const cc = P.classes.find((k) => k.id === x); return cc && grade(cc) === g; }));
+        if (!near) noTeacher++;
+        P.load.push({ id: M.newId("l"), classes: [c.id], subject: sid, teachers: near ? near.teachers.slice() : [], hours: h, block: "", double: false, rooms: [], pair: "", auto: !!near });
+        done.push(c.name);
+      }
+    });
+    const sname = (P.subjects.find((x) => x.id === sid) || {}).name || "";
+    const msg = done.length ? `${sname}: ${done.join(", ")} — ${h ? fmt(h) + " год" : "прибрано"}` : "Нічого не змінено";
+    toast(msg + (noTeacher ? `; без вчителя: ${noTeacher} — вкажіть у «Списку»` : "") + (skipped.length ? `; ${skipped.join(", ")}: кілька рядків — змінюйте у «Списку»` : ""), 5000);
   }
 
   function onLoadChange(t) {
@@ -1126,7 +1167,8 @@
   }
 
   function pasteDialog() {
-    openDialog("Вставити навантаження з Excel", `<p class="help">Скопіюйте в Excel чи Google Таблиці колонки <b>Клас, Предмет, Вчитель, Години</b> (і за потреби <b>Блок, Спарені, Кабінет</b>) і вставте сюди. Заголовок необов'язковий. Кілька класів — через кому (<code>10-А, 10-Б</code>); групи — кілька вчителів через кому; години — <code>3</code>, <code>1,5</code>, <code>0,5</code>. Нові класи, предмети й вчителі додадуться самі.</p>
+    openDialog("Вставити навантаження з Excel", `<p class="help">Скопіюйте в Excel чи Google Таблиці колонки <b>Клас, Предмет, Вчитель, Години</b> (і за потреби <b>Блок, Спарені, Кабінет, Пара</b>) і вставте сюди. Заголовок необов'язковий; з ним колонки можна ставити в будь-якому порядку. Кілька класів — через кому (<code>10-А, 10-Б</code>); групи — кілька вчителів через кому; години — <code>3</code>, <code>1,5</code>, <code>0,5</code>; пара — однакова мітка (<code>ч1</code>) у двох половинках, що чергуються щотижня, або <code>—</code>, якщо другого тижня уроку немає. Нові класи, предмети й вчителі додадуться самі.</p>
+      <p class="help">Можна вставити й таблицю <b>Вчитель, Предмет, 1, 2-А, … 11</b> (рядок — вчитель і його предмет, у колонці класу — години). Той самий предмет у класі з однаковими годинами в кількох вчителів — урок за групами; пари «через тиждень» лишаються такі, як налаштовані в планувальнику.</p>
       <textarea id="pasteText" placeholder="Клас&#9;Предмет&#9;Вчитель&#9;Години&#10;5-А&#9;Математика&#9;Гецко Марія Михайлівна&#9;4&#10;7&#9;Інформатика&#9;Остолош В. В., Калинич Л. Ю.&#9;1"></textarea>
       <label class="chk"><input type="checkbox" id="pasteReplace"> замінити все навантаження (інакше — додати)</label>
       <p id="pasteInfo" class="small muted"></p>`,
@@ -1148,15 +1190,33 @@
   }
 
   function nextYearDialog() {
-    openDialog("Чернетка на наступний навчальний рік", `<p>Класи перейдуть на рік вище: 5-А → 6-А, …; випускники вибувають, додається новий 1 клас. <b>Навчальний план</b> кожного класу береться з теперішньої паралелі (майбутній 8 клас отримає предмети й години теперішнього 8-го), <b>вчителі</b> — ті, що вели предмет у цьому класі цього року. Розклад скинеться, поточний проєкт лишиться без змін — чернетка відкриється окремим проєктом.</p>
-      <label class="field" style="max-width:420px"><span>Останній клас школи</span><select id="lastGrade"><option value="11">11 — як зараз</option><option value="12">12 — повна загальна середня освіта (10–12 профільні)</option></select></label>
-      <p class="help" style="margin-top:12px">Для профільних 10–12 класів: предмети профілю й вибіркові курси вчаться групами — у планувальнику це <b>блоки</b> (вкладка «Класи» → «Профільні групи»). Якщо в паралелі буде два класи з різними профілями, групи можуть збиратися з обох класів — це теж блок, лише з двома класами в рядку.</p>`,
+    openDialog("Чернетка на наступний навчальний рік", `<p>Класи перейдуть на рік вище (5-А → 6-А …), випускники вибувають, додається новий 1 клас. Теперішній проєкт лишиться без змін — чернетка відкриється окремим проєктом, розклад у ній треба буде скласти заново.</p>
+      <ul class="plain help" style="padding-left:1.2em;list-style:disc">
+        <li><b>Вчителі</b> переходять разом зі своїми класами: хто вів предмет у 6-А, веде його в 7-А.</li>
+        <li><b>Класні керівники</b> лишаються зі своїми класами.</li>
+        <li><b>Години</b> беруться з навчального плану паралелі: майбутній 7 клас отримає предмети й години теперішнього 7-го (інформатика 1 год — як була). Змінити їх можна у вкладці «Навантаження» → «Навчальний план».</li>
+        <li>Перехід <b>з 4 у 5 клас</b>: вчителька початкових класів лишається в початковій школі й набирає новий 1 клас (підказка), а 5 клас отримує предметників.</li>
+        <li>Нові предмети класу (напр. хімія в 7-му) отримують вчителя з паралелі — це <b>підказки</b>, їх видно жовтим.</li>
+      </ul>
+      <label class="field" style="max-width:420px;margin-top:10px"><span>Останній клас школи</span><select id="lastGrade"><option value="11">11 — як зараз</option><option value="12">12 — повна загальна середня освіта (10–12 профільні)</option></select></label>
+      <p class="help" style="margin-top:12px">Для профільних 10–12 класів предмети профілю й вибіркові курси вчаться групами — у планувальнику це <b>блоки</b> (вкладка «Класи» → «Профільні групи»).</p>`,
     [{ label: "Скасувати" }, { label: "Створити чернетку", cls: "primary", action: () => {
       const res = M.promote(P, { lastGrade: Number($("#lastGrade").value) });
       delete res.project.variant; // чернетка наступного року — новий проєкт, не той самий варіант
       openProject(res.project);
       ui.tab = "classes"; render();
-      setTimeout(() => openDialog("Чернетку створено", `<p>Класи: ${esc(res.project.classes.map((c) => c.name).join(", "))}.</p>${res.warnings.length ? `<ul class="plain">${res.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}<p class="help">Перевірте години (навчальний план може змінитися) і вчителів, потім складіть розклад. Попередній проєкт — у меню «Файл → Проєкти».</p>`, [{ label: "Добре", cls: "primary" }]), 60);
+      const st = res.stats || { kept: 0, guessed: 0, empty: 0, headsKept: 0, headsNeeded: [], headsSuggested: [] };
+      const items = [
+        `<li>Вчителі перейшли разом з класами: <b>${st.kept}</b> ${plural(st.kept, "рядок", "рядки", "рядків")} навантаження.</li>`,
+        st.guessed ? `<li>Підказки (перевірте, видно жовтим): <b>${st.guessed}</b> — нові предмети класів, 5 клас, новий 1 клас.</li>` : "",
+        st.empty ? `<li class="bad">Без вчителя: <b>${st.empty}</b>.</li>` : "",
+        `<li>Класні керівники лишилися з класами: ${st.headsKept}.${st.headsSuggested.length ? ` Для ${esc(st.headsSuggested.join(", "))} — підказка.` : ""}${st.headsNeeded.length ? ` <b>Треба вибрати</b>: ${esc(st.headsNeeded.join(", "))} (вкладка «Класи»).` : ""}</li>`,
+        ...res.warnings.map((w) => `<li>${esc(w)}</li>`),
+      ].filter(Boolean);
+      setTimeout(() => openDialog("Чернетку створено", `<p>Класи: ${esc(res.project.classes.map((c) => c.name).join(", "))}.</p><ul class="changes">${items.join("")}</ul>
+        <p class="help">Далі: перевірте години в «Навчальному плані» (змінюються клацанням по клітинці), підказки вчителів у «Списку», потім складіть розклад. Попередній проєкт — у меню «Файл → Проєкти в браузері».</p>`,
+      [{ label: "Підказки вчителів", action: () => { ui.tab = "load"; ui.loadView = "list"; ui.lf = { cls: "", teacher: "", q: "", none: false, auto: true }; saveUi(); render(); } },
+        { label: "Відкрити навчальний план", cls: "primary", action: () => { ui.tab = "load"; ui.loadView = "plan"; saveUi(); render(); } }]), 60);
     } }]);
   }
 
@@ -1789,6 +1849,19 @@
     if (act === "pick-teacher") { ui.teacher = t.value; sel = null; render(); return; }
     if (act === "lf") { const k = t.dataset.k; ui.lf[k] = t.type === "checkbox" ? t.checked : t.value; render(); return; }
     if (act === "only-loaded") { ui.onlyLoaded = t.checked; render(); return; }
+    if (act === "plan-par") { ui.planPar = t.checked; saveUi(); return; }
+    if (act === "plan-add") {
+      const v = t.value.trim();
+      if (!v) return;
+      let sid = "";
+      change(() => { sid = M.addSubject(P, v).id; }, "tt");
+      if (!planExtra.includes(sid)) planExtra.push(sid);
+      render();
+      const el = main.querySelector(`[data-ps="${sid}"]`);
+      if (el) el.focus();
+      return;
+    }
+    if (t.dataset.pc) { planEdit(t); return; }
     if (t.dataset.f) { onLoadChange(t); return; }
     const tr = t.closest("tr");
     if (t.dataset.cf) {

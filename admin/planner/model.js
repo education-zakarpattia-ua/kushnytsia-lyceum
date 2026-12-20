@@ -800,12 +800,14 @@
       }
       out.push(cur); return out;
     };
-    let cols = { cls: 0, subj: 1, teach: 2, hours: 3, block: 4, dbl: 5, room: 6 };
+    const head0 = split(lines[0]).map(low);
+    if (!head0.some((x) => /^клас/.test(x)) && head0.some((x) => /предмет|дисципл/.test(x)) && head0.some(isClassName)) return parseMatrix(p, lines.map(split));
+    let cols = { cls: 0, subj: 1, teach: 2, hours: 3, block: 4, dbl: 5, room: 6, pair: 7 };
     let start = 0;
     const h = split(lines[0]).map(low);
     if (h.some((x) => /клас/.test(x)) && h.some((x) => /предмет|дисципл/.test(x))) {
       const f = (re) => h.findIndex((x) => re.test(x));
-      cols = { cls: f(/клас/), subj: f(/предмет|дисципл/), teach: f(/вчител|педагог|викладач/), hours: f(/год/), block: f(/блок|груп|паралел/), dbl: f(/спарен/), room: f(/кабінет|аудитор/) };
+      cols = { cls: f(/клас/), subj: f(/предмет|дисципл/), teach: f(/вчител|педагог|викладач/), hours: f(/год/), block: f(/блок|груп|паралел/), dbl: f(/спарен/), room: f(/кабінет|аудитор/), pair: f(/^пара(?!лел)/) };
       start = 1;
     }
     const before = { classes: p.classes.length, subjects: p.subjects.length, teachers: p.teachers.length };
@@ -824,34 +826,104 @@
       rows.push({
         id: newId("l"), classes: uniq(clsNames.map((n) => addClass(p, n).id)), subject: addSubject(p, sname).id,
         teachers: uniq(teachers), hours, block: get("block"), double: /^(так|1|\+|x|х|yes|true|спарені)$/i.test(get("dbl")),
-        rooms: roomsL, pair: "", auto: false,
+        rooms: roomsL, pair: get("pair"), auto: false,
       });
     }
     for (const c of p.classes) if (!c.maxDay) c.maxDay = 0;
     return { rows, errors, created: { classes: p.classes.length - before.classes, subjects: p.subjects.length - before.subjects, teachers: p.teachers.length - before.teachers } };
   }
 
+  // назва класу в заголовку таблиці: 7, 10-А, 2-Б
+  const isClassName = (x) => /^(1[0-2]|[1-9])(\s*[-–]?\s*[а-яґєіїa-z])?$/i.test(str(x));
+
+  // Таблиця «вчитель + предмет × класи» (рядок — вчитель і його предмет, у клітинці класу — години).
+  // Без колонки «Вчитель» — навчальний план (предмет × класи) без вчителів.
+  // Той самий предмет у класі з однаковими годинами в кількох вчителів — урок за групами (одночасно).
+  function parseMatrix(p, rows) {
+    const h = rows[0].map(low);
+    const iS = h.findIndex((x) => /предмет|дисципл/.test(x)), iT = h.findIndex((x) => /вчител|педагог|викладач/.test(x));
+    const clsCols = h.map((x, i) => (i !== iS && i !== iT && isClassName(rows[0][i]) ? i : -1)).filter((i) => i >= 0);
+    const before = { classes: p.classes.length, subjects: p.subjects.length, teachers: p.teachers.length };
+    const errors = [];
+    const groups = new Map(); // клас|предмет → [{ teacher, hours }]
+    const order = [];
+    for (let r = 1; r < rows.length; r++) {
+      const c = rows[r].map(str);
+      const sname = c[iS] || "";
+      const tname = iT >= 0 ? c[iT] || "" : "";
+      const filled = clsCols.filter((i) => c[i]);
+      if (!sname) { if (filled.length || tname) errors.push(`Рядок ${r + 1}: немає предмета.`); continue; }
+      for (const i of filled) {
+        const hours = Math.round((Number(c[i].replace(",", ".")) || 0) * 2) / 2;
+        if (!(hours > 0)) { errors.push(`Рядок ${r + 1} (${sname}, ${rows[0][i]}): незрозумілі години «${c[i]}».`); continue; }
+        const key = low(normClassName(rows[0][i])) + "|" + low(sname);
+        if (!groups.has(key)) { groups.set(key, { cls: str(rows[0][i]), sname, list: [] }); order.push(key); }
+        groups.get(key).list.push({ tnames: tname.split(/[,;+]|\s\/\s/).map(str).filter(Boolean), hours });
+      }
+    }
+    // рядки — по класах у порядку колонок, у класі — у порядку таблиці (від нього залежать пари через тиждень)
+    const colOrder = clsCols.map((i) => low(normClassName(rows[0][i])));
+    order.sort((a, b) => colOrder.indexOf(a.split("|")[0]) - colOrder.indexOf(b.split("|")[0]));
+    // пари «через тиждень» у таблиці не вказуються — беремо ті, що вже налаштовані в планувальнику
+    const oldPair = new Map(p.load.filter((l) => l.pair && l.classes.length === 1).map((l) => [l.classes[0] + "|" + l.subject, l.pair]));
+    const out = [];
+    for (const key of order) {
+      const g = groups.get(key);
+      const byHours = new Map();
+      for (const x of g.list) { if (!byHours.has(x.hours)) byHours.set(x.hours, []); byHours.get(x.hours).push(...x.tnames); }
+      for (const [hours, tnames] of byHours) {
+        const cid = addClass(p, g.cls).id, sid = addSubject(p, g.sname).id;
+        out.push({
+          id: newId("l"), classes: [cid], subject: sid,
+          teachers: uniq(tnames.map((n) => findTeacher(p, n, true).id)), hours, block: "", double: false, rooms: [], pair: hours % 1 ? oldPair.get(cid + "|" + sid) || "" : "", auto: false,
+        });
+      }
+    }
+    return { rows: out, errors, created: { classes: p.classes.length - before.classes, subjects: p.subjects.length - before.subjects, teachers: p.teachers.length - before.teachers } };
+  }
+
   // ---------- наступний навчальний рік ----------
   // Класи переходять на рік вище; випускники (lastGrade) вибувають; додається новий 1 клас.
   // Навчальний план (предмети й години) кожного класу береться з теперішнього класу тієї ж паралелі,
-  // вчителі — ті, що вели предмет у цьому класі (наступність), інакше вчитель з того плану.
+  // вчителі — ті, що вели предмет у цьому класі (наступність), інакше вчитель з того плану (підказка).
+  // Класні керівники переходять разом із класами. Виняток — перехід з 4 у 5 клас: вчитель початкових
+  // класів лишається в початковій школі й набирає новий 1 клас (підказка), а 5 клас отримує предметників.
   function promote(p, opts) {
     opts = opts || {};
     const lastGrade = opts.lastGrade || 11;
     const q = normalize(JSON.parse(JSON.stringify(p)));
-    const subj = byId(q.subjects);
+    const subj = byId(q.subjects), tch = byId(q.teachers);
+    const primaryT = (tid) => /початков/i.test((tch.get(tid) || {}).role || "");
+    const primaryName = (name) => { const t = name ? findTeacher(q, name, false) : null; return !!t && primaryT(t.id); };
     const old = q.classes.map((c) => Object.assign({}, c, parseClassName(c.name)));
+    const stats = { kept: 0, guessed: 0, empty: 0, headsKept: 0, headsNeeded: [], headsSuggested: [] };
     const fam = (sid) => { const s = subj.get(sid); return s ? FAMILIES.findIndex((f) => f.subj.test(s.name)) : -1; };
     const next = [];
     const mapOldToNew = new Map(); // старий клас → новий (той самий колектив)
     for (const c of old) {
       if (!c.grade || c.grade + 1 > lastGrade) continue;
-      const n = { id: newId("c"), name: "", grade: c.grade + 1, letter: c.letter, maxDay: 0, start: c.start || 1, head: c.head, from: c.id };
+      // з 4 у 5 клас класний керівник-«початківець» не переходить
+      const head = c.grade + 1 >= 5 && c.grade < 5 && primaryName(c.head) ? "" : c.head;
+      const n = { id: newId("c"), name: "", grade: c.grade + 1, letter: c.letter, maxDay: 0, start: c.start || 1, head, from: c.id };
       next.push(n); mapOldToNew.set(c.id, n);
     }
     const firstTpl = old.filter((c) => c.grade === 1);
     const firsts = (firstTpl.length ? firstTpl : [{ letter: "" }]).map((t) => ({ id: newId("c"), name: "", grade: 1, letter: t.letter, maxDay: 0, start: 1, head: "", from: null, tpl: t.id }));
     next.unshift(...firsts);
+    // вчителі початкових класів, які випускають 4 клас, — підказка для нових 1 класів (за літерою, інакше по черзі)
+    const freed = old.filter((c) => c.grade === 4).map((c) => {
+      const h = new Map();
+      for (const l of q.load) if (l.classes.includes(c.id)) for (const t of l.teachers) if (primaryT(t)) h.set(t, (h.get(t) || 0) + l.hours);
+      const main = [...h].sort((a, b) => b[1] - a[1])[0];
+      return { letter: c.letter, teacher: main ? main[0] : "" };
+    }).filter((x) => x.teacher);
+    firsts.forEach((n, i) => {
+      const f = freed.find((x) => x.letter && x.letter === n.letter && !x.used) || freed.find((x) => !x.used);
+      if (!f) return;
+      f.used = true;
+      n.freed = f.teacher;
+      n.head = (tch.get(f.teacher) || {}).name || "";
+    });
     const perGrade = {};
     next.forEach((n) => { perGrade[n.grade] = (perGrade[n.grade] || 0) + 1; });
     next.forEach((n) => { n.name = perGrade[n.grade] > 1 ? `${n.grade}-${n.letter || "А"}` : String(n.grade); });
@@ -879,29 +951,50 @@
         continue;
       }
       for (const l of q.load.filter((x) => x.classes.includes(t.id))) {
-        // класи, які отримують цей рядок: усі нові класи, шаблон яких серед класів рядка
-        const targets = next.filter((m) => { const tm = tplOf(m); return tm && l.classes.includes(tm.id); });
+        // хто отримує рядок: спільне заняття кількох класів лишається спільним для їхніх наступників,
+        // а звичайний рядок кожен новий клас отримує окремо (навіть якщо в паралелі стало більше класів)
+        const targets = l.classes.length > 1 ? next.filter((m) => { const tm = tplOf(m); return tm && l.classes.includes(tm.id); }) : [n];
         const key = l.id + ">" + targets.map((m) => m.id).sort().join("+");
         if (done.has(key)) continue;
         done.add(key);
         let teachers = l.teachers.slice();
-        let auto = l.auto;
+        let auto = l.auto || teachers.length > 0, kept = false;
         if (targets.length === 1 && own.length) {
-          const same = own.find((x) => x.subject === l.subject && x.teachers.length) || own.find((x) => fam(x.subject) >= 0 && fam(x.subject) === fam(l.subject) && x.teachers.length);
-          if (same) { teachers = same.teachers.slice(); auto = same.auto; }
+          // вчитель початкових класів у 5 клас не переходить
+          const usable = (x) => x.teachers.length && !(n.grade >= 5 && x.teachers.every(primaryT));
+          const exact = own.find((x) => x.subject === l.subject && usable(x));
+          const same = exact || own.find((x) => fam(x.subject) >= 0 && fam(x.subject) === fam(l.subject) && usable(x));
+          if (same) {
+            teachers = same.teachers.filter((t) => !(n.grade >= 5 && primaryT(t)));
+            // груп у плані більше — решту вчителів беремо з плану паралелі
+            for (const t of l.teachers) if (teachers.length < l.teachers.length && !teachers.includes(t)) teachers.push(t);
+            // той самий предмет і ті самі вчителі — наступність; схожий предмет чи доповнені групи — підказка
+            kept = !!exact && teachers.every((t) => same.teachers.includes(t));
+            auto = kept ? same.auto : true;
+          }
         }
-        if (!n.from) { teachers = []; auto = false; }
+        if (!n.from) {
+          // новий 1 клас: замість теперішнього вчителя 1 класу (він іде з класом далі) — вчитель, що випускає 4 клас
+          teachers = n.freed && teachers.length && teachers.every(primaryT) ? [n.freed] : teachers;
+          auto = teachers.length > 0;
+        }
+        if (kept) stats.kept++; else if (teachers.length) stats.guessed++; else stats.empty++;
         load.push(Object.assign({}, l, { id: newId("l"), classes: targets.map((m) => m.id), teachers, auto, pair: l.pair }));
       }
     }
     q.classes = next.map((n) => ({ id: n.id, name: n.name, maxDay: 0, start: n.start, head: n.head || "" }));
+    for (const n of next) {
+      if (!n.from) { if (n.head) stats.headsSuggested.push(n.name); else stats.headsNeeded.push(n.name); }
+      else if (n.head) stats.headsKept++;
+      else stats.headsNeeded.push(n.name);
+    }
     q.load = load;
     for (const c of q.classes) c.maxDay = defaultMaxDay(q, c);
     q.timetable = { slots: {}, locked: [], at: "" };
     q.name = opts.name || (p.name.replace(/(\d{4})\s*\/\s*(\d{4})/, (m, a, b) => `${+a + 1}/${+b + 1}`) + (/\d{4}\s*\/\s*\d{4}/.test(p.name) ? "" : " — наступний рік") + " (чернетка)");
     q.site = Object.assign({}, q.site, { terms: [], holidays: [] });
     normalize(q);
-    return { project: q, warnings };
+    return { project: q, warnings, stats };
   }
 
   // ---------- зразок для профільної школи ----------

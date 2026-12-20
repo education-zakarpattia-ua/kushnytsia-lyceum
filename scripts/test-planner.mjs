@@ -4,7 +4,8 @@
 // 2) складає розклад і перевіряє жорсткі правила незалежно від оптимізатора;
 // 3) перевіряє, що експорт у формат data/rozklad.json зберігає всі уроки кожного класу;
 // 4) перевіряє профільні групи (блок двох класів) і чернетку наступного року;
-// 5) заброньовані дні й уроки предмета («Захист України» лише у вівторок і четвер).
+// 5) заброньовані дні й уроки предмета («Захист України» лише у вівторок і четвер);
+// 6) вставка навантаження з таблиці (Excel, Google Таблиці) відтворює ті самі уроки, разом з парами через тиждень.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -149,9 +150,46 @@ assert.ok(comp2.init.every((s) => s >= 0), "збережені слоти зна
 console.log(`Експорт у rozklad.json: ${rz.classes.length} класів, ок. CSV: ${M.toCSVClasses(p, comp, slots).length} байт, вчителі: ${M.toCSVTeachers(p, comp, slots).length} байт`);
 
 // ---------- 4. профільні групи і наступний рік ----------
-const q = M.promote(p, { lastGrade: 12 }).project;
+const promoted = M.promote(p, { lastGrade: 12 });
+const q = promoted.project;
 console.log(`Наступний рік: ${q.classes.map((c) => c.name).join(", ")}; рядків ${q.load.length}`);
 assert.ok(q.classes.some((c) => c.name === "12"), "є 12 клас");
+// кожен новий клас отримує власні рядки, навіть коли в паралелі стало більше класів (2-А, 2-Б → 3-А, 3-Б при одному 3 класі),
+// а вчителі переходять разом із класом
+if (!p.load.some((l) => l.classes.length > 1)) assert.ok(q.load.every((l) => l.classes.length === 1), "у чернетці немає випадкових спільних занять");
+// перехід 4 → 5: вчитель початкових класів не йде в 5 клас, а набирає новий 1 клас (підказка), класні керівники — з класами
+{
+  const nm = (proj) => new Map(proj.teachers.map((t) => [t.id, t]));
+  const Tq = nm(q), Tp = nm(p);
+  const primary = (t) => /початков/i.test((t || {}).role || "");
+  const rowsOf = (proj, name) => { const c = proj.classes.find((x) => x.name === name); return c ? proj.load.filter((l) => l.classes.includes(c.id)) : []; };
+  for (const c of q.classes.filter((x) => M.parseClassName(x.name).grade === 5)) {
+    assert.ok(rowsOf(q, c.name).every((l) => !l.teachers.some((t) => primary(Tq.get(t)))), `${c.name}: без вчителів початкових класів`);
+    assert.equal(c.head, "", `${c.name}: класного керівника треба вибрати`);
+  }
+  const first = q.classes.find((x) => M.parseClassName(x.name).grade === 1);
+  const old4 = p.classes.filter((x) => M.parseClassName(x.name).grade === 4).map((x) => x.head);
+  assert.ok(old4.includes(first.head), "новий 1 клас: класний керівник — вчитель, що випускає 4 клас");
+  assert.ok(rowsOf(q, first.name).every((l) => l.auto), "новий 1 клас — підказки");
+  assert.ok(promoted.stats.kept > promoted.stats.guessed, "більшість вчителів переходить разом з класами");
+  // навчальний план — з паралелі: інформатика в майбутньому 7 класі — як у теперішньому 7-му, вчителі — ті, що вели в 6-му
+  const subjId = (proj) => (proj.subjects.find((x) => x.name === "Інформатика") || {}).id;
+  const inf = (proj, name) => rowsOf(proj, name).find((l) => l.subject === subjId(proj));
+  const now7 = inf(p, "7"), from6 = inf(p, "6-А"), next7 = q.classes.find((x) => /^7/.test(x.name) && x.name.endsWith("А")) || q.classes.find((x) => x.name === "7");
+  if (now7 && from6 && next7) {
+    const r = inf(q, next7.name);
+    assert.equal(r.hours, now7.hours, "години — з навчального плану паралелі");
+    assert.deepEqual(r.teachers.map((t) => Tq.get(t).name).sort(), from6.teachers.map((t) => Tp.get(t).name).sort(), "вчителі переходять з класом");
+    assert.equal(r.auto, false, "той самий вчитель — не підказка");
+  }
+  console.log(`Перехід на наступний рік: вчителі з класом — ${promoted.stats.kept}, підказки — ${promoted.stats.guessed}, без вчителя — ${promoted.stats.empty}; класних керівників треба вибрати: ${promoted.stats.headsNeeded.join(", ") || "—"}`);
+}
+for (const [from, to] of [["2-А", "3-А"], ["2-Б", "3-Б"]]) {
+  const a0 = p.classes.find((c) => c.name === from), a1 = q.classes.find((c) => c.name === to);
+  if (!a0 || !a1) continue;
+  const tOf = (proj, cid, sname) => { const sid = proj.subjects.find((x) => x.name === sname).id; const l = proj.load.find((x) => x.classes.includes(cid) && x.subject === sid); return l ? l.teachers.map((t) => proj.teachers.find((x) => x.id === t).name).join(", ") : null; };
+  assert.equal(tOf(q, a1.id, "Українська мова"), tOf(p, a0.id, "Українська мова"), `${to}: вчитель переходить разом із класом ${from}`);
+}
 const tenth = q.classes.filter((c) => M.parseClassName(c.name).grade === 10).map((c) => c.id);
 const ten = q.classes.find((c) => M.parseClassName(c.name).grade === 10);
 // приклад: 10 клас ділиться на дві профільні групи — замінимо частину годин профільним блоком
@@ -230,4 +268,51 @@ const at8 = solveZU(Z8.z, Z8.zu, "Захист України Вт і Чт 8-м 
 assert.ok(at8.every(([d, q]) => (d === 1 || d === 3) && q === 7), "8-м уроком у вівторок і четвер");
 Z8.z.classes.find((c) => c.name === "10").maxDay = 7;
 assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист України/.test(v.text)), "клас до 7 уроків не має 8-го уроку");
+// ---------- 6. вставка навантаження з таблиці ----------
+// Так копіюється з Google Таблиці в українській локалі: табуляції, «1,5», порожні колонки й рядки.
+{
+  const nm = (arr) => new Map(arr.map((x) => [x.id, x.name]));
+  const Ls = nm(p.subjects), Lt = nm(p.teachers), Lc = nm(p.classes), Lr = nm(p.rooms);
+  const cols = ["Клас", "Предмет", "Вчитель", "Години", "Блок", "Спарені", "Кабінет", "Пара"];
+  const cell = (l) => ({
+    "Клас": l.classes.map((c) => Lc.get(c)).join(", "), "Предмет": Ls.get(l.subject), "Вчитель": l.teachers.map((t) => Lt.get(t)).join(", "),
+    "Години": String(l.hours).replace(".", ","), "Блок": l.block, "Спарені": l.double ? "так" : "", "Кабінет": l.rooms.map((r) => Lr.get(r)).join(", "), "Пара": l.pair,
+  });
+  const table = (order) => [order, ...p.load.map((l) => order.map((k) => cell(l)[k]))].map((r) => [...r, "", ""].join("\t")).join("\n") + "\n\t\t\t\n";
+  const sig = (q) => {
+    const comp = M.compile(q), N = { s: nm(q.subjects), t: nm(q.teachers), c: nm(q.classes) };
+    return comp.units.map((u) => u.acts.map((a) => (a < 0 ? "—" : `${comp.acts[a].classes.map((c) => N.c.get(c)).join("+")}:${comp.acts[a].subjects.map((x) => N.s.get(x)).join("/")}:${comp.acts[a].teachers.map((t) => N.t.get(t)).sort().join(",")}`)).join(" | ")).sort();
+  };
+  const want = sig(p);
+  for (const order of [cols, ["Пара", "Години", "Клас", "Вчитель", "Предмет", "Кабінет", "Блок", "Спарені"]]) {
+    const q2 = M.fromSite(site);
+    const res = M.parsePaste(q2, table(order));
+    assert.equal(res.errors.length, 0, "вставка без помилок");
+    assert.equal(res.rows.length, p.load.length, "усі рядки вставлено");
+    q2.load = res.rows;
+    M.normalize(q2);
+    assert.deepEqual(sig(q2), want, "з таблиці виходять ті самі уроки, разом з парами через тиждень (" + order.join(", ") + ")");
+  }
+  const halves = p.load.filter((l) => l.pair).length;
+  console.log(`Вставка з таблиці: ${p.load.length} рядків, ${want.length} уроків, міток пар: ${halves} — ті самі уроки`);
+  // таблиця «вчитель + предмет × класи»: рядок на вчителя й предмет, групи — той самий предмет у класі з тими самими годинами
+  const cls = p.classes.slice().sort(M.classSort);
+  const mrows = new Map();
+  for (const l of p.load) for (const t of l.teachers) {
+    const k = Lt.get(t) + "|" + Ls.get(l.subject);
+    if (!mrows.has(k)) mrows.set(k, [Lt.get(t), Ls.get(l.subject), ...cls.map(() => "")]);
+    const r = mrows.get(k), i = 2 + cls.findIndex((c) => c.id === l.classes[0]);
+    r[i] = String((Number(String(r[i]).replace(",", ".")) || 0) + l.hours).replace(".", ",");
+  }
+  const matrix = [["Вчитель", "Предмет", ...cls.map((c) => c.name), "Разом"], ...[...mrows.values()].map((r) => [...r, "1"])].map((r) => r.join("\t")).join("\n");
+  const q3 = M.fromSite(site);
+  const res3 = M.parsePaste(q3, matrix);
+  assert.equal(res3.errors.length, 0, "таблиця вчителів без помилок");
+  q3.load = res3.rows;
+  M.normalize(q3);
+  // порядок рядків тут за вчителями, тож який предмет пари йде першим тижнем, може помінятися
+  const unordered = (list) => list.map((x) => x.split(" | ").sort().join(" | ")).sort();
+  assert.deepEqual(unordered(sig(q3)), unordered(want), "таблиця вчителів дає ті самі уроки (пари через тиждень беруться з планувальника)");
+  console.log(`Таблиця «вчитель + предмет × класи»: ${mrows.size} рядків — ті самі ${want.length} уроків`);
+}
 console.log("Усі перевірки пройдено.");
