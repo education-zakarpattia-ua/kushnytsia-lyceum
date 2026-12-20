@@ -130,8 +130,32 @@ nav a:hover { background: var(--surface); color: var(--ink); }
 .masthead .mh-sub { margin: 10px 0 0; font-size: clamp(15px, 2vw, 19px); color: rgba(255,255,255,.86); }
 :root[data-theme="dark"] .masthead { background: radial-gradient(120% 140% at 0% 0%, #245f9f 0%, rgba(36,95,159,0) 60%), #133c6b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .masthead { background: radial-gradient(120% 140% at 0% 0%, #245f9f 0%, rgba(36,95,159,0) 60%), #133c6b; } }
-@media (max-width: 560px) { .masthead { flex-direction: column; text-align: center; gap: 12px; padding-bottom: 30px; } }
-.masthead-wrap + .hero { padding-top: 40px; }
+/* телефон: компактна шапка в один рядок, щоб на першому екрані було видно кнопки й дзвінок */
+@media (max-width: 560px) {
+  .masthead-wrap { padding-top: 14px; }
+  .masthead { gap: 14px; padding: 16px 18px 24px; border-radius: 20px; }
+  .masthead .mh-logo { width: 72px; }
+  .masthead .mh-kicker { font-size: 10.5px; letter-spacing: .1em; }
+  .masthead .mh-name { margin-top: 4px; font-size: 26px; }
+  .masthead .mh-sub { margin-top: 4px; font-size: 14px; }
+  .masthead::before { width: 150px; height: 150px; border-width: 22px; right: -50px; top: -50px; }
+  .masthead::after { height: 7px; }
+}
+/* швидкий доступ: те, по що заходять найчастіше */
+.quick-wrap { padding-top: 18px; }
+.qlinks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.qlink { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 16px; line-height: 1.2; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.qlink[hidden] { display: none; }
+.qlink .qi { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 13%, var(--surface)); color: var(--accent); }
+.qlink svg { width: 22px; height: 22px; }
+.qlink:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.07); }
+.qlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .qlinks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .qlink { flex-direction: column; justify-content: center; gap: 6px; min-height: 86px; padding: 10px 4px; font-size: 13.5px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .qlink { transition: none; } .qlink:hover { transform: none; } }
+.masthead-wrap + .hero, .quick-wrap + .hero { padding-top: 40px; }
 .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; padding-block: 56px 48px; align-items: center; }
 .hero > * { min-width: 0; }
 .hero h1 { font-size: clamp(30px, 5.2vw, 52px); margin-top: 16px; }
@@ -163,7 +187,7 @@ a.bell:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .live .lv-now small, .live .lv-next small { font-weight: 400; color: var(--muted); }
 .live .lv-next { margin-top: 4px; font: 500 13px var(--f-mono); color: var(--muted); }
 @media (max-width: 560px) { .live { grid-template-columns: 1fr; padding: 18px; } .live .lv-big { font-size: 44px; } .live .lv-big small { display: inline; margin-left: 8px; } }
-@media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 28px; padding-block: 32px; } }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 28px; padding-block: 32px; } .quick-wrap + .hero { padding-top: 20px; } .hero .bell { order: -1; } }
 
 section { padding-block: 56px; border-top: 1px solid var(--line); }
 section > .wrap > h2 { font-size: clamp(24px, 3.4vw, 34px); margin: 12px 0 28px; }
@@ -280,6 +304,9 @@ dialog.modal::backdrop { background: rgba(8, 16, 12, .6); }
 .ev .when b { display: block; font-size: 26px; line-height: 1; }
 .ev .when span { display: block; font: 500 11px var(--f-mono); text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; }
 .ev.today .when { background: var(--sun); color: var(--sun-ink); }
+.ev[hidden] { display: none; }
+.evmore { margin-top: 16px; font: 600 15px var(--f-body); min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+.evmore:hover { background: var(--surface); }
 .ev h3 { font-size: 17px; line-height: 1.3; }
 .ev .meta { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
 .ev p { margin: 8px 0 0; font-size: 15px; color: var(--muted); white-space: pre-line; }
@@ -347,6 +374,12 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .pagehead .backlink { margin-bottom: 10px; }
 .backlink { display: flex; width: fit-content; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 14px; color: var(--accent); text-decoration: none; }
 .cols.no-form { grid-template-columns: 1fr; }
+/* карта в контактах */
+.mapcard { margin-top: 28px; display: grid; gap: 12px; }
+.mapframe { position: relative; height: clamp(260px, 30vw, 360px); border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
+.mapframe iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mapacts { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 560px) { .mapframe { height: auto; aspect-ratio: 4 / 3; } .mapacts .btn { flex: 1 1 100%; justify-content: center; } }
 #contactForm[hidden] { display: none !important; }
 .backlink:hover { text-decoration: underline; }
 #viewSchedule #schedule .btn.primary { display: none; }
@@ -1547,10 +1580,19 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-18T10:21:47.462Z",
+  "updated": "2026-12-20T19:47:20.516Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
+    {
+      "id": "1480116371853200_122110790259574667",
+      "date": "2026-12-20T14:20:02+0000",
+      "text": "Тепло, прийняття та віра в кожну дитину — саме так пройшов наш захід, який провели асистенти вчителів до Дня Святого Миколая для учнів з особливими освітніми потребами. ❄️✨\nПід час зустрічі діти мали змогу проявити себе у різних активностях: спільно складали пазли з побажаннями , прикрашали ялинку й дошку , працювали з кольорами та деталями , ділилися теплом у колі однолітків і раділи святковим подарункам. Такі заходи допомагають розкривати потенціал кожної дитини , розвивати емоційну відкритість  і відчувати себе частиною дружньої спільноти 🤝💛.\n\nАвтор: Віка Коваль",
+      "image": "",
+      "gallery": [],
+      "url": "https://www.facebook.com/1480116371853200/posts/122110790259574667",
+      "shared": true
+    },
     {
       "id": "1480116371853200_122109854415574667",
       "date": "2026-12-18T09:29:05+0000",
@@ -1729,10 +1771,13 @@ footer .fbottom a:hover { color: var(--accent); }
       "text": "Світлини з допису Кушницький  ліцей.",
       "image": "images/1480116371853200_122094111999574667.jpg",
       "gallery": [
-        "images/1480116371853200_122094111999574667.jpg"
+        "images/1480116371853200_122094111999574667.jpg",
+        "images/1480116371853200_122094111999574667-2.jpg",
+        "images/1480116371853200_122094111999574667-3.jpg",
+        "images/1480116371853200_122094111999574667-4.jpg",
+        "images/1480116371853200_122094111999574667-5.jpg"
       ],
-      "url": "https://www.facebook.com/1480116371853200/posts/122094111999574667",
-      "morePhotos": 5
+      "url": "https://www.facebook.com/1480116371853200/posts/122094111999574667"
     }
   ]
 }</script>
@@ -8290,7 +8335,23 @@ footer .fbottom a:hover { color: var(--accent); }
  "Асистенти вчителя": "Teaching assistants",
  "Літературне читання": "Literary reading",
  "Німецька мова та інформатика": "German and computer science",
- "Англійська мова та інформатика": "English and computer science"
+ "Англійська мова та інформатика": "English and computer science",
+ "Швидкий доступ": "Quick links",
+ "Навчаємо дітей з 1 по 11 клас у Кушниці": "We teach children from grade 1 to grade 11 in Kushnytsia",
+ "Новини, розклад уроків і дзвінків, вступ і документи — усе для учнів і батьків в одному місці.": "News, lesson and bell timetables, admission and documents: everything for students and parents in one place.",
+ "Прокласти маршрут": "Get directions",
+ "Відкрити в Google Картах": "Open in Google Maps",
+ "Ліцей на карті": "The lyceum on the map",
+ "Осінні канікули": "Autumn holidays",
+ "Зимові канікули": "Winter holidays",
+ "Весняні канікули": "Spring holidays",
+ "Канікули": "Holidays",
+ "Початок навчального року": "Start of the school year",
+ "Закінчення навчального року": "End of the school year",
+ "Початок {n} семестру": "Start of term {n}",
+ "Закінчення {n} семестру": "End of term {n}",
+ "Триває": "Ongoing",
+ "Усі події ({n})": "All events ({n})"
 }</script>
 <!--/I18N-->
 <script>
@@ -8392,15 +8453,21 @@ window.__sheetOr = function (name, fallback) {
       </div>
     </header>
   </div>
+  <div class="wrap quick-wrap" role="navigation" aria-label="Швидкий доступ">
+    <div class="qlinks">
+      <a class="qlink" href="#rozklad"><span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Розклад</a>
+      <a class="qlink" id="qlMenu" href="#canteen" hidden><span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a2 2 0 0 0 4 0V3M8 11v10M16.5 21V3c-2.2 1.4-3 4.2-3 7.5 0 1.6.9 2.5 3 2.5"/></svg></span>Меню їдальні</a>
+      <a class="qlink" href="#news"><span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="15" rx="2"/><path d="M16.5 8.5h2.5a1 1 0 0 1 1 1V18a1.5 1.5 0 0 1-3.5 0M7 9h6M7 12.5h6M7 16h4"/></svg></span>Новини</a>
+      <a class="qlink" href="#admission"><span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.5 2.3 5.5 2.3s4-.8 5.5-2.3V11M21.5 9v5"/></svg></span>Вступ</a>
+      <a class="qlink" href="#docs"><span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></svg></span>Документи</a>
+      <a class="qlink" href="#contacts"><span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg></span>Контакти</a>
+    </div>
+  </div>
   <div class="wrap hero">
     <div>
       <span class="eyebrow">Заклад загальної середньої освіти</span>
-      <h1>Ліцей, де навчання має сенс і наслідки</h1>
-      <p class="lead">Ліцей у селі Кушниця, який працює з 1953 року. Новини, розклад і документи в одному місці, а нові публікації зі сторінки у Facebook з'являються тут автоматично.</p>
-      <div class="btns">
-        <a class="btn primary" href="#news">Останні новини</a>
-        <a class="btn" href="#admission">Як вступити</a>
-      </div>
+      <h1>Навчаємо дітей з 1 по 11 клас у Кушниці</h1>
+      <p class="lead">Новини, розклад уроків і дзвінків, вступ і документи — усе для учнів і батьків в одному місці.</p>
     </div>
     <a class="bell" href="#rozklad" aria-live="polite" title="Відкрити розклад уроків">
       <div class="row"><span class="eyebrow">Дзвінок у ліцеї</span><span class="eyebrow" id="clock">--:--</span></div>
@@ -8615,7 +8682,7 @@ window.__sheetOr = function (name, fallback) {
       <div class="cols no-form">
         <dl class="contacts" id="contactList">
           <dt>Адреса</dt><dd>90151, Закарпатська область, Хустський район, с. Кушниця, вул. Шкільна, 29</dd>
-          <dt>Телефон</dt><dd>(031-44) 73-393 (приймальня)</dd>
+          <dt>Телефон</dt><dd><a href="tel:+380314473393">(031-44) 73-393</a> (приймальня)</dd>
           <dt>Пошта</dt><dd>kyshnica-soh@ukr.net</dd>
           <dt>Старий сайт</dt><dd><a href="https://kyshnica-soh.ucoz.ua/" target="_blank" rel="noopener">kyshnica-soh.ucoz.ua</a></dd>
         </dl>
@@ -8639,6 +8706,13 @@ window.__sheetOr = function (name, fallback) {
           <button class="btn primary" type="submit" id="fSend">Надіслати</button>
           <div class="status" id="fStatus" role="status" aria-live="polite"></div>
         </form>
+      </div>
+      <div class="mapcard" id="mapCard">
+        <div class="mapframe" id="mapFrame"></div>
+        <div class="mapacts">
+          <a class="btn primary" id="mapRoute" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg> Прокласти маршрут</a>
+          <a class="btn" id="mapOpen" target="_blank" rel="noopener">Відкрити в Google Картах</a>
+        </div>
       </div>
     </div>
   </section>
@@ -10014,22 +10088,38 @@ window.__sheetOr = function (name, fallback) {
     L.push("END:VEVENT", "END:VCALENDAR");
     return L.join("\r\n") + "\r\n";
   }
-  window.loadData("events.json").then(function (d) {
+  // навчальний календар з розкладу (семестри й канікули) — щоб «Найближчі події» не були порожні
+  function schoolDates(sc) {
+    var out = [], terms = (sc && sc.terms) || [], ord = ["I", "II", "III", "IV"];
+    ((sc && sc.holidays) || []).forEach(function (h) { if (h && h.from) out.push({ title: _t(h.name || "Канікули"), date: h.from, endDate: h.to || h.from, auto: true }); });
+    terms.forEach(function (t, i) {
+      if (!t || !t.from) return;
+      var n = ord[i] || String(i + 1);
+      out.push({ title: i === 0 ? _t("Початок навчального року") : window._tf("Початок {n} семестру", { n: n }), date: t.from, auto: true });
+      if (t.to) out.push({ title: i === terms.length - 1 ? _t("Закінчення навчального року") : window._tf("Закінчення {n} семестру", { n: n }), date: t.to, auto: true });
+    });
+    return out;
+  }
+  Promise.all([window.loadData("events.json").catch(function () { return { items: [] }; }), window.loadData("schedule.json").catch(function () { return {}; })]).then(function (res) {
+    var d = { items: ((res[0] && res[0].items) || []).concat(schoolDates(res[1])) };
     var today = kyivNow().iso;
     var items = (d.items || []).filter(function (e) { return e && e.title && /^\d{4}-\d{2}-\d{2}/.test(String(e.date)) && String(e.endDate || e.date).slice(0, 10) >= today; })
       .sort(function (a, b) { return (String(a.date).slice(0, 10) + hm(a.time)).localeCompare(String(b.date).slice(0, 10) + hm(b.time)); });
     if (!items.length) return;
     $("events").hidden = false; $("navEvents").hidden = false; $("qlEvents").hidden = false;
     var host = $("evGrid");
-    items.slice(0, 9).forEach(function (e) {
-      var dt = new Date(String(e.date).slice(0, 10) + "T12:00:00Z"), isToday = String(e.date).slice(0, 10) === today;
+    var dm = new Intl.DateTimeFormat(LOC, { day: "numeric", month: "long", timeZone: "UTC" });
+    items.slice(0, 12).forEach(function (e) {
+      var d0 = String(e.date).slice(0, 10), d1 = String(e.endDate || e.date).slice(0, 10), multi = d1 > d0, going = multi && d0 <= today && d1 >= today;
+      var dt = new Date(d0 + "T12:00:00Z"), isToday = d0 === today || going;
       var card = el("article", "ev" + (isToday ? " today" : "")), when = el("div", "when");
       when.appendChild(el("b", "", String(dt.getUTCDate())));
       when.appendChild(el("span", "", new Intl.DateTimeFormat(LOC, { month: "short", timeZone: "UTC" }).format(dt).replace(/\.$/, "")));
       var body = el("div"), h = el("h3", "", _tx(e, "title")); body.appendChild(h);
       var wd = new Intl.DateTimeFormat(LOC, { weekday: "long", timeZone: "UTC" }).format(dt);
       var tm = hm(e.time) ? hm(e.time) + (hm(e.endTime) ? "–" + hm(e.endTime) : "") : "";
-      var meta = [isToday ? _t("Сьогодні") : wd, tm, _tx(e, "place")].filter(Boolean).join(" · ");
+      var range = multi ? dm.format(dt) + " – " + dm.format(new Date(d1 + "T12:00:00Z")) : "";
+      var meta = [going ? _t("Триває") : isToday ? _t("Сьогодні") : multi ? "" : wd, range, tm, _tx(e, "place")].filter(Boolean).join(" · ");
       body.appendChild(el("div", "meta", meta));
       if (_tx(e, "text")) body.appendChild(el("p", "", _tx(e, "text")));
       var acts = el("div", "acts");
@@ -10041,6 +10131,14 @@ window.__sheetOr = function (name, fallback) {
       });
       acts.appendChild(ic); body.appendChild(acts); card.appendChild(when); card.appendChild(body); host.appendChild(card);
     });
+    // на головній — 3 найближчі, решта за кнопкою
+    var cards = [].slice.call(host.children);
+    if (cards.length > 3) {
+      cards.slice(3).forEach(function (c) { c.hidden = true; });
+      var more = el("button", "evmore", window._tf("Усі події ({n})", { n: cards.length })); more.type = "button";
+      more.addEventListener("click", function () { cards.forEach(function (c) { c.hidden = false; }); more.remove(); });
+      host.parentNode.insertBefore(more, host.nextSibling);
+    }
     window.__addIdx(items.map(function (e) { return { k: "Події", title: _tx(e, "title"), text: [isoText(e.date), _tx(e, "place"), _tx(e, "text")].join(" "), hash: "events" }; }));
     if (/^https?:$/.test(location.protocol)) {
       fetch("calendar/events.ics", { method: "HEAD" }).then(function (r) {
@@ -10077,7 +10175,7 @@ window.__sheetOr = function (name, fallback) {
   Promise.all([window.loadData("menu.json"), window.loadData("schedule.json").catch(function () { return {}; })]).then(function (res) {
     var m = res[0], sch = res[1] || {};
     if (!m || !m.days || !m.days.length) return;
-    $("canteen").hidden = false; $("qlCanteen").hidden = false; $("navCanteen").hidden = false;
+    $("canteen").hidden = false; $("qlCanteen").hidden = false; if ($("qlMenu")) $("qlMenu").hidden = false; $("navCanteen").hidden = false;
     var two = m.days.some(function (d) { return String(d.week || 1) === "2"; });
     $("canteenTitle").textContent = _tx(m, "title") || _t(two ? "Меню їдальні" : "Меню на тиждень");
     $("canteenNote").textContent = _tx(m, "note");
@@ -10413,6 +10511,22 @@ window.__sheetOr = function (name, fallback) {
     });
   }
   q.addEventListener("input", renderRes);
+})();
+
+// ---------- карта в контактах: Google Карти за адресою або координатами з налаштувань (site.json → map)
+(function () {
+  var box = document.getElementById("mapCard"); if (!box) return;
+  var ADDR = "вул. Шкільна, 29, с. Кушниця, Хустський район, Закарпатська область, 90151";
+  (window.loadData ? window.loadData("site.json") : Promise.resolve({})).catch(function () { return {}; }).then(function (s) {
+    var q = String((s && s.map) || "").trim() || ADDR, e = encodeURIComponent(q);
+    var f = document.createElement("iframe");
+    f.src = "https://maps.google.com/maps?q=" + e + "&z=15&hl=uk&output=embed";
+    f.title = (window._t ? window._t("Ліцей на карті") : "Ліцей на карті");
+    f.loading = "lazy"; f.referrerPolicy = "no-referrer-when-downgrade"; f.setAttribute("allowfullscreen", "");
+    document.getElementById("mapFrame").appendChild(f);
+    document.getElementById("mapRoute").href = "https://www.google.com/maps/dir/?api=1&destination=" + e;
+    document.getElementById("mapOpen").href = "https://www.google.com/maps/search/?api=1&query=" + e;
+  });
 })();
 
 // ---------- сайт як додаток (PWA): офлайн-копія та кнопка «Встановити»
