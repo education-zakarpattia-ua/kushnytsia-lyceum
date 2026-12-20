@@ -265,6 +265,7 @@
         else if (rb && !sa && half(rb)) rb.pair = "—";
       }
     }
+    splitCombined(p);
     for (const c of p.classes) c.maxDay = defaultMaxDay(p, c);
     p.classes.sort(classSort);
     normalize(p);
@@ -833,6 +834,27 @@
     return { rows, errors, created: { classes: p.classes.length - before.classes, subjects: p.subjects.length - before.subjects, teachers: p.teachers.length - before.teachers } };
   }
 
+  // «Німецька мова та інформатика» з двома вчителями — дві групи одночасно з різними предметами.
+  // Розділяємо на рядки зі своїм предметом і вчителем, об'єднані блоком з тією самою назвою
+  // (на сайті урок виглядає так само). Вчитель — за посадою, решта — по черзі.
+  function splitCombined(p) {
+    const tch = byId(p.teachers), subj = byId(p.subjects);
+    const famIdx = (name) => FAMILIES.findIndex((f) => f.subj.test(name));
+    const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    const out = [];
+    for (const l of p.load) {
+      const name = (subj.get(l.subject) || {}).name || "";
+      const m = /^(.+?)\s+(?:та|і|й)\s+(.+)$/.exec(name);
+      const parts = m ? [cap(str(m[1])), cap(str(m[2]))] : [];
+      if (!m || l.block || l.teachers.length !== 2 || parts.some((x) => famIdx(x) < 0)) { out.push(l); continue; }
+      const fit = (t, x) => FAMILIES[famIdx(x)].role.test((tch.get(t) || {}).role || "");
+      let order = l.teachers.slice();
+      if (!fit(order[0], parts[0]) && (fit(order[0], parts[1]) || fit(order[1], parts[0]))) order = order.reverse();
+      parts.forEach((x, i) => out.push(Object.assign({}, l, { id: newId("l"), subject: addSubject(p, x).id, teachers: [order[i]], block: name })));
+    }
+    p.load = out;
+  }
+
   // назва класу в заголовку таблиці: 7, 10-А, 2-Б
   const isClassName = (x) => /^(1[0-2]|[1-9])(\s*[-–]?\s*[а-яґєіїa-z])?$/i.test(str(x));
 
@@ -841,8 +863,8 @@
   // Той самий предмет у класі з однаковими годинами в кількох вчителів — урок за групами (одночасно).
   function parseMatrix(p, rows) {
     const h = rows[0].map(low);
-    const iS = h.findIndex((x) => /предмет|дисципл/.test(x)), iT = h.findIndex((x) => /вчител|педагог|викладач/.test(x));
-    const clsCols = h.map((x, i) => (i !== iS && i !== iT && isClassName(rows[0][i]) ? i : -1)).filter((i) => i >= 0);
+    const iS = h.findIndex((x) => /предмет|дисципл/.test(x)), iT = h.findIndex((x) => /вчител|педагог|викладач/.test(x)), iB = h.findIndex((x) => /^блок/.test(x));
+    const clsCols = h.map((x, i) => (i !== iS && i !== iT && i !== iB && isClassName(rows[0][i]) ? i : -1)).filter((i) => i >= 0);
     const before = { classes: p.classes.length, subjects: p.subjects.length, teachers: p.teachers.length };
     const errors = [];
     const groups = new Map(); // клас|предмет → [{ teacher, hours }]
@@ -851,13 +873,14 @@
       const c = rows[r].map(str);
       const sname = c[iS] || "";
       const tname = iT >= 0 ? c[iT] || "" : "";
+      const block = iB >= 0 ? c[iB] || "" : "";
       const filled = clsCols.filter((i) => c[i]);
       if (!sname) { if (filled.length || tname) errors.push(`Рядок ${r + 1}: немає предмета.`); continue; }
       for (const i of filled) {
         const hours = Math.round((Number(c[i].replace(",", ".")) || 0) * 2) / 2;
         if (!(hours > 0)) { errors.push(`Рядок ${r + 1} (${sname}, ${rows[0][i]}): незрозумілі години «${c[i]}».`); continue; }
-        const key = low(normClassName(rows[0][i])) + "|" + low(sname);
-        if (!groups.has(key)) { groups.set(key, { cls: str(rows[0][i]), sname, list: [] }); order.push(key); }
+        const key = low(normClassName(rows[0][i])) + "|" + low(sname) + "|" + low(block);
+        if (!groups.has(key)) { groups.set(key, { cls: str(rows[0][i]), sname, block, list: [] }); order.push(key); }
         groups.get(key).list.push({ tnames: tname.split(/[,;+]|\s\/\s/).map(str).filter(Boolean), hours });
       }
     }
@@ -875,7 +898,7 @@
         const cid = addClass(p, g.cls).id, sid = addSubject(p, g.sname).id;
         out.push({
           id: newId("l"), classes: [cid], subject: sid,
-          teachers: uniq(tnames.map((n) => findTeacher(p, n, true).id)), hours, block: "", double: false, rooms: [], pair: hours % 1 ? oldPair.get(cid + "|" + sid) || "" : "", auto: false,
+          teachers: uniq(tnames.map((n) => findTeacher(p, n, true).id)), hours, block: g.block, double: false, rooms: [], pair: hours % 1 ? oldPair.get(cid + "|" + sid) || "" : "", auto: false,
         });
       }
     }

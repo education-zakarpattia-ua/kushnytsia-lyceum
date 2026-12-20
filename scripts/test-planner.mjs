@@ -98,7 +98,7 @@ for (const c of site.rozklad.classes) {
     if (!b || b === a) { if (a && !/^[—–-]/.test(a)) h += 1; } else { if (a && !/^[—–-]/.test(a)) h += 0.5; if (b && !/^[—–-]/.test(b)) h += 0.5; }
   }
   const pc = p.classes.find((x) => x.name === M.normClassName(c.class));
-  const ph = p.load.filter((l) => l.classes.includes(pc.id)).reduce((a, l) => a + l.hours, 0);
+  const ph = M.classSlots(p, pc.id).hours; // блок груп — один урок
   assert.equal(ph, h, `години класу ${c.class}`);
 }
 
@@ -141,7 +141,7 @@ for (const c of rz.classes) {
     const a = l.subject, b = l.subject2;
     if (!b) { if (a) h += 1; } else { if (a && !/^[—]/.test(a)) h += 0.5; if (b && !/^[—]/.test(b)) h += 0.5; }
   }
-  const ph = p.load.filter((l) => l.classes.includes(pc.id)).reduce((a, l) => a + l.hours, 0);
+  const ph = M.classSlots(p, pc.id).hours; // блок груп — один урок
   assert.equal(h, ph, `експорт: години класу ${c.class}`);
 }
 // повторна компіляція бере збережені слоти
@@ -299,12 +299,12 @@ assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист
   const cls = p.classes.slice().sort(M.classSort);
   const mrows = new Map();
   for (const l of p.load) for (const t of l.teachers) {
-    const k = Lt.get(t) + "|" + Ls.get(l.subject);
-    if (!mrows.has(k)) mrows.set(k, [Lt.get(t), Ls.get(l.subject), ...cls.map(() => "")]);
-    const r = mrows.get(k), i = 2 + cls.findIndex((c) => c.id === l.classes[0]);
+    const k = Lt.get(t) + "|" + Ls.get(l.subject) + "|" + l.block;
+    if (!mrows.has(k)) mrows.set(k, [Lt.get(t), Ls.get(l.subject), l.block, ...cls.map(() => "")]);
+    const r = mrows.get(k), i = 3 + cls.findIndex((c) => c.id === l.classes[0]);
     r[i] = String((Number(String(r[i]).replace(",", ".")) || 0) + l.hours).replace(".", ",");
   }
-  const matrix = [["Вчитель", "Предмет", ...cls.map((c) => c.name), "Разом"], ...[...mrows.values()].map((r) => [...r, "1"])].map((r) => r.join("\t")).join("\n");
+  const matrix = [["Вчитель", "Предмет", "Блок", ...cls.map((c) => c.name), "Разом"], ...[...mrows.values()].map((r) => [...r, "1"])].map((r) => r.join("\t")).join("\n");
   const q3 = M.fromSite(site);
   const res3 = M.parsePaste(q3, matrix);
   assert.equal(res3.errors.length, 0, "таблиця вчителів без помилок");
@@ -314,5 +314,15 @@ assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист
   const unordered = (list) => list.map((x) => x.split(" | ").sort().join(" | ")).sort();
   assert.deepEqual(unordered(sig(q3)), unordered(want), "таблиця вчителів дає ті самі уроки (пари через тиждень беруться з планувальника)");
   console.log(`Таблиця «вчитель + предмет × класи»: ${mrows.size} рядків — ті самі ${want.length} уроків`);
+  // «Німецька мова та інформатика»: групи розділено на предмети блоку, а на сайті урок той самий
+  const blockRows = p.load.filter((l) => l.block);
+  if (blockRows.length) {
+    const b = blockRows[0], sameBlock = blockRows.filter((l) => l.block === b.block && l.classes[0] === b.classes[0]);
+    assert.ok(sameBlock.length >= 2 && sameBlock.every((l) => l.teachers.length === 1), "кожна група — свій предмет і вчитель");
+    const ci = rz.classes.find((c) => c.class === Lc.get(b.classes[0]));
+    const lessons = M.DAY_KEYS.flatMap((k) => ci[k] || []).filter((l) => l.subject === b.block);
+    assert.ok(lessons.length > 0 && lessons.every((l) => l.teacher.length === sameBlock.length), "на сайті — один урок з назвою блоку й обома вчителями");
+    console.log(`Об'єднані уроки груп: ${new Set(blockRows.map((l) => l.block)).size} блоки, на сайті — «${b.block}»`);
+  }
 }
 console.log("Усі перевірки пройдено.");
