@@ -87,7 +87,7 @@ async function one(num, src, date, extra) {
     if (o.pinned) f.pinned = true;
     if (o.hide) f.hide = true;
   }
-  f = { title: str(f.title), text: str(f.text), date: date || "", image: str(f.image), gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned, hide: !!f.hide, ...extra };
+  f = { title: str(f.title), text: str(f.text), date: date || "", image: str(f.image), gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned, hide: !!f.hide, ...(str(f.author) ? { author: str(f.author) } : {}), ...extra };
   await save(path.join(dir, num + ".json"), f, 2);
   seen.add(num);
   if (f.hide) { hidden.push(num); return; }
@@ -98,6 +98,7 @@ async function one(num, src, date, extra) {
   if (f.gallery.length) e.gallery = f.gallery;
   if (f.files.length) e.files = f.files;
   if (f.pinned) e.pinned = true;
+  if (f.author) e.author = f.author;
   if (Object.keys(e).length > 1) edits.push(e);
 }
 
@@ -126,7 +127,7 @@ for (const [name, f] of Object.entries(files)) if ((f.num || f.old) && !present.
 // новини, написані в адмін-панелі → posts-manual.json (id — з назви файлу, тож не змінюється після правок)
 const manual = Object.entries(files).filter(([, f]) => !f.num && !f.old && str(f.title) && !f.hide)
   .map(([name, f]) => ({ id: name, title: str(f.title), date: str(f.date), text: str(f.text), image: str(f.image),
-    gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned }))
+    gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned, ...(str(f.author) ? { author: str(f.author) } : {}) }))
   .sort((a, b) => new Date(b.date) - new Date(a.date));
 await save(path.join(root, "posts-manual.json"), { posts: manual }, 2);
 

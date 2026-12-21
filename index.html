@@ -239,6 +239,8 @@ section > .wrap > h2 { font-size: clamp(24px, 3.4vw, 34px); margin: 12px 0 28px;
 .post .ph.cover img.cv-mark { width: 30px; height: 30px; }
 .post .body { padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .post time { font: 500 12px var(--f-mono); color: var(--muted); letter-spacing: .04em; }
+.post .by { display: block; margin-top: 4px; font-size: 13.5px; color: var(--muted); }
+.mby { margin: 4px 0 14px; color: var(--muted); font-size: 15px; }
 .post h3 { font-size: 17px; line-height: 1.3; }
 .post p { margin: 0; color: var(--muted); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
 .post .more { margin-top: auto; padding-top: 6px; font-weight: 600; font-size: 14px; color: var(--accent); text-decoration: none; }
@@ -8381,7 +8383,8 @@ footer .fbottom a:hover { color: var(--accent); }
  "Закінчення {n} семестру": "End of term {n}",
  "Триває": "Ongoing",
  "Усі події ({n})": "All events ({n})",
- "Ліцей, де кожне зернятко проростає і дає врожай на все життя": "A lyceum where every seed takes root and bears fruit for a lifetime"
+ "Ліцей, де кожне зернятко проростає і дає врожай на все життя": "A lyceum where every seed takes root and bears fruit for a lifetime",
+ "Автор": "Author"
 }</script>
 <!--/I18N-->
 <script>
@@ -9062,6 +9065,7 @@ window.__sheetOr = function (name, fallback) {
   function openPost(p) {
     var d = new Date(p.date), nodes = [];
     var h = document.createElement("h3"); h.id = "mTitle"; h.textContent = p.title; nodes.push(h);
+    if (p.author) { var by = document.createElement("p"); by.className = "mby"; by.textContent = p.author; nodes.push(by); }
     var pics = [p.image].concat(p.gallery || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     if (pics.length) nodes.push(carousel(pics));
     if (p.body) { var t = document.createElement("p"); t.className = "mtext"; t.textContent = p.body; nodes.push(t); }
@@ -9093,10 +9097,23 @@ window.__sheetOr = function (name, fallback) {
     openModal(isNaN(d) ? "" : fmt.format(d), nodes);
   }
   // новина, створена вручну в адмін-панелі, приводиться до того ж вигляду, що й пост з Facebook
+  // підпис автора: рядки «Автор: …», «Фото: …», «Текст і фото: …» з тексту новини показуються окремо, під датою
+  var AUTHOR_RX = new RegExp("^[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9]{0,6}((?:автор(?:ка|и)?|фото(?:граф|графії)?|світлини|текст(?:\\s+(?:і|та)\\s+фото)?|фото\\s+(?:і|та)\\s+текст|підготува(?:в|ла|ли))\\s*[:—–-]\\s*\\S.{0,78}?)\\s*$", "i");
+  function splitAuthor(text) {
+    var by = [];
+    var rest = String(text || "").split("\n").filter(function (l) {
+      var m = AUTHOR_RX.exec(l); if (!m) return true;
+      by.push(m[1].replace(/^([^:—–-]+?)\s*[:—–-]\s*/, "$1: ").replace(/^./, function (c) { return c.toUpperCase(); }));
+      return false;
+    });
+    return { body: rest.join("\n").replace(/\n{3,}/g, "\n\n").trim(), author: by.join(" · ") };
+  }
+  function withAuthor(p) { var a = splitAuthor(p.body); p.body = a.body; if (a.author && !p.author) p.author = a.author; return p; }
   function fromManual(m, i) {
     var en = window.__lang === "en" && !!m.title_en, ti = en ? m.title_en : m.title, tx0 = en ? (m.text_en || "") : (m.text || "");
-    return { id: m.id ? "m-" + m.id : "m" + window.__hash((m.date || "") + "|" + m.title), date: m.date, title: ti || _t("Новина"), body: tx0.trim(), text: (ti || _t("Новина")) + "\n" + tx0, ua: window.__lang === "en" && !en,
-      image: m.image || (m.gallery && m.gallery[0]) || "", gallery: m.gallery || [], files: (m.files || []).filter(function (f) { return f && f.file; }), pinned: !!m.pinned, manual: true };
+    return withAuthor({ id: m.id ? "m-" + m.id : "m" + window.__hash((m.date || "") + "|" + m.title), date: m.date, title: ti || _t("Новина"), body: tx0.trim(), text: (ti || _t("Новина")) + "\n" + tx0, ua: window.__lang === "en" && !en,
+      image: m.image || (m.gallery && m.gallery[0]) || "", gallery: m.gallery || [], files: (m.files || []).filter(function (f) { return f && f.file; }), pinned: !!m.pinned, manual: true,
+      author: m.author ? (/:/.test(m.author) ? String(m.author).trim() : _t("Автор") + ": " + String(m.author).trim()) : "" });
   }
 
   // карусель фото: гортання пальцем, стрілками, кнопками й крапками
@@ -9186,6 +9203,7 @@ window.__sheetOr = function (name, fallback) {
     if (p.sample) { var tg = document.createElement("span"); tg.className = "tag"; tg.textContent = _t("Приклад"); b.appendChild(tg); }
     if (window.__lang === "en" && (p.manual ? p.ua : !p.text_en)) { var ub = document.createElement("span"); ub.className = "badge-ua"; ub.textContent = _t("Українською"); b.appendChild(ub); }
     var t = document.createElement("time"); t.dateTime = isNaN(d) ? "" : d.toISOString(); t.textContent = isNaN(d) ? "" : fmt.format(d); b.appendChild(t);
+    if (p.author) { var by = document.createElement("span"); by.className = "by"; by.textContent = p.author; b.appendChild(by); }
     var h = document.createElement("h3"); h.textContent = title; b.appendChild(h);
     if (body) { var pp = document.createElement("p"); pp.textContent = body; b.appendChild(pp); }
     if (p.manual) {
@@ -9239,6 +9257,8 @@ window.__sheetOr = function (name, fallback) {
       if (ov.gallery && ov.gallery.length) { p.gallery = (p.gallery || []).concat(ov.gallery); if (!p.image) p.image = p.gallery[0]; }
       if (ov.files && ov.files.length) p.files = ov.files;
       if (ov.pinned) p.pinned = true;
+      // автор з адмін-панелі: просто ім'я → «Автор: ім'я»; з власним підписом (напр. «Фото: …») — як є
+      if (ov.author && String(ov.author).trim()) { var au = String(ov.author).trim(); p.author = /:/.test(au) ? au : _t("Автор") + ": " + au; }
       return p;
     }
     // допис із Facebook: перший рядок стає заголовком, решта тексту й усі фото відкриваються у вікні
@@ -9248,8 +9268,8 @@ window.__sheetOr = function (name, fallback) {
       if (ti.length > 110) { bo = ti.slice(110) + (bo ? "\n\n" + bo : ""); ti = ti.slice(0, 110).replace(/\s+\S*$/, "") + "…"; }
       var sid = "fb" + String(q.id).replace(/\W/g, ""), num = String(q.id).split("_").pop();
       if (fbGone[num]) return null;
-      return applyEdit({ id: sid, date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []),
-        links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : q.shared && !q.image ? "Фото й відео — у дописі на Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true },
+      return applyEdit(withAuthor({ id: sid, date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []),
+        links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : q.shared && !q.image ? "Фото й відео — у дописі на Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true }),
         fbEd[num] || editFor(sid, num, ""));
     }).filter(Boolean);
     POSTS = manual.concat(fb).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });
@@ -9264,7 +9284,7 @@ window.__sheetOr = function (name, fallback) {
       var lead = function (t) { t = String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, ""); return t.length >= 30 ? "t|" + t.slice(0, 60) : ""; };
       var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; var l = lead(x.text); if (l) have[l] = 1; });
       var add = (arc.posts || []).filter(function (a) { var l = lead(a.text); var l2 = a && lead(a.title + "\n" + a.text); return a && a.title && !fbGone[a.id] && !have[a.id] && !have[key(a.date, a.title)] && !(l && have[l]) && !(l2 && have[l2]); }).map(function (a) {
-        return applyEdit({ id: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true },
+        return applyEdit(withAuthor({ id: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true }),
           fbEd[a.id] || editFor(a.id, "", a.id));
       }).filter(Boolean);
       if (!add.length) return;

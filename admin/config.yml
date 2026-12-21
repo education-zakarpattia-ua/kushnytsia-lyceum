@@ -35,6 +35,7 @@ collections:
       - { label: Заголовок, name: title, widget: string, required: false }
       - { label: Дата, name: date, widget: datetime, hint: "Для новин з Facebook і старого сайту береться звідти." }
       - { label: Текст, name: text, widget: text, required: false, hint: "Абзаци розділяйте порожнім рядком." }
+      - { label: Автор, name: author, widget: string, required: false, hint: "Ім'я автора, напр. Ганна Будул; на сайті — «Автор: Ганна Будул» під датою. Можна з власним підписом: «Фото: …», «Текст і фото: …». Порожньо — береться з рядка «Автор: …» у тексті (так і варто писати в описі репосту у Facebook)." }
       - { label: Головне фото, name: image, widget: image, required: false, hint: "Для новин з Facebook і старого сайту: порожньо — їхнє фото; можна замінити, напр. скриншотом кадру з відео." }
       - label: Додаткові фото
         name: gallery
