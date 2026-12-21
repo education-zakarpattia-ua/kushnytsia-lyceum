@@ -700,4 +700,5 @@ collections:
           - { label: Телефон, name: phone, widget: string }
           - { label: Посилання на Telegram-канал, name: telegram, widget: string, required: false }
           - { label: Посилання на Viber-канал, name: viber, widget: string, required: false }
+          - { label: "Карта в контактах: адреса або координати", name: map, widget: string, required: false, hint: "Порожньо — адреса ліцею. Щоб мітка стояла точно, вставте координати з Google Карт, напр. 48.1234, 23.5678 (права кнопка миші на будівлі → перший рядок меню — координати)." }
           - { label: Сторінка у Facebook, name: facebook, widget: string, required: false }
