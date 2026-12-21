@@ -38,17 +38,26 @@ const archive = (await readJSON("news-archive.json", { posts: [] })).posts || []
 const key = (d, t) => String(d || "").slice(0, 10) + "|" + String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, "").slice(0, 24);
 const fbKeys = new Set(fb.map((p) => key(p.date, String(p.text || "").trim().split(/\n+/)[0])));
 
+// підпис автора: рядки «Автор: …», «Фото: …» з тексту переносяться в кінець повідомлення (як на сайті)
+const AUTHOR_RX = /^[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9]{0,6}((?:автор(?:ка|и)?|фото(?:граф|графії)?|світлини|текст(?:\s+(?:і|та)\s+фото)?|фото\s+(?:і|та)\s+текст|підготува(?:в|ла|ли))\s*[:—–-]\s*\S.{0,78}?)\s*$/i;
+function withAuthor(p, own) {
+  const by = [];
+  const body = String(p.body || "").split("\n").filter((l) => { const m = AUTHOR_RX.exec(l); if (!m) return true; by.push(m[1].replace(/^([^:—–-]+?)\s*[:—–-]\s*/, "$1: ").replace(/^./, (c) => c.toUpperCase())); return false; }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const a = String(own || "").trim();
+  return { ...p, body, author: a ? (a.includes(":") ? a : "Автор: " + a) : by.join(" · ") };
+}
+
 const all = [
   ...fb.filter((p) => !p.legacy && !p.sample).map((p) => {
     const lines = String(p.text || "").trim().split(/\n+/);
-    return { id: "fb:" + p.id, date: p.date, title: lines.shift() || "Публікація", body: lines.join("\n"), image: p.image, link: p.url || SITE, keys: [lead(p.text)] };
+    return withAuthor({ id: "fb:" + p.id, date: p.date, title: lines.shift() || "Публікація", body: lines.join("\n"), image: p.image, link: p.url || SITE, keys: [lead(p.text)] });
   }),
   ...manual.map((m) => {
     const id = m.id ? "m-" + m.id : "m" + hash((m.date || "") + "|" + m.title);
-    return { id: "man:" + id, date: m.date, title: m.title, body: (m.text || "").trim(), image: m.image || (m.gallery && m.gallery[0]) || "", link: SITE ? `${SITE}/#post-${id}` : "", keys: [lead(m.title + "\n" + (m.text || "")), lead(m.text)] };
+    return withAuthor({ id: "man:" + id, date: m.date, title: m.title, body: (m.text || "").trim(), image: m.image || (m.gallery && m.gallery[0]) || "", link: SITE ? `${SITE}/#post-${id}` : "", keys: [lead(m.title + "\n" + (m.text || "")), lead(m.text)] }, m.author);
   }),
   ...archive.filter((a) => a && a.title && !fbKeys.has(key(a.date, a.title))).map((a) => (
-    { id: "old:" + a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), image: (a.images || [])[0] || "", link: SITE ? `${SITE}/#post-${a.id}` : "", keys: [lead(a.text), lead(a.title + "\n" + (a.text || ""))] })),
+    withAuthor({ id: "old:" + a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), image: (a.images || [])[0] || "", link: SITE ? `${SITE}/#post-${a.id}` : "", keys: [lead(a.text), lead(a.title + "\n" + (a.text || ""))] }))),
 ];
 
 const notifiedPath = path.join(root, "data", "notified.json");
@@ -79,7 +88,7 @@ const abs = (u) => (!u ? "" : /^https?:/.test(u) ? u : SITE ? `${SITE}/${u.repla
 const short = (t, n) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t);
 
 async function telegram(p) {
-  const text = [p.title, p.body ? "\n" + short(p.body, 700) : "", p.link ? "\nЧитати: " + p.link : ""].filter(Boolean).join("\n").trim();
+  const text = [p.title, p.body ? "\n" + short(p.body, 700) : "", p.author ? "\n" + p.author : "", p.link ? "\nЧитати: " + p.link : ""].filter(Boolean).join("\n").trim();
   const call = (method, body) => fetch(`https://api.telegram.org/bot${TG_TOKEN}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
   let res = null;
   if (p.image && text.length <= 1024) {
@@ -135,7 +144,7 @@ async function viber(p) {
     }
     return res;
   };
-  const make = (n) => [p.title, p.body ? "\n" + short(p.body, n) : "", p.link ? "\n" + p.link : ""].filter(Boolean).join("\n").trim();
+  const make = (n) => [p.title, p.body ? "\n" + short(p.body, n) : "", p.author ? "\n" + p.author : "", p.link ? "\n" + p.link : ""].filter(Boolean).join("\n").trim();
   // фото: оригінал зі щойно виконаної синхронізації або фото, що вже є на сайті (новини з адмін-панелі)
   const media = remoteImages[p.id] || abs(p.image);
   if (media) {
