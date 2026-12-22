@@ -41,6 +41,8 @@
   const ui = Object.assign({ tab: "timetable", view: "classes", cls: "", teacher: "", time: 30, lf: { cls: "", teacher: "", q: "", none: false, auto: false }, loadView: "list", onlyLoaded: true, planPar: true }, (() => { try { return JSON.parse(store.get(K_UI) || "{}"); } catch (e) { return {}; } })());
   ui.lf = Object.assign({ cls: "", teacher: "", q: "", none: false, auto: false }, ui.lf || {});
 
+  // 75 → «1:15», 12 → «12 с»
+  const clock = (sec) => { sec = Math.round(sec); return sec < 60 ? sec + " с" : Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); };
   function saveUi() { store.set(K_UI, JSON.stringify({ tab: ui.tab, view: ui.view, cls: ui.cls, teacher: ui.teacher, time: ui.time, lf: ui.lf, loadView: ui.loadView, onlyLoaded: ui.onlyLoaded, planPar: ui.planPar })); }
   function setStatus(t) { const el = $("#status"); if (el) el.textContent = t; }
 
@@ -315,7 +317,7 @@
     const errs = M.validate(P).filter((v) => v.level === "error");
     const placed = placedCount();
     const running = !!job;
-    const times = [[10, "10 с"], [30, "30 с"], [60, "1 хв"], [120, "2 хв"], [300, "5 хв"]];
+    const times = [[10, "10 с"], [30, "30 с"], [60, "1 хв"], [120, "2 хв"], [300, "5 хв"], [600, "10 хв"], [1200, "20 хв"]];
     const L = lk();
     const viewSeg = [["classes", "Усі класи"], ["class", "Клас"], ["teacher", "Вчитель"], ["teachers", "Усі вчителі"]];
     const sortedCls = P.classes.slice().sort(M.classSort);
@@ -331,7 +333,7 @@
         <button class="btn" type="button" data-act="export" aria-haspopup="menu" ${placed ? "" : "disabled"}>Експорт і друк</button>
       </div>
       ${errs.length ? `<div class="issue error" style="margin-top:10px"><span class="dot"></span><span>Щоб скласти розклад, виправте: ${esc(errs[0].text)} <button class="lnk" data-act="tab" data-tab="check">Усі зауваження (${errs.length})</button></span></div>` : ""}
-      <div class="kpis" id="kpis" style="margin-top:12px">${placed ? kpisHTML() : `<span class="muted">Розклад ще не складено. Натисніть «Скласти розклад» — пошук триває до ${ui.time} с; результат можна покращувати й правити вручну.</span>`}</div>
+      <div class="kpis" id="kpis" style="margin-top:12px">${placed ? kpisHTML() : `<span class="muted">Розклад ще не складено. Натисніть «Скласти розклад» — пошук триває до ${ui.time >= 60 ? ui.time / 60 + " хв" : ui.time + " с"}; результат можна покращувати й правити вручну.</span>`}</div>
     </section>
     <div class="cols">
       <div>
@@ -727,7 +729,7 @@
     const f = Math.min(1, (Date.now() - job.t0) / job.limit);
     const bar = $("#prog"), txt = $("#progText");
     if (bar) bar.style.width = (f * 100).toFixed(1) + "%";
-    if (txt) txt.textContent = `${Math.round((Date.now() - job.t0) / 1000)} с з ${Math.round(job.limit / 1000)} · ${job.iter >= 1e6 ? (job.iter / 1e6).toLocaleString("uk-UA", { maximumFractionDigits: 1 }) + " млн" : Math.round(job.iter / 1000).toLocaleString("uk-UA") + " тис."} спроб`;
+    if (txt) txt.textContent = `${clock((Date.now() - job.t0) / 1000)} з ${clock(job.limit / 1000)} · ${job.iter >= 1e6 ? (job.iter / 1e6).toLocaleString("uk-UA", { maximumFractionDigits: 1 }) + " млн" : Math.round(job.iter / 1000).toLocaleString("uk-UA") + " тис."} спроб`;
   }
   function refreshLive() {
     const L = lk();
