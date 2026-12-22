@@ -3,7 +3,7 @@
 Запуск: python3 scripts/build.py"""
 import pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
-FILES = ["pages.json", "classes.json", "former-staff.json", "announcement.json", "site.json", "menu.json", "achievements.json", "cabinets.json", "boards.json", "clubs.json", "links.json", "posts.json", "posts-manual.json", "gallery.json", "staff.json", "docs.json", "streets.json", "schedule.json", "events.json", "polls.json"]
+FILES = ["pages.json", "classes.json", "former-staff.json", "announcement.json", "site.json", "menu.json", "achievements.json", "cabinets.json", "boards.json", "clubs.json", "links.json", "posts.json", "posts-manual.json", "gallery.json", "alumni.json", "staff.json", "docs.json", "streets.json", "schedule.json", "events.json", "polls.json"]
 blocks = "".join(
     '<script type="application/json" id="data-%s">%s</script>\n' % (f, (root/f).read_text().strip().replace("</", "<\\/"))
     for f in FILES)
@@ -13,7 +13,8 @@ i18n = '<!--I18N-->\n<script type="application/json" id="i18n-en">%s</script>\n<
 page = re.sub(r"<!--DATA-->.*?<!--/DATA-->", lambda m: "<!--DATA-->\n" + blocks + "<!--/DATA-->", src.read_text(), flags=re.S)
 page = re.sub(r"<!--I18N-->.*?<!--/I18N-->", lambda m: i18n, page, flags=re.S)
 src.write_text(page)
-# адреса сайту для пошукових систем (canonical, sitemap.xml, robots.txt, опис закладу); при зміні домену — змінити тут
+# адреса сайту для пошукових систем (canonical, robots.txt, опис закладу); при зміні домену — змінити тут
+# (сторінки новин і sitemap.xml беруть адресу з файла CNAME)
 SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua"
 import json as _json
 _site = _json.loads((root/"site.json").read_text()) if (root/"site.json").exists() else {}
@@ -30,8 +31,7 @@ _org = {
     "sameAs": [u for u in ["https://www.facebook.com/1480116371853200", _site.get("telegram")] if u],
 }
 (root/"robots.txt").write_text("User-agent: *\nDisallow: /admin/\n\nSitemap: " + SITE + "/sitemap.xml\n")
-(root/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                                '  <url><loc>' + SITE + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n</urlset>\n')
+# sitemap.xml створює scripts/news-pages.mjs: у ньому є й сторінки новин
 head = ('<!doctype html>\n<html lang="uk">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<meta name="color-scheme" content="light dark">\n'
@@ -58,6 +58,8 @@ head = ('<!doctype html>\n<html lang="uk">\n<head>\n<meta charset="utf-8">\n'
         '<meta property="og:description" content="Новини, розклад, події й документи ліцею в с. Кушниця, Закарпаття.">\n'
         '<meta property="og:url" content="' + SITE + '/">\n'
         '<meta property="og:image" content="' + SITE + '/brand/og-image.jpg">\n'
-        '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n</head>\n<body>\n')
+        '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+        # лічильник відвідувань без cookies; статистику видно на сторінці /admin/stats/
+        '<script src="stats.js" defer></script>\n</head>\n<body>\n')
 (root/"index.html").write_text(head + page + "\n</body>\n</html>\n")
 print("ok", len(page)//1024, "KB")

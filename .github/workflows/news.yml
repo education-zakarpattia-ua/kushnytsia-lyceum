@@ -10,6 +10,7 @@ on:
     paths:
       - "data/news/**"
       - "scripts/news.mjs"
+      - "scripts/news-pages.mjs"
   workflow_dispatch: {}
 
 permissions:
@@ -32,6 +33,8 @@ jobs:
           node-version: 20
       - name: Застосувати зміни новин
         run: node scripts/news.mjs
+      - name: Оновити сторінки новин і карту сайту
+        run: node scripts/news-pages.mjs
       - name: Надіслати нові новини в месенджери
         env:
           SITE_URL: ${{ vars.SITE_URL }}
@@ -48,7 +51,7 @@ jobs:
         run: |
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
-          git add -A data posts-manual.json
+          git add -A data posts-manual.json news sitemap.xml
           if git diff --cached --quiet; then
             echo "Змін немає"
           else
