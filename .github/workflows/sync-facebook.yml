@@ -1,12 +1,12 @@
 name: Синхронізація новин з Facebook
 
 on:
-  # Рівні години за Києвом (00:00, 02:00, … 22:00). GitHub рахує час в UTC, а Київ узимку UTC+2,
-  # улітку UTC+3, тому розклади два, а крок «gate» пропускає той, що цього сезону не підходить.
+  # Вчасно, о рівних годинах за Києвом (00:00, 02:00, … 22:00), синхронізацію запускає Cloudflare Worker
+  # lyceum-sync (README, «Надійний запуск синхронізацій»). Розклад GitHub тут запасний: він запізнюється
+  # на години, найбільше на початку години, тому запуск о 23-й хвилині. Зайвий запуск нічого не дублює.
   schedule:
-    - cron: "0 0-22/2 * * *"    # зимовий час (UTC+2)
-    - cron: "0 1-23/2 * * *"    # літній час (UTC+3)
-  workflow_dispatch:            # кнопка "Run workflow" для ручного запуску
+    - cron: "23 * * * *"
+  workflow_dispatch:            # кнопка "Run workflow" для ручного запуску; так само запускає й Worker
     inputs:
       pages:
         description: "Скільки сторінок дописів забрати (по 25). Для першого заповнення поставте 20."
@@ -16,33 +16,15 @@ on:
 permissions:
   contents: write
   pages: write
+  id-token: write   # GitHub підтверджує сховищу фото в Cloudflare, що запит іде з цього репозиторію
 
 concurrency:
   group: content-sync
   cancel-in-progress: false
+  queue: max   # чекати в черзі; без цього новий запуск скасовує той, що вже чекає (напр. щойно збережений розклад)
 
 jobs:
-  gate:
-    runs-on: ubuntu-latest
-    outputs:
-      go: ${{ steps.check.outputs.go }}
-    steps:
-      - id: check
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
-        run: |
-          off=$(TZ=Europe/Kyiv date +%z)
-          if [ -z "$SCHEDULE" ] \
-             || { [ "$off" = "+0200" ] && [ "$SCHEDULE" = "0 0-22/2 * * *" ]; } \
-             || { [ "$off" = "+0300" ] && [ "$SCHEDULE" = "0 1-23/2 * * *" ]; }; then
-            echo "go=1" >> "$GITHUB_OUTPUT"
-          else
-            echo "Цей розклад не для поточного сезону (Київ $off) — пропускаю."
-          fi
-
   sync:
-    needs: gate
-    if: needs.gate.outputs.go == '1'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,13 +42,14 @@ jobs:
           FB_API_VERSION: ${{ vars.FB_API_VERSION }}
           FB_PAGES: ${{ github.event.inputs.pages || '2' }}
           FB_PHOTOS: ${{ vars.FB_PHOTOS || '5' }}
-          # фото в Cloudflare R2 (README, «Фото новин у Cloudflare R2 і копія на Google Диску»); без них — у репозиторій
-          MEDIA_URL: ${{ vars.MEDIA_URL }}
-          MEDIA_TOKEN: ${{ secrets.MEDIA_TOKEN }}
+          # сховище фото в Cloudflare (README, «Фото новин у Cloudflare R2 і копія на Google Диску»); порожньо — у репозиторій
+          MEDIA_URL: ${{ vars.MEDIA_URL || 'https://lyceum-media.ostolosh.workers.dev' }}
           FB_KEEP: ${{ vars.FB_KEEP }}   # порожньо — зберігати всі дописи
         run: node scripts/sync-facebook.mjs
       - name: Оновити список новин в адмін-панелі
         run: node scripts/news.mjs
+      - name: Оновити сторінки новин і карту сайту
+        run: node scripts/news-pages.mjs
       - name: Надіслати нові новини в месенджери
         env:
           SITE_URL: ${{ vars.SITE_URL }}
@@ -83,7 +66,8 @@ jobs:
         run: |
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
-          for f in posts.json images data/notified.json data/fb-seen.json data/fb-edits.json data/fb-hidden.json data/fb-overrides.json posts-manual.json; do [ -e "$f" ] && git add "$f"; done
+          for f in posts.json images data/notified.json data/fb-seen.json data/fb-edits.json data/fb-hidden.json data/fb-overrides.json posts-manual.json; do if [ -e "$f" ]; then git add -A "$f" || true; fi; done   # порожня папка — не помилка
+          git add -A news sitemap.xml   # окремі сторінки новин
           git add -A data   # зокрема data/news і прибирання старої data/fb-news
           if git diff --cached --quiet; then
             echo "Змін немає"

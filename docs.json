@@ -32,20 +32,8 @@
      "url": "uploads/files/docs/svidotstvo-pro-derzhavnu-reiestratsiiu-yurydychnoi-89941d.pdf"
     },
     {
-     "title": "Свідоцтво про атестацію",
-     "url": "uploads/files/docs/svidotstvo-pro-atestatsiiu-c14a1d.pdf"
-    },
-    {
-     "title": "Додаток до свідоцтва про атестацію",
-     "url": "uploads/files/docs/dodatok-do-svidotstva-pro-atestatsiiu-8bf011.pdf"
-    },
-    {
      "title": "Ліцензія на провадження освітньої діяльності",
      "url": "#page-licenzija"
-    },
-    {
-     "title": "Сертифікат про акредитацію освітніх програм",
-     "url": "uploads/files/docs/sertyfikat-pro-akredytatsiiu-osvitnikh-prohram-858416.pdf"
     },
     {
      "title": "Структура та органи управління закладу освіти",
@@ -170,10 +158,6 @@
     {
      "title": "Протокол вимірювання опору заземлення (частина 2)",
      "url": "uploads/files/docs/protokol-vymiriuvannia-oporu-na-zazemliuvachakh-d44db8.pdf"
-    },
-    {
-     "title": "Публічна інформація (скан документів)",
-     "url": "uploads/files/docs/publichna-informatsiia-63a3ca.pdf"
     }
    ]
   },
@@ -201,6 +185,10 @@
   {
    "title": "Протидія булінгу",
    "links": [
+    {
+     "title": "Положення про запобігання і протидію насильству та жорстокому поводженню з дітьми в закладі освіти",
+     "url": ""
+    },
     {
      "title": "План заходів, спрямованих на запобігання та протидію булінгу (цькуванню), на 2025–2026 н. р.",
      "url": ""

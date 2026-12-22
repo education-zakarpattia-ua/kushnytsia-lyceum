@@ -106,6 +106,7 @@ footer .brand .mark.logo { width: 56px; height: 56px; }
 nav { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 nav a { text-decoration: none; padding: 8px 9px; border-radius: 999px; font-weight: 500; font-size: 14px; color: var(--muted); }
 nav a:hover { background: var(--surface); color: var(--ink); }
+@media (min-width: 1101px) { #navEvents { display: none; } } /* щоб меню вміщалося в один рядок: «Найближчі події» й так на головній */
 .menubtn { display: none; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font: 600 14px var(--f-body); cursor: pointer; align-items: center; gap: 8px; }
 .menubtn i { display: block; width: 16px; height: 2px; background: currentColor; box-shadow: 0 5px 0 currentColor, 0 -5px 0 currentColor; }
 @media (max-width: 1100px) {
@@ -165,6 +166,18 @@ nav a:hover { background: var(--surface); color: var(--ink); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn:hover { transform: translateY(-1px); }
 .bell { display: block; color: inherit; text-decoration: none; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 24px; transition: border-color .15s, box-shadow .15s, transform .15s; }
+/* щоденна хвилина мовчання о 9:00: на хвилину замість дзвінка — свічка */
+.hush { display: flex; align-items: center; gap: 22px; min-height: 150px; }
+.hush[hidden] { display: none; }
+.live .hush { grid-column: 1 / -1; }
+.hushed > :not(.hush) { display: none !important; }
+.bell.hushed, .live.hushed { background: #12161d; border-color: #12161d; color: #f3ede1; }
+.hush svg { flex: none; width: 72px; height: auto; overflow: visible; }
+.hush b { display: block; font: 700 clamp(24px, 3vw, 30px)/1.15 var(--f-display); }
+.hush span { display: block; margin-top: 8px; font-size: 16px; line-height: 1.45; color: #c9c3b6; max-width: 46ch; }
+.hush .fl { transform-box: fill-box; transform-origin: 50% 100%; animation: hushfl 2.8s ease-in-out infinite; }
+@keyframes hushfl { 0%, 100% { transform: scale(1, 1) skewX(0); } 30% { transform: scale(.96, 1.05) skewX(-2deg); } 62% { transform: scale(1.03, .97) skewX(2deg); } }
+@media (prefers-reduced-motion: reduce) { .hush .fl { animation: none; } }
 a.bell:hover { border-color: var(--accent); box-shadow: 0 6px 20px rgba(0,0,0,.08); transform: translateY(-1px); }
 a.bell:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .bell .go { margin-top: 14px; font: 600 13px var(--f-mono); color: var(--accent); letter-spacing: .02em; }
@@ -213,6 +226,8 @@ section > .wrap > h2 { font-size: clamp(24px, 3.4vw, 34px); margin: 12px 0 28px;
 .post .by { display: block; margin-top: 4px; font-size: 13.5px; color: var(--muted); }
 .mby { margin: 4px 0 14px; color: var(--muted); font-size: 15px; }
 .post h3 { font-size: 17px; line-height: 1.3; }
+.post h3 a { text-decoration: none; }
+.post h3 a:hover { color: var(--accent); }
 .post p { margin: 0; color: var(--muted); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
 .post .more { margin-top: auto; padding-top: 6px; font-weight: 600; font-size: 14px; color: var(--accent); text-decoration: none; }
 .post .more:hover { text-decoration: underline; }
@@ -268,6 +283,28 @@ dialog.modal::backdrop { background: rgba(8, 16, 12, .6); }
 .modal .files a:hover { text-decoration: underline; }
 .post button.more { background: none; border: 0; padding: 6px 0 0; text-align: left; cursor: pointer; font: 600 14px var(--f-body); }
 .pin { align-self: flex-start; font: 500 11px var(--f-mono); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--accent); color: var(--accent); }
+/* випускники: картка — кілька фото й опис */
+.grads { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+.grad { display: flex; flex-direction: column; padding: 0; text-align: left; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--surface); color: inherit; font: inherit; cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.grad:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0,0,0,.09); }
+.gpics { display: grid; gap: 3px; aspect-ratio: 3 / 2; background: var(--line); }
+.gpics.n2 { grid-template-columns: 1fr 1fr; }
+.gpics.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.gpics.n3 i:first-child { grid-row: 1 / 3; }
+.gpics i { position: relative; display: block; min-width: 0; overflow: hidden; }
+.gpics img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gpics em { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8,16,30,.55); color: #fff; font: 700 24px var(--f-display); }
+.gmeta { display: grid; gap: 6px; padding: 16px 18px 18px; }
+.gmeta b { font: 700 24px/1.15 var(--f-display); }
+.gmeta small { color: var(--muted); font-size: 14.5px; }
+.gmeta span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 1.45; }
+.gmeta strong { color: var(--accent); font-size: 15px; }
+.gradhome { display: grid; grid-template-columns: minmax(0, 260px) 1fr; margin-top: 34px; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--surface); text-decoration: none; transition: border-color .15s; }
+.gradhome[hidden] { display: none; }
+.gradhome:hover { border-color: var(--accent); }
+.gradhome .gpics { aspect-ratio: auto; min-height: 170px; }
+@media (max-width: 560px) { .gradhome { grid-template-columns: 1fr; } .gradhome .gpics { aspect-ratio: 2 / 1; min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .grad { transition: none; } .grad:hover { transform: none; } }
 .albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
 .album { padding: 0; text-align: left; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: inherit; cursor: pointer; overflow: hidden; display: flex; flex-direction: column; font: inherit; }
 .album .ph { aspect-ratio: 4 / 3; background: var(--line); overflow: hidden; }
@@ -577,6 +614,7 @@ footer .fbottom a:hover { color: var(--accent); }
 .tchsel:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .sched td .tl + .tl { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip[hidden] { display: none; }
 .chip { font: 600 14px var(--f-body); min-height: 40px; min-width: 48px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
 .chip:hover { border-color: var(--accent); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -1583,7 +1621,7 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-21T11:37:14.998Z",
+  "updated": "2026-12-22T03:00:16.919Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -1786,6 +1824,10 @@ footer .fbottom a:hover { color: var(--accent); }
 }</script>
 <script type="application/json" id="data-posts-manual.json">{ "posts": [] }</script>
 <script type="application/json" id="data-gallery.json">{ "albums": [] }</script>
+<script type="application/json" id="data-alumni.json">{
+  "intro": "",
+  "items": []
+}</script>
 <script type="application/json" id="data-staff.json">{
   "groups": [
     {
@@ -3019,20 +3061,8 @@ footer .fbottom a:hover { color: var(--accent); }
      "url": "uploads/files/docs/svidotstvo-pro-derzhavnu-reiestratsiiu-yurydychnoi-89941d.pdf"
     },
     {
-     "title": "Свідоцтво про атестацію",
-     "url": "uploads/files/docs/svidotstvo-pro-atestatsiiu-c14a1d.pdf"
-    },
-    {
-     "title": "Додаток до свідоцтва про атестацію",
-     "url": "uploads/files/docs/dodatok-do-svidotstva-pro-atestatsiiu-8bf011.pdf"
-    },
-    {
      "title": "Ліцензія на провадження освітньої діяльності",
      "url": "#page-licenzija"
-    },
-    {
-     "title": "Сертифікат про акредитацію освітніх програм",
-     "url": "uploads/files/docs/sertyfikat-pro-akredytatsiiu-osvitnikh-prohram-858416.pdf"
     },
     {
      "title": "Структура та органи управління закладу освіти",
@@ -3157,10 +3187,6 @@ footer .fbottom a:hover { color: var(--accent); }
     {
      "title": "Протокол вимірювання опору заземлення (частина 2)",
      "url": "uploads/files/docs/protokol-vymiriuvannia-oporu-na-zazemliuvachakh-d44db8.pdf"
-    },
-    {
-     "title": "Публічна інформація (скан документів)",
-     "url": "uploads/files/docs/publichna-informatsiia-63a3ca.pdf"
     }
    ]
   },
@@ -3188,6 +3214,10 @@ footer .fbottom a:hover { color: var(--accent); }
   {
    "title": "Протидія булінгу",
    "links": [
+    {
+     "title": "Положення про запобігання і протидію насильству та жорстокому поводженню з дітьми в закладі освіти",
+     "url": ""
+    },
     {
      "title": "План заходів, спрямованих на запобігання та протидію булінгу (цькуванню), на 2025–2026 н. р.",
      "url": ""
@@ -8047,8 +8077,8 @@ footer .fbottom a:hover { color: var(--accent); }
  "Педагог-організатор": "Activities organiser",
  "Статут закладу освіти": "School charter",
  "Ліцензія на провадження освітньої діяльності": "Licence to conduct educational activities",
- "Сертифікат про акредитацію освітніх програм": "Accreditation certificate for curricula",
- "Свідоцтво про атестацію": "Attestation certificate",
+ "Протидія булінгу": "Preventing bullying",
+ "Положення про запобігання і протидію насильству та жорстокому поводженню з дітьми в закладі освіти": "Regulations on preventing and countering violence against children and child abuse at school",
  "Виписка з єдиного державного реєстру": "Extract from the state register",
  "Правила прийому до закладу": "Admission rules",
  "Правила поведінки здобувача освіти": "Student code of conduct",
@@ -8355,7 +8385,15 @@ footer .fbottom a:hover { color: var(--accent); }
  "Триває": "Ongoing",
  "Усі події ({n})": "All events ({n})",
  "Ліцей, де кожне зернятко проростає і дає врожай на все життя": "A lyceum where every seed takes root and bears fruit for a lifetime",
- "Автор": "Author"
+ "Автор": "Author",
+ "Хвилина мовчання": "A minute of silence",
+ "Вшановуємо пам'ять захисників і мирних людей, життя яких забрала війна росії проти України.": "We honour the defenders and civilians whose lives were taken by russia's war against Ukraine.",
+ "Випускники": "Alumni",
+ "Наші випускники": "Our alumni",
+ "Випуск {y} року": "Class of {y}",
+ "Дивитися {n} фото →": "View {n} photos →",
+ "Детальніше →": "Details →",
+ "Усі випускники ({n}) →": "All alumni ({n}) →"
 }</script>
 <!--/I18N-->
 <script>
@@ -8557,7 +8595,7 @@ window.__sheetOr = function (name, fallback) {
     <div class="wrap">
       <span class="eyebrow">Про нас</span>
       <h2>Школа з історією з 1953 року</h2>
-      <div class="chips quick"><a class="chip" href="#staff">Вчителі</a><a class="chip" href="#navchannia">Навчання</a><a class="chip" href="#dosiahnennia">Досягнення</a><a class="chip" id="qlGallery" href="#gallery" hidden>Фотогалерея</a><a class="chip" id="qlCanteen" href="#canteen" hidden>Їдальня</a><a class="chip" id="qlEvents" href="#events" hidden>Події</a><a class="chip" id="qlPolls" href="#polls" hidden>Опитування</a></div>
+      <div class="chips quick"><a class="chip" href="#staff">Вчителі</a><a class="chip" href="#navchannia">Навчання</a><a class="chip" href="#dosiahnennia">Досягнення</a><a class="chip" id="qlAlumni" href="#vypusknyky" hidden>Випускники</a><a class="chip" id="qlGallery" href="#gallery" hidden>Фотогалерея</a><a class="chip" id="qlCanteen" href="#canteen" hidden>Їдальня</a><a class="chip" id="qlEvents" href="#events" hidden>Події</a><a class="chip" id="qlPolls" href="#polls" hidden>Опитування</a></div>
       <div class="cols">
         <div>
           <p>Ліцей заснований у 1953 році, у нинішньому будинку працює з 1979 року. Тут навчаються діти 1–11 класів: початкова, основна та старша школа.</p>
@@ -8570,6 +8608,7 @@ window.__sheetOr = function (name, fallback) {
           <div class="fact"><b>1–11</b><span>класи</span></div>
         </div>
       </div>
+      <a class="gradhome" id="gradHome" href="#vypusknyky" hidden></a>
     </div>
   </section>
 
@@ -8578,6 +8617,15 @@ window.__sheetOr = function (name, fallback) {
       <span class="eyebrow">Фотогалерея</span>
       <h2>Життя ліцею</h2>
       <div class="albums" id="albums"></div>
+    </div>
+  </section>
+
+  <section id="alumni" hidden>
+    <div class="wrap">
+      <span class="eyebrow">Випускники</span>
+      <h2>Наші випускники</h2>
+      <p class="mtext" id="gradIntro" style="max-width:68ch;margin:-8px 0 24px" hidden></p>
+      <div class="grads" id="gradList"></div>
     </div>
   </section>
 
@@ -8963,7 +9011,9 @@ window.__sheetOr = function (name, fallback) {
   }
   buildBells();
   loadData("schedule.json").then(function (d) {
-    if (d && d.bells && d.bells.length) { BELLS = d.bells; buildBells(); tick(); }
+    if (d) CAL = { terms: d.terms || [], holidays: d.holidays || [] };
+    if (d && d.bells && d.bells.length) { BELLS = d.bells; buildBells(); }
+    tick();
   }).catch(function () {});
 
   // живий дзвінок
@@ -8973,14 +9023,51 @@ window.__sheetOr = function (name, fallback) {
     p.forEach(function (x) { if (x.type === "hour") h = +x.value % 24; if (x.type === "minute") m = +x.value; if (x.type === "weekday") wd = x.value; });
     return { t: h * 60 + m, label: (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m, wd: wd };
   }
+  // щоденна загальнонаціональна хвилина мовчання о 9:00 — на хвилину замість дзвінка свічка (головна й розклад).
+  // Переглянути будь-коли: додати до адреси сайту ?khvylyna
+  window.__hush = function (box, t) {
+    var on = t === 540 || /[?&]khvylyna\b/.test(location.search), h = box.querySelector(".hush");
+    if (on && !h) {
+      var gid = "hg" + (box.id || "bell");
+      h = document.createElement("div"); h.className = "hush";
+      h.innerHTML = '<svg viewBox="0 0 64 96" aria-hidden="true"><defs><radialGradient id="' + gid + '"><stop offset="0" stop-color="#ffd983" stop-opacity=".6"/><stop offset="1" stop-color="#ffd983" stop-opacity="0"/></radialGradient></defs>' +
+        '<circle cx="32" cy="25" r="34" fill="url(#' + gid + ')"/><g class="fl"><path d="M32 6c6 8 9.500 13.500 9.500 20a9.500 9.500 0 0 1-19 0c0-6.500 3.500-12 9.500-20z" fill="#ffb22e"/><path d="M32 18c3 4 4.800 7 4.800 10.200a4.800 4.800 0 0 1-9.600 0c0-3.200 1.800-6.200 4.800-10.200z" fill="#fff2c2"/></g>' +
+        '<path d="M32 34v9" stroke="#4a3b2a" stroke-width="2" stroke-linecap="round"/><rect x="21" y="43" width="22" height="50" rx="3" fill="#e9dfcb"/><path d="M21 46a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v4c-2 3-4-1-6.500 1.500s-3 6-5.500 3-2-4-4.500-2.500S22 53 21 50z" fill="#fbf4e6"/></svg><div><b></b><span></span></div>';
+      h.querySelector("b").textContent = _t("Хвилина мовчання");
+      h.querySelector("span").textContent = _t("Вшановуємо пам'ять захисників і мирних людей, життя яких забрала війна росії проти України.");
+      box.appendChild(h);
+    }
+    box.classList.toggle("hushed", on);
+    if (h) h.hidden = !on;
+    return on;
+  };
+  // навчальний календар (семестри й канікули з розкладу), щоб у канікули віджет не показував уроків
+  var CAL = null;
+  function ymdKyiv(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d); }
+  function dayAdd(s, k) { var d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); }
+  function within(s, list) { return (list || []).filter(function (r) { return r && r.from && s >= r.from && s <= (r.to || r.from); })[0] || null; }
+  function schoolDay(s) {
+    var w = new Date(s + "T12:00:00Z").getUTCDay();
+    if (w < 1 || w > 5) return false;
+    return !CAL || ((!(CAL.terms || []).length || !!within(s, CAL.terms)) && !within(s, CAL.holidays));
+  }
   function tick() {
     var n = nowKyiv(), el = function (id) { return document.getElementById(id); };
     el("clock").textContent = n.label;
-    var weekend = /сб|нд/i.test(n.wd);
+    window.__hush(document.querySelector("a.bell"), n.t);
+    var weekend = /сб|нд/i.test(n.wd), today = ymdKyiv(new Date());
     var big = el("bigNum"), unit = el("bigUnit"), state = el("bellState"), fill = el("bellFill"), next = el("bellNext"), bar = el("bellBar");
     Array.prototype.forEach.call(tb.children, function (r) { r.classList.remove("now"); });
     var setBig = function (txt, u) { big.firstChild.nodeValue = txt; unit.textContent = u || ""; };
-    if (weekend) { setBig("—", ""); state.textContent = _tf("Сьогодні вихідний. Уроки у понеділок о {t}.", { t: BELLS[0][0] }); fill.style.width = "0"; next.textContent = ""; return; }
+    if (!schoolDay(today)) {
+      var hol = within(today, CAL && CAL.holidays), nd = today, k = 0;
+      do { nd = dayAdd(nd, 1); k++; } while (!schoolDay(nd) && k < 120);
+      setBig("—", ""); fill.style.width = "0"; bar.removeAttribute("aria-valuenow"); next.textContent = "";
+      if (weekend && !hol && k <= 2) { state.textContent = _tf("Сьогодні вихідний. Уроки у понеділок о {t}.", { t: BELLS[0][0] }); return; }
+      state.textContent = hol ? _t(hol.name || "Канікули") : weekend ? _t("Сьогодні вихідний.") : _t("Сьогодні уроків немає.");
+      if (k < 120) next.textContent = _tf("Наступні уроки: {d}, о {t}", { d: new Date(nd + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }), t: BELLS[0][0] });
+      return;
+    }
     var cur = -1, brk = -1;
     BELLS.forEach(function (b, i) {
       if (n.t >= mins(b[0]) && n.t < mins(b[1])) cur = i;
@@ -9034,6 +9121,7 @@ window.__sheetOr = function (name, fallback) {
     return g;
   }
   function openPost(p) {
+    if (window.__stat && p.key) window.__stat("news", p.key); // статистика: яку новину відкрили
     var d = new Date(p.date), nodes = [];
     var h = document.createElement("h3"); h.id = "mTitle"; h.textContent = p.title; nodes.push(h);
     if (p.author) { var by = document.createElement("p"); by.className = "mby"; by.textContent = p.author; nodes.push(by); }
@@ -9051,7 +9139,7 @@ window.__sheetOr = function (name, fallback) {
       nodes.push(ul);
     }
     if (p.manual) {
-      var link = location.href.split("#")[0] + "#post-" + p.id, sh = document.createElement("div"); sh.className = "share";
+      var link = newsUrl(p), sh = document.createElement("div"); sh.className = "share";
       [["Telegram", "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(p.title)], ["Viber", "viber://forward?text=" + encodeURIComponent(p.title + " " + link)]].forEach(function (x) {
         var a = document.createElement("a"); a.href = x[1]; a.target = "_blank"; a.rel = "noopener"; a.textContent = _tf("Поділитися: {n}", { n: x[0] }); sh.appendChild(a);
       });
@@ -9068,6 +9156,47 @@ window.__sheetOr = function (name, fallback) {
     openModal(isNaN(d) ? "" : fmt.format(d), nodes);
   }
   // новина, створена вручну в адмін-панелі, приводиться до того ж вигляду, що й пост з Facebook
+  // <headline> поділ допису на заголовок і текст: scripts/headline.mjs, сюди вставляє scripts/build.py
+  function headline(line) {
+    var s = String(line || "").trim(), i, j, c, cut;
+    if (s.length <= 110) return { title: s, rest: "" };
+    function done(t, r) { return { title: t.trim().replace(/([^\s.!?…])\s*\.$/, "$1"), rest: r.trim() }; }
+    // незакриті лапки чи дужка
+    function open(t) { return t.split("«").length > t.split("»").length || t.split("(").length > t.split(")").length || t.split(/["„“”]/).length % 2 === 0; }
+    // крапка скорочення: «с.», «ім.», «О.», «25.»; а «у 2026 р. Учні…» — кінець речення
+    function abbr(t) {
+      var w = /[^\s(«"„“.,\/-]*$/.exec(t)[0];
+      return !/\d\s*(рр?|грн|год|хв|к?м|кг)$/.test(t) &&
+        (/^(\d{1,3}|[A-Za-zА-Яа-яІіЇїЄєҐґ]|[БВГҐДЖЗЙКЛМНПРСТФХЦЧШЩбвгґджзйклмнпрстфхцчшщ][бвгґджзйклмнпрстфхцчшщ]{1,3})$/.test(w) ||
+          /^(ім|вул|обл|тел|див|проф|акад|просп|пров|бульв|буд|каб|стор|напр|муз|худ|кер|дир|заст)$/i.test(w));
+    }
+    for (i = 25; i < s.length && i < 200; i++) {
+      if (".!?…".indexOf(s.charAt(i)) < 0) continue;
+      // «!!», закривні лапки й емодзі після знака лишаються в цьому ж реченні
+      for (j = i + 1; j < s.length; j++) {
+        c = s.charAt(j);
+        if (/["“”]/.test(c) && open(s.slice(0, j))) continue;
+        if (/[\d«„“"(\[•#@*№+—–-]/.test(c) || c.toLowerCase() !== c.toUpperCase()) break;
+      }
+      c = s.charAt(j);
+      if (c) {
+        if (/[—–-]/.test(c) || c !== c.toUpperCase()) continue; // речення триває: «Ура! — сказали діти»
+        // без пробілу: «8.30», «О.І.», «сайт.ua» — не кінець, а «багато знань.Бажаємо» — кінець
+        if (!/[^.!?…»”“")\]]/.test(s.slice(i + 1, j)) && !(/[А-ЯІЇЄҐ]/.test(c) && /[а-яіїєґ»)]/.test(s.charAt(i - 1)))) continue;
+        if (s.charAt(i) === "." && abbr(s.slice(0, i))) continue;
+        if (open(s.slice(0, j))) continue;
+      }
+      return done(s.slice(0, j), s.slice(j));
+    }
+    if (s.length <= 200) return done(s, "");
+    // дуже довге речення: до останньої коми чи тире, інакше до цілого слова
+    cut = s.slice(0, 111).replace(/\s+\S*$/, "");
+    for (i = cut.length - 1; i >= 45; i--) if (/[,;:—–]/.test(cut.charAt(i)) && /\s/.test(s.charAt(i + 1)) && !open(cut.slice(0, i))) { cut = cut.slice(0, i); break; }
+    return { title: cut.replace(/[\s.,;:—–-]+$/, "") + "…", rest: s };
+  }
+  // </headline>
+  // окрема сторінка новини (створює scripts/news-pages.mjs): нею зручно ділитися, її бачить Google
+  function newsUrl(p) { return p.key ? new URL("news/" + encodeURIComponent(p.key) + "/", location.href.split(/[?#]/)[0]).href : location.href.split("#")[0] + "#post-" + p.id; }
   // підпис автора: рядки «Автор: …», «Фото: …», «Текст і фото: …» з тексту новини показуються окремо, під датою
   var AUTHOR_RX = new RegExp("^[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9]{0,6}((?:автор(?:ка|и)?|фото(?:граф|графії)?|світлини|текст(?:\\s+(?:і|та)\\s+фото)?|фото\\s+(?:і|та)\\s+текст|підготува(?:в|ла|ли))\\s*[:—–-]\\s*\\S.{0,78}?)\\s*$", "i");
   function splitAuthor(text) {
@@ -9082,7 +9211,7 @@ window.__sheetOr = function (name, fallback) {
   function withAuthor(p) { var a = splitAuthor(p.body); p.body = a.body; if (a.author && !p.author) p.author = a.author; return p; }
   function fromManual(m, i) {
     var en = window.__lang === "en" && !!m.title_en, ti = en ? m.title_en : m.title, tx0 = en ? (m.text_en || "") : (m.text || "");
-    return withAuthor({ id: m.id ? "m-" + m.id : "m" + window.__hash((m.date || "") + "|" + m.title), date: m.date, title: ti || _t("Новина"), body: tx0.trim(), text: (ti || _t("Новина")) + "\n" + tx0, ua: window.__lang === "en" && !en,
+    return withAuthor({ id: m.id ? "m-" + m.id : "m" + window.__hash((m.date || "") + "|" + m.title), key: m.id || "", date: m.date, title: ti || _t("Новина"), body: tx0.trim(), text: (ti || _t("Новина")) + "\n" + tx0, ua: window.__lang === "en" && !en,
       image: m.image || (m.gallery && m.gallery[0]) || "", gallery: m.gallery || [], files: (m.files || []).filter(function (f) { return f && f.file; }), pinned: !!m.pinned, manual: true,
       author: m.author ? (/:/.test(m.author) ? String(m.author).trim() : _t("Автор") + ": " + String(m.author).trim()) : "" });
   }
@@ -9164,7 +9293,7 @@ window.__sheetOr = function (name, fallback) {
     var lines = String(window.__lang === "en" && p.text_en ? p.text_en : (p.text || "")).trim().split(/\n+/);
     var title = p.manual ? p.title : (lines.shift() || _t("Публікація"));
     var body = p.manual ? p.body : lines.join("\n");
-    if (title.length > 110) { body = title.slice(110) + (body ? "\n" + body : ""); title = title.slice(0, 110).replace(/\s+\S*$/, "") + "…"; }
+    if (!p.manual) { var hl = headline(title); title = hl.title; body = [hl.rest, body].filter(Boolean).join("\n"); }
     var d = new Date(p.date), a = document.createElement("article"); a.className = "post";
     var ph = document.createElement("div");
     if (p.image) { ph.className = "ph"; var im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; im.src = p.image; im.onerror = function () { fillCover(ph, title, body); }; ph.appendChild(im); }
@@ -9175,11 +9304,15 @@ window.__sheetOr = function (name, fallback) {
     if (window.__lang === "en" && (p.manual ? p.ua : !p.text_en)) { var ub = document.createElement("span"); ub.className = "badge-ua"; ub.textContent = _t("Українською"); b.appendChild(ub); }
     var t = document.createElement("time"); t.dateTime = isNaN(d) ? "" : d.toISOString(); t.textContent = isNaN(d) ? "" : fmt.format(d); b.appendChild(t);
     if (p.author) { var by = document.createElement("span"); by.className = "by"; by.textContent = p.author; b.appendChild(by); }
-    var h = document.createElement("h3"); h.textContent = title; b.appendChild(h);
+    var h = document.createElement("h3"); b.appendChild(h);
+    if (p.manual && p.key) {
+      var ha = document.createElement("a"); ha.href = newsUrl(p); ha.textContent = title; h.appendChild(ha);
+      ha.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openPost(p); });
+    } else h.textContent = title;
     if (body) { var pp = document.createElement("p"); pp.textContent = body; b.appendChild(pp); }
     if (p.manual) {
       // на телефоні зручно відкривати новину дотиком до фото або заголовка
-      [ph, h].forEach(function (el) { el.classList.add("tap"); el.setAttribute("role", "button"); el.tabIndex = 0; el.setAttribute("aria-label", _tf("Відкрити новину: {t}", { t: title }));
+      (p.key ? [ph] : [ph, h]).forEach(function (el) { el.classList.add("tap"); el.setAttribute("role", "button"); el.tabIndex = 0; el.setAttribute("aria-label", _tf("Відкрити новину: {t}", { t: title }));
         el.addEventListener("click", function () { openPost(p); });
         el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPost(p); } }); });
     }
@@ -9221,7 +9354,7 @@ window.__sheetOr = function (name, fallback) {
       if (!ov) return p;
       if (ov.hide) return null;
       if (ov.title) p.title = String(ov.title).trim();
-      if (ov.text) p.body = String(ov.text).trim();
+      if (ov.text) { p.body = String(ov.text).trim(); p.author = ""; withAuthor(p); } // автор — з виправленого тексту
       if (ov.title || ov.text) p.text = p.title + "\n" + (p.body || "");
       if (ov.image) { p.image = ov.image; p.gallery = [ov.image].concat((p.gallery || []).filter(function (x) { return x !== ov.image; })); }
       // додаткові фото й документи, додані до новини з Facebook в адмін-панелі
@@ -9232,14 +9365,22 @@ window.__sheetOr = function (name, fallback) {
       if (ov.author && String(ov.author).trim()) { var au = String(ov.author).trim(); p.author = /:/.test(au) ? au : _t("Автор") + ": " + au; }
       return p;
     }
-    // допис із Facebook: перший рядок стає заголовком, решта тексту й усі фото відкриваються у вікні
+    // на старому сайті під текстом повторювалась назва посилання (так само — у scripts/news-pages.mjs)
+    function dropNames(p) {
+      if (!p) return p;
+      var names = (p.links || []).map(function (l) { return String(l.title || "").trim(); }), t = String(p.body || "").split(/\n{2,}/);
+      while (t.length > 1 && t[t.length - 1].trim() && names.indexOf(t[t.length - 1].trim()) >= 0) t.pop();
+      p.body = t.join("\n\n");
+      return p;
+    }
+    // допис із Facebook: перше речення стає заголовком, решта тексту й усі фото відкриваються у вікні
     var fb = (data.posts || []).map(function (q) {
       if (q.sample || q.legacy) return q;
       var tx = String(window.__lang === "en" && q.text_en ? q.text_en : (q.text || "")).trim(), lines = tx.split(/\n+/), ti = lines.shift() || _t("Публікація"), bo = lines.join("\n\n");
-      if (ti.length > 110) { bo = ti.slice(110) + (bo ? "\n\n" + bo : ""); ti = ti.slice(0, 110).replace(/\s+\S*$/, "") + "…"; }
+      var hl = headline(ti); ti = hl.title; bo = [hl.rest, bo].filter(Boolean).join("\n\n");
       var sid = "fb" + String(q.id).replace(/\W/g, ""), num = String(q.id).split("_").pop();
       if (fbGone[num]) return null;
-      return applyEdit(withAuthor({ id: sid, date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []),
+      return applyEdit(withAuthor({ id: sid, key: num, date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []),
         links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : q.shared && !q.image ? "Фото й відео — у дописі на Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true }),
         fbEd[num] || editFor(sid, num, ""));
     }).filter(Boolean);
@@ -9255,8 +9396,8 @@ window.__sheetOr = function (name, fallback) {
       var lead = function (t) { t = String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, ""); return t.length >= 30 ? "t|" + t.slice(0, 60) : ""; };
       var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; var l = lead(x.text); if (l) have[l] = 1; });
       var add = (arc.posts || []).filter(function (a) { var l = lead(a.text); var l2 = a && lead(a.title + "\n" + a.text); return a && a.title && !fbGone[a.id] && !have[a.id] && !have[key(a.date, a.title)] && !(l && have[l]) && !(l2 && have[l2]); }).map(function (a) {
-        return applyEdit(withAuthor({ id: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true }),
-          fbEd[a.id] || editFor(a.id, "", a.id));
+        return dropNames(applyEdit(withAuthor({ id: a.id, key: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true }),
+          fbEd[a.id] || editFor(a.id, "", a.id)));
       }).filter(Boolean);
       if (!add.length) return;
       POSTS = POSTS.concat(add).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });
@@ -9492,6 +9633,51 @@ window.__sheetOr = function (name, fallback) {
       host.appendChild(b);
     });
   }).catch(function () {});
+  // ---------- випускники: картка — кілька фото й опис; натискання відкриває всі фото й повний текст
+  function gradPics(list, max) {
+    var box = node("div", "gpics n" + Math.min(list.length, max));
+    list.slice(0, max).forEach(function (u, k) {
+      var i = node("i"), im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; im.src = u; i.appendChild(im);
+      if (k === max - 1 && list.length > max) i.appendChild(node("em", "", "+" + (list.length - max + 1)));
+      box.appendChild(i);
+    });
+    return box;
+  }
+  getJSON("alumni.json").then(function (d) {
+    var items = (d.items || []).filter(function (g) { return g && g.show !== false && (g.year || g.title) && ((g.photos || []).length || g.text); })
+      .sort(function (a, b) { return String(b.year || "").localeCompare(String(a.year || ""), "uk", { numeric: true }); });
+    if (!items.length) return;
+    var name = function (g) { return _tx(g, "title") || _tf("Випуск {y} року", { y: g.year }); };
+    var sub = function (g) { return [_tx(g, "title") && g.year ? _tf("Випуск {y} року", { y: g.year }) : "", g.teacher ? _t("Класний керівник") + ": " + _tn(g.teacher) : ""].filter(Boolean).join(" · "); };
+    if (_tx(d, "intro")) { var gi = document.getElementById("gradIntro"); gi.textContent = _tx(d, "intro"); gi.hidden = false; }
+    var host = document.getElementById("gradList");
+    items.forEach(function (g) {
+      var b = node("button", "grad"), ph = (g.photos || []).filter(Boolean); b.type = "button";
+      if (ph.length) b.appendChild(gradPics(ph, 3));
+      var m = node("div", "gmeta"); m.appendChild(node("b", "", name(g)));
+      if (sub(g)) m.appendChild(node("small", "", sub(g)));
+      if (_tx(g, "text")) m.appendChild(node("span", "", _tx(g, "text")));
+      m.appendChild(node("strong", "", ph.length > 1 ? _tf("Дивитися {n} фото →", { n: ph.length }) : _t("Детальніше →"))); b.appendChild(m);
+      b.addEventListener("click", function () {
+        var h = node("h3", "", name(g)); h.id = "mTitle"; var nodes = [h];
+        if (sub(g)) nodes.push(node("p", "mby", sub(g)));
+        if (ph.length) nodes.push(window.__ui.carousel(ph));
+        if (_tx(g, "text")) nodes.push(node("p", "mtext", _tx(g, "text")));
+        window.__ui.openModal(_t("Випускники"), nodes);
+        if (window.__stat) window.__stat("act", "alumni");
+      });
+      host.appendChild(b);
+    });
+    // картка в розділі «Про ліцей»: найновіший випуск із фото
+    var top = items.filter(function (g) { return (g.photos || []).length; })[0], gh = document.getElementById("gradHome");
+    if (top) gh.appendChild(gradPics(top.photos.slice(0, 1), 1)); else gh.style.gridTemplateColumns = "1fr";
+    var t = node("div", "gmeta"), lead = top || items[0];
+    t.appendChild(node("small", "", _t("Наші випускники"))); t.appendChild(node("b", "", name(lead)));
+    if (_tx(lead, "text")) t.appendChild(node("span", "", _tx(lead, "text")));
+    t.appendChild(node("strong", "", _tf("Усі випускники ({n}) →", { n: items.length }))); gh.appendChild(t);
+    gh.hidden = false; document.getElementById("alumni").hidden = false; document.getElementById("qlAlumni").hidden = false;
+    window.__addIdx(items.map(function (g) { return { k: "Випускники", title: name(g), text: [sub(g), _tx(g, "text")].join(" "), hash: "vypusknyky" }; }));
+  }).catch(function () {});
   getJSON("streets.json").then(function (a) {
     if (!document.getElementById("streets")) return; // блок «Територія обслуговування» прибрано з головної
     document.getElementById("streets").textContent = _tf("Вулиці села Кушниця: {list}.", { list: a.map(_tn).join(", ") });
@@ -9612,6 +9798,7 @@ window.__sheetOr = function (name, fallback) {
     if (!data || !data.bells || !data.bells.length || !data.classes || !data.classes.length) { box.hidden = true; return; }
     box.hidden = false;
     var B = data.bells, n = nowKyiv(), today = ymdKyiv(new Date());
+    if (window.__hush && window.__hush(box, n.t)) return;
     var pad = function (x) { return (x < 10 ? "0" : "") + x; };
     $("lvClock").textContent = pad(Math.floor(n.t / 60)) + ":" + pad(n.t % 60);
     var who = view === "class" ? (data.classes.filter(function (x) { return x.id === clsId; })[0] || {}).name : view === "teacher" ? _tn(((data.teachers || []).filter(function (x) { return x.id === tchId; })[0] || {}).name || "") : "";
@@ -9911,6 +10098,7 @@ window.__sheetOr = function (name, fallback) {
   // адреса сторінки (#navchannia) або будь-якого її розділу (#clubs) відкриває всю сторінку.
   var GROUPS = {
     staff: { s: ["staff"] },
+    vypusknyky: { s: ["alumni"] },
     canteen: { s: ["canteen"] },
     navchannia: { t: "Навчання", s: ["classes", "cabinets", "clubs"] },
     dosiahnennia: { t: "Досягнення", s: ["achievements", "honor"] }

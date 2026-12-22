@@ -1,6 +1,6 @@
 // Усі новини ліцею в адмін-панелі («Новини»): кожна новина — окремий файл data/news/<назва>.json.
 //   • новини з Facebook (файли <номер допису>.json, поле num) з'являються самі після синхронізації:
-//     заголовок — перший рядок допису, текст — решта; якщо допис змінили у Facebook, а тут його не редагували,
+//     заголовок — перше речення допису, текст — решта (scripts/headline.mjs); якщо допис змінили у Facebook, а тут його не редагували,
 //     текст оновлюється; видалений файл = прибрати новину (номер іде в data/fb-hidden.json,
 //     наступна синхронізація прибирає допис і фото з posts.json);
 //   • новини старого сайту (файли old-<номер>.json, поле old) — з news-archive.json, так само: правки зберігаються,
@@ -13,6 +13,7 @@
 
 import { readFile, writeFile, readdir, mkdir, unlink } from "node:fs/promises";
 import path from "node:path";
+import { headline } from "./headline.mjs";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const dir = path.join(root, "data", "news");
@@ -25,10 +26,10 @@ async function save(file, obj, indent = 1) {
   if (old === null || JSON.stringify(JSON.parse(old)) !== JSON.stringify(obj)) { await writeFile(file, text); changes++; }
 }
 
-// так само, як сайт ділить допис: перший рядок — заголовок, решта — текст
+// так само, як сайт ділить допис: перше речення — заголовок, решта — текст
 function split(text) {
-  const lines = str(text).split(/\n+/);
-  return { title: str(lines.shift()), text: lines.map(str).filter(Boolean).join("\n\n") };
+  const lines = str(text).split(/\n+/), h = headline(lines.shift());
+  return { title: h.title, text: [h.rest, ...lines.map(str)].filter(Boolean).join("\n\n") };
 }
 const numOf = (id) => String(id).split("_").pop();
 const photos = (x) => (Array.isArray(x) ? x : []).map((g) => str(g && typeof g === "object" ? g.photo : g)).filter(Boolean);
@@ -110,7 +111,7 @@ const dup = (date, title, text) => { const l = norm(text); return keys.has(str(d
 
 for (const p of posts) {
   const num = numOf(p.id), fb = split(p.text);
-  addKeys(p.date, fb.title, p.text);
+  addKeys(p.date, str(p.text).split(/\n+/)[0], p.text);
   await one(num, fb, p.date, { num, url: p.url || "", fb_title: fb.title, fb_text: fb.text });
 }
 // новини старого сайту; ті, що вже прийшли з Facebook, окремо не додаємо

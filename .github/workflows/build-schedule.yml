@@ -24,6 +24,7 @@ permissions:
 concurrency:
   group: content-sync
   cancel-in-progress: false
+  queue: max   # чекати в черзі; без цього новий запуск скасовує той, що вже чекає (напр. щойно збережений розклад)
 
 jobs:
   build:

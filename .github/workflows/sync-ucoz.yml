@@ -2,11 +2,10 @@ name: Новини зі старого сайту
 
 # Забирає нові новини зі стрічки kyshnica-soh.ucoz.ua (без токенів) у news-archive.json.
 on:
-  # Рівні години за Києвом (00:00, 02:00, … 22:00), як і синхронізація Facebook.
-  # Київ узимку UTC+2, улітку UTC+3: розкладів два, а «gate» залишає потрібний.
+  # О рівних годинах за Києвом запускає Cloudflare Worker lyceum-sync, як і синхронізацію Facebook
+  # (README, «Надійний запуск синхронізацій»). Розклад GitHub тут запасний.
   schedule:
-    - cron: "0 0-22/2 * * *"    # зимовий час (UTC+2)
-    - cron: "0 1-23/2 * * *"    # літній час (UTC+3)
+    - cron: "47 */2 * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -16,29 +15,10 @@ permissions:
 concurrency:
   group: content-sync
   cancel-in-progress: false
+  queue: max   # чекати в черзі; без цього новий запуск скасовує той, що вже чекає (напр. щойно збережений розклад)
 
 jobs:
-  gate:
-    runs-on: ubuntu-latest
-    outputs:
-      go: ${{ steps.check.outputs.go }}
-    steps:
-      - id: check
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
-        run: |
-          off=$(TZ=Europe/Kyiv date +%z)
-          if [ -z "$SCHEDULE" ] \
-             || { [ "$off" = "+0200" ] && [ "$SCHEDULE" = "0 0-22/2 * * *" ]; } \
-             || { [ "$off" = "+0300" ] && [ "$SCHEDULE" = "0 1-23/2 * * *" ]; }; then
-            echo "go=1" >> "$GITHUB_OUTPUT"
-          else
-            echo "Цей розклад не для поточного сезону (Київ $off) — пропускаю."
-          fi
-
   sync:
-    needs: gate
-    if: needs.gate.outputs.go == '1'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +40,8 @@ jobs:
           node-version: 20
       - name: Оновити список новин в адмін-панелі
         run: node scripts/news.mjs
+      - name: Оновити сторінки новин і карту сайту
+        run: node scripts/news-pages.mjs
       - name: Надіслати нові новини в месенджери
         env:
           SITE_URL: ${{ vars.SITE_URL }}
@@ -76,7 +58,8 @@ jobs:
         run: |
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
-          for f in news-archive.json archive/news data/notified.json posts-manual.json; do [ -e "$f" ] && git add "$f"; done
+          for f in news-archive.json archive/news data/notified.json posts-manual.json; do if [ -e "$f" ]; then git add -A "$f" || true; fi; done   # порожня папка — не помилка
+          git add -A news sitemap.xml   # окремі сторінки новин
           git add -A data   # зокрема data/news (новини старого сайту в адмін-панелі)
           if git diff --cached --quiet; then
             echo "Змін немає"

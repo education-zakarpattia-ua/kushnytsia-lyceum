@@ -260,8 +260,8 @@
  "Педагог-організатор": "Activities organiser",
  "Статут закладу освіти": "School charter",
  "Ліцензія на провадження освітньої діяльності": "Licence to conduct educational activities",
- "Сертифікат про акредитацію освітніх програм": "Accreditation certificate for curricula",
- "Свідоцтво про атестацію": "Attestation certificate",
+ "Протидія булінгу": "Preventing bullying",
+ "Положення про запобігання і протидію насильству та жорстокому поводженню з дітьми в закладі освіти": "Regulations on preventing and countering violence against children and child abuse at school",
  "Виписка з єдиного державного реєстру": "Extract from the state register",
  "Правила прийому до закладу": "Admission rules",
  "Правила поведінки здобувача освіти": "Student code of conduct",
@@ -568,5 +568,13 @@
  "Триває": "Ongoing",
  "Усі події ({n})": "All events ({n})",
  "Ліцей, де кожне зернятко проростає і дає врожай на все життя": "A lyceum where every seed takes root and bears fruit for a lifetime",
- "Автор": "Author"
+ "Автор": "Author",
+ "Хвилина мовчання": "A minute of silence",
+ "Вшановуємо пам'ять захисників і мирних людей, життя яких забрала війна росії проти України.": "We honour the defenders and civilians whose lives were taken by russia's war against Ukraine.",
+ "Випускники": "Alumni",
+ "Наші випускники": "Our alumni",
+ "Випуск {y} року": "Class of {y}",
+ "Дивитися {n} фото →": "View {n} photos →",
+ "Детальніше →": "Details →",
+ "Усі випускники ({n}) →": "All alumni ({n}) →"
 }
