@@ -8,6 +8,7 @@
 //   FB_PAGES        скільки сторінок запиту гортати за один запуск (2; для першого заповнення можна 20)
 //   FB_KEEP         скільки публікацій зберігати в posts.json (0 або порожньо — усі, без обмеження)
 //   FB_PHOTOS       скільки фото зберігати з однієї публікації (5; решта — у Facebook)
+//   FB_COVERS       для скількох репостів із групи за один запуск шукати обкладинку (6; 0 — вимкнути)
 //   MEDIA_URL       адреса сховища фото — Worker'а lyceum-media у Cloudflare (README, «Фото новин у Cloudflare R2 і копія на Google Диску»).
 //                   Якщо задано, фото кладуться туди, а не в репозиторій. Паролів немає: GitHub Actions
 //                   сам підтверджує, що запит іде з цього репозиторію (потрібне право id-token: write)
@@ -15,6 +16,7 @@
 import { readFile, writeFile, mkdir, readdir, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { findCover } from "./fb-cover.mjs";
 
 const PAGE_ID = (process.env.FB_PAGE_ID || "").trim();
 const TOKEN = (process.env.FB_PAGE_TOKEN || "").trim();
@@ -23,6 +25,7 @@ const LIMIT = Number(process.env.FB_LIMIT || 25);
 const PAGES = Number(process.env.FB_PAGES || 2);
 const KEEP = Number(process.env.FB_KEEP || 0); // 0 — без обмеження
 const PHOTOS = Math.max(1, Number(process.env.FB_PHOTOS || 5));
+const COVERS = Number(process.env.FB_COVERS || 6);
 const MEDIA_URL = (process.env.MEDIA_URL || "").trim().replace(/\/$/, "");
 const OIDC_URL = process.env.ACTIONS_ID_TOKEN_REQUEST_URL || "", OIDC_KEY = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN || "";
 const CLOUD = !!(MEDIA_URL && OIDC_URL && OIDC_KEY);
@@ -76,8 +79,8 @@ const TYPE = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "i
 async function download(url, name) {
   try {
     const res = await fetch(url);
-    if (!res.ok) return "";
     const type = res.headers.get("content-type") || "";
+    if (!res.ok || !type.startsWith("image/")) return "";
     const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
     const file = `${name}.${ext}`;
     const buf = Buffer.from(await res.arrayBuffer());
@@ -141,6 +144,12 @@ async function main() {
     const num = String(q.id).split("_").pop();
     return hiddenList.some((h) => h === q.id || h === num || h === q.url || (num.length > 8 && h.includes(num)) || (q.url && h.length > 20 && q.url.startsWith(h)));
   };
+  // правки з адмін-панелі (збирає scripts/news.mjs): де фото з Facebook не потрібні, де новину сховано або є своє головне фото
+  const numOf = (id) => String(id).split("_").pop();
+  let edits = {};
+  try { edits = JSON.parse(await readFile(path.join(root, "data", "fb-edits.json"), "utf8")); } catch {}
+  const noPhoto = new Set((edits.items || []).filter((e) => e.nophoto).map((e) => e.num));
+  const noCover = new Set([...(edits.hidden || []), ...(edits.items || []).filter((e) => e.nophoto || e.image).map((e) => e.num)]);
   const known = new Map(
     (existing.posts || []).filter((p) => !p.sample && !p.legacy && !isHidden(p)).map((p) => [p.id, { ...p, text: UNAVAILABLE.test(p.text || "") ? SHARED_TITLE : p.text, url: postUrl(p.id, p.url) }])
   );
@@ -211,18 +220,19 @@ async function main() {
   data.sort((a, b) => new Date(b.created_time) - new Date(a.created_time));
   if (!data.length) console.log("Facebook не повернув жодного допису. Якщо на сторінці дописи є, перевірте, що застосунок у режимі Live, а токен — від сторінки (див. README).");
 
-  let added = 0, updated = 0, skipped = 0, sharedNoPhoto = 0, fetched = 0, local = 0;
+  let added = 0, updated = 0, skipped = 0, fetched = 0, local = 0;
   const remote = {}; // id → посилання на головне фото у Facebook, для Viber (у репозиторій не зберігається)
   for (const p of data) {
     if (isHidden({ id: p.id, url: p.permalink_url || "" })) continue;
     const text = textOf(p);
-    const all = photoUrls(p), urls = all.slice(0, PHOTOS);
-    if (!text && !urls.length) { skipped++; continue; } // порожні службові події пропускаємо
+    const all = photoUrls(p), plain = noPhoto.has(numOf(p.id)), urls = plain ? [] : all.slice(0, PHOTOS);
+    if (!text && !all.length) { skipped++; continue; } // порожні службові події пропускаємо
     const prev = known.get(p.id);
     const safeId = p.id.replace(/[^\w-]/g, "_");
     // фото тягнемо лише раз: посилання Facebook CDN з часом протухають. Якщо збережено менше,
     // ніж дозволяє FB_PHOTOS (напр. раніше брали одне фото), дотягуємо решту
-    let gallery = [...(prev?.gallery || (prev?.image ? [prev.image] : []))];
+    // (обкладинка репосту — не фото допису: якщо з'явилися справжні, вона поступається їм)
+    let gallery = plain || (prev?.cover && urls.length) ? [] : [...(prev?.gallery || (prev?.image ? [prev.image] : []))];
     for (let k = gallery.length; k < urls.length; k++) {
       const f = await download(urls[k], k ? `${safeId}-${k + 1}` : safeId);
       if (!f) break;
@@ -233,13 +243,37 @@ async function main() {
     const item = { id: p.id, date: p.created_time, text, image: gallery[0] || "", gallery, url: postUrl(p.id, p.permalink_url) };
     if (video) item.video = true;
     // репост допису з групи: Facebook віддає замість вкладення заглушку «матеріал недоступний», без фото.
-    // Сайт покаже тематичну обкладинку й посилання «Фото й відео — у дописі на Facebook».
-    if (!gallery.length && (p.attachments?.data || []).some((a) => UNAVAILABLE.test(`${a.title || ""} ${a.description || ""}`) || /facebook\.com\/groups\//.test(a.url || ""))) { item.shared = true; sharedNoPhoto++; }
+    // Сайт покаже обкладинку й посилання «Фото й відео — у дописі на Facebook».
+    if (!all.length && (p.attachments?.data || []).some((a) => UNAVAILABLE.test(`${a.title || ""} ${a.description || ""}`) || /facebook\.com\/groups\//.test(a.url || ""))) item.shared = true;
     if (all.length > gallery.length) item.morePhotos = all.length; // решта фото лише у Facebook
+    if (prev?.cover && gallery.length && !urls.length) item.cover = true;
+    if (prev?.coverTry && !gallery.length) item.coverTry = prev.coverTry;
     if (urls[0]) remote["fb:" + p.id] = urls[0];
     if (!prev) added++;
     else if (prev.text !== text) updated++;
     known.set(p.id, item);
+  }
+
+  // «Без фото з Facebook» в адмін-панелі: фото прибираються і з давніх дописів (файли зникнуть нижче)
+  for (const q of known.values()) if (noPhoto.has(numOf(q.id)) && (q.image || q.gallery?.length)) { q.image = ""; q.gallery = []; delete q.cover; }
+
+  // обкладинки для репостів із групи (scripts/fb-cover.mjs): потроху за один запуск, спершу новіші й ті, яких ще
+  // не пробували. Якщо зображення не знайшлося, пробуємо ще тричі: наступного запуску, через 12 і через 48 годин,
+  // а далі лишається тематична обкладинка
+  const RETRY = [0, 1, 12, 48], bare = (q) => q.shared && !q.gallery?.length, tries = (q) => q.coverTry?.n || 0;
+  const due = [...known.values()]
+    .filter((q) => bare(q) && !noCover.has(numOf(q.id)) && tries(q) < RETRY.length && Date.now() - new Date(q.coverTry?.at || 0) >= RETRY[tries(q)] * 36e5)
+    .sort((a, b) => tries(a) - tries(b) || new Date(b.date) - new Date(a.date)).slice(0, Math.max(0, COVERS));
+  let covers = 0;
+  for (const q of due) {
+    if (q !== due[0]) await new Promise((ok) => setTimeout(ok, 3000));
+    let refused = false;
+    try {
+      const src = await findCover(q.url), f = src && await download(src, q.id.replace(/[^\w-]/g, "_") + "-cover");
+      if (f) { q.image = f; q.gallery = [f]; q.cover = true; delete q.coverTry; remote["fb:" + q.id] = src; covers++; continue; }
+    } catch (e) { refused = true; console.log(`Обкладинки репостів: ${e.message}. Решту спробую наступного разу.`); }
+    q.coverTry = { n: tries(q) + 1, at: new Date().toISOString() };
+    if (refused) break;
   }
 
   // фото, збережені раніше в репозиторії, переїжджають у Cloudflare (файл з images/ прибирається нижче)
@@ -277,7 +311,8 @@ async function main() {
   if (removed) console.log(`Видалено фото, які більше не потрібні: ${removed}.`);
   if (fetched) console.log(`Збережено нових фото: ${fetched}` + (!CLOUD ? "." : local ? `, з них ${local} поки в репозиторії.` : " (у Cloudflare)."));
   if (CLOUD) await cleanCloud(posts);
-  if (sharedNoPhoto) console.log(`Репостів із групи без фото: ${sharedNoPhoto}. Facebook не віддає сторінці фото з груп — на сайті вони з тематичною обкладинкою (README, «Репости з групи Facebook»).`);
+  const shares = posts.filter((q) => q.shared), left = shares.filter(bare).length;
+  if (shares.length) console.log(`Репостів із групи: ${shares.length}, нових обкладинок: ${covers}` + (left ? `, без зображення: ${left} — на сайті вони з тематичною обкладинкою (README, «Репости з групи Facebook»)` : "") + ".");
   console.log(`Готово: ${posts.length} публікацій, нових: ${added}, змінених: ${updated}` + (skipped ? `, пропущено без тексту й фото: ${skipped}` : "") + ".");
 }
 
