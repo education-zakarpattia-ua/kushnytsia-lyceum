@@ -727,7 +727,7 @@
     const f = Math.min(1, (Date.now() - job.t0) / job.limit);
     const bar = $("#prog"), txt = $("#progText");
     if (bar) bar.style.width = (f * 100).toFixed(1) + "%";
-    if (txt) txt.textContent = `${Math.round((Date.now() - job.t0) / 1000)} с з ${Math.round(job.limit / 1000)} · ${Math.round(job.iter / 1000).toLocaleString("uk-UA")} тис. спроб`;
+    if (txt) txt.textContent = `${Math.round((Date.now() - job.t0) / 1000)} с з ${Math.round(job.limit / 1000)} · ${job.iter >= 1e6 ? (job.iter / 1e6).toLocaleString("uk-UA", { maximumFractionDigits: 1 }) + " млн" : Math.round(job.iter / 1000).toLocaleString("uk-UA") + " тис."} спроб`;
   }
   function refreshLive() {
     const L = lk();
