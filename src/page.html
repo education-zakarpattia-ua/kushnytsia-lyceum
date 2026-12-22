@@ -208,8 +208,9 @@ section > .wrap > h2 { font-size: clamp(24px, 3.4vw, 34px); margin: 12px 0 28px;
 /* news */
 .news { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
 .post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-.post .ph { aspect-ratio: 16 / 9; background: var(--line); display: grid; place-items: center; overflow: hidden; }
-.post .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.post .ph { aspect-ratio: 16 / 9; background: var(--line); display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; overflow: hidden; }
+/* вертикальні фото й кадри з відео: люди зазвичай трохи вище середини */
+.post .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; display: block; }
 .post .ph.none { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--bg))); color: var(--accent-ink); font: 700 44px/1 var(--f-display); }
 /* обкладинка для новини без фото (напр. репост із групи Facebook): тема й значок підбираються за текстом */
 .post .ph.cover { position: relative; background: radial-gradient(circle at 22% 18%, rgba(255,255,255,.30), transparent 46%), radial-gradient(circle at 85% 90%, rgba(0,0,0,.16), transparent 50%), linear-gradient(135deg, var(--c1, var(--accent)), var(--c2, color-mix(in srgb, var(--accent) 55%, var(--bg)))); }
@@ -1621,7 +1622,7 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-22T03:00:16.919Z",
+  "updated": "2026-12-22T16:00:38.116Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -1763,9 +1764,9 @@ footer .fbottom a:hover { color: var(--accent); }
       "id": "1480116371853200_122098942371574667",
       "date": "2026-12-06T08:17:26+0000",
       "text": "Заслужений відпочинок за старання. \n\nАвтор: Вікторія Дочинець",
-      "image": "images/1480116371853200_122098942371574667.jpg",
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122098942371574667.jpg",
       "gallery": [
-        "images/1480116371853200_122098942371574667.jpg"
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122098942371574667.jpg"
       ],
       "url": "https://www.facebook.com/1480116371853200/posts/122098942371574667",
       "video": true
@@ -1810,13 +1811,13 @@ footer .fbottom a:hover { color: var(--accent); }
       "id": "1480116371853200_122094111999574667",
       "date": "2026-11-29T15:17:44+0000",
       "text": "Світлини з допису Кушницький  ліцей.",
-      "image": "images/1480116371853200_122094111999574667.jpg",
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094111999574667.jpg",
       "gallery": [
-        "images/1480116371853200_122094111999574667.jpg",
-        "images/1480116371853200_122094111999574667-2.jpg",
-        "images/1480116371853200_122094111999574667-3.jpg",
-        "images/1480116371853200_122094111999574667-4.jpg",
-        "images/1480116371853200_122094111999574667-5.jpg"
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094111999574667.jpg",
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094111999574667-2.jpg",
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094111999574667-3.jpg",
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094111999574667-4.jpg",
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094111999574667-5.jpg"
       ],
       "url": "https://www.facebook.com/1480116371853200/posts/122094111999574667"
     }
@@ -3134,7 +3135,7 @@ footer .fbottom a:hover { color: var(--accent); }
     },
     {
      "title": "Річний звіт про діяльність закладу освіти за 2017–2018 н. р.",
-     "url": "uploads/files/docs/richnyi-zvit-pro-diialnist-zakladu-osvity-u-2017-4a1fb4.docx"
+     "url": ""
     },
     {
      "title": "Звіт директора за 2024–2025 н. р.",
@@ -3281,18 +3282,6 @@ footer .fbottom a:hover { color: var(--accent); }
   {
    "title": "Моніторинг якості освіти",
    "links": [
-    {
-     "title": "Моніторинг з математики, 11 клас (2018–2019)",
-     "url": "uploads/files/docs/mrnitorynh-z-matematyky-11-klas-8e91eb.pdf"
-    },
-    {
-     "title": "Моніторинг з історії, 11 клас (2018–2019)",
-     "url": "uploads/files/docs/monitornh-z-istorii-11-klas-a66f30.pdf"
-    },
-    {
-     "title": "Моніторинг з української мови та літератури (2018–2019)",
-     "url": "uploads/files/docs/monitorynh-z-ukrainskoi-movy-ta-literatury-6e9938.pdf"
-    },
     {
      "title": "Моніторинг з української мови та літератури, 11 клас (2016–2017)",
      "url": "uploads/files/docs/monitorynh-z-ukrainskoi-movy-ta-literatury-11-klas-ca3520.docx"
@@ -9356,6 +9345,8 @@ window.__sheetOr = function (name, fallback) {
       if (ov.title) p.title = String(ov.title).trim();
       if (ov.text) { p.body = String(ov.text).trim(); p.author = ""; withAuthor(p); } // автор — з виправленого тексту
       if (ov.title || ov.text) p.text = p.title + "\n" + (p.body || "");
+      // «Без фото з Facebook»; а своє головне фото повністю заміняє обкладинку, яку сайт узяв з репосту сам
+      if (ov.nophoto || (ov.image && p.cover)) { p.image = ""; p.gallery = []; }
       if (ov.image) { p.image = ov.image; p.gallery = [ov.image].concat((p.gallery || []).filter(function (x) { return x !== ov.image; })); }
       // додаткові фото й документи, додані до новини з Facebook в адмін-панелі
       if (ov.gallery && ov.gallery.length) { p.gallery = (p.gallery || []).concat(ov.gallery); if (!p.image) p.image = p.gallery[0]; }
@@ -9380,8 +9371,8 @@ window.__sheetOr = function (name, fallback) {
       var hl = headline(ti); ti = hl.title; bo = [hl.rest, bo].filter(Boolean).join("\n\n");
       var sid = "fb" + String(q.id).replace(/\W/g, ""), num = String(q.id).split("_").pop();
       if (fbGone[num]) return null;
-      return applyEdit(withAuthor({ id: sid, key: num, date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []),
-        links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : q.shared && !q.image ? "Фото й відео — у дописі на Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true }),
+      return applyEdit(withAuthor({ id: sid, key: num, date: q.date, title: ti, body: bo, text: tx, ua: window.__lang === "en" && !q.text_en, image: q.image || "", gallery: q.gallery || (q.image ? [q.image] : []), cover: !!q.cover,
+        links: q.url ? [{ url: q.url, label: q.video ? "Переглянути відео у Facebook" : q.morePhotos ? "Усі фото у Facebook" : q.shared ? "Фото й відео — у дописі на Facebook" : "Відкрити у Facebook" }] : [], files: [], manual: true, fb: true }),
         fbEd[num] || editFor(sid, num, ""));
     }).filter(Boolean);
     POSTS = manual.concat(fb).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });

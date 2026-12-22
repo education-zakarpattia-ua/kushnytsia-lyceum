@@ -49,10 +49,10 @@ for (const f of (await readdir(path.join(root, "data", "news"))).filter((x) => x
   const src = n.num ? posts.get(String(n.num)) : n.old ? archive.get(n.old) : null;
   const title = str(n.title);
   const a = splitAuthor(str(n.text)), own = str(n.author);
-  const own0 = str(n.image), base = (n.num ? src?.gallery || (src?.image ? [src.image] : []) : src?.images) || [];
+  const own0 = str(n.image), base = n.nophoto || (own0 && src?.cover) ? [] : (n.num ? src?.gallery || (src?.image ? [src.image] : []) : src?.images) || [];
   const pics = [...new Set([own0, ...base, ...(n.gallery || []).map(str)].filter(Boolean))];
   const links = [];
-  if (n.num && n.url) links.push({ url: n.url, label: src?.video ? "Переглянути відео у Facebook" : src?.morePhotos ? "Усі фото у Facebook" : src?.shared && !pics.length ? "Фото й відео — у дописі на Facebook" : "Відкрити у Facebook" });
+  if (n.num && n.url) links.push({ url: n.url, label: src?.video ? "Переглянути відео у Facebook" : src?.morePhotos ? "Усі фото у Facebook" : src?.shared ? "Фото й відео — у дописі на Facebook" : "Відкрити у Facebook" });
   for (const l of src?.links || []) if (/^https?:/.test(l?.url || "")) links.push({ url: l.url, label: /facebook|fb\.watch/.test(l.url) ? "Відео у Facebook" : str(l.title) || l.url });
   // на старому сайті під текстом повторювалась назва посилання
   const names = new Set((src?.links || []).map((l) => str(l?.title)).filter(Boolean));

@@ -42,6 +42,7 @@ jobs:
           FB_API_VERSION: ${{ vars.FB_API_VERSION }}
           FB_PAGES: ${{ github.event.inputs.pages || '2' }}
           FB_PHOTOS: ${{ vars.FB_PHOTOS || '5' }}
+          FB_COVERS: ${{ vars.FB_COVERS || '6' }}   # обкладинки для репостів із групи; змінна FB_COVERS = 0 вимикає (README)
           # сховище фото в Cloudflare (README, «Фото новин у Cloudflare R2 і копія на Google Диску»); порожньо — у репозиторій
           MEDIA_URL: ${{ vars.MEDIA_URL || 'https://lyceum-media.ostolosh.workers.dev' }}
           FB_KEEP: ${{ vars.FB_KEEP }}   # порожньо — зберігати всі дописи

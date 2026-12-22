@@ -88,13 +88,14 @@ async function one(num, src, date, extra) {
     if (o.pinned) f.pinned = true;
     if (o.hide) f.hide = true;
   }
-  f = { title: str(f.title), text: str(f.text), date: date || "", image: str(f.image), gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned, hide: !!f.hide, ...(str(f.author) ? { author: str(f.author) } : {}), ...extra };
+  f = { title: str(f.title), text: str(f.text), date: date || "", image: str(f.image), gallery: photos(f.gallery), files: docs(f.files), pinned: !!f.pinned, hide: !!f.hide, ...(f.nophoto ? { nophoto: true } : {}), ...(str(f.author) ? { author: str(f.author) } : {}), ...extra };
   await save(path.join(dir, num + ".json"), f, 2);
   seen.add(num);
   if (f.hide) { hidden.push(num); return; }
   const e = { num };
   if (f.title && f.title !== src.title) e.title = f.title;
   if (f.text !== src.text) e.text = f.text;
+  if (f.nophoto) e.nophoto = true;
   if (f.image) e.image = f.image;
   if (f.gallery.length) e.gallery = f.gallery;
   if (f.files.length) e.files = f.files;
