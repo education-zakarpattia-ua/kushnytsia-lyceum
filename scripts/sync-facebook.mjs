@@ -260,9 +260,11 @@ async function main() {
   // обкладинки для репостів із групи (scripts/fb-cover.mjs): потроху за один запуск, спершу новіші й ті, яких ще
   // не пробували. Якщо зображення не знайшлося, пробуємо ще тричі: наступного запуску, через 12 і через 48 годин,
   // а далі лишається тематична обкладинка
+  // Новини про дітей з особливими освітніми потребами обкладинки не отримують: кадр показав би саме цих дітей
+  const SENSITIVE = /(?<!\p{L})ООП(?!\p{L})|особлив\p{L}*\s+освітн\p{L}*\s+потреб|інклюз|інвалід/iu;
   const RETRY = [0, 1, 12, 48], bare = (q) => q.shared && !q.gallery?.length, tries = (q) => q.coverTry?.n || 0;
   const due = [...known.values()]
-    .filter((q) => bare(q) && !noCover.has(numOf(q.id)) && tries(q) < RETRY.length && Date.now() - new Date(q.coverTry?.at || 0) >= RETRY[tries(q)] * 36e5)
+    .filter((q) => bare(q) && !SENSITIVE.test(q.text) && !noCover.has(numOf(q.id)) && tries(q) < RETRY.length && Date.now() - new Date(q.coverTry?.at || 0) >= RETRY[tries(q)] * 36e5)
     .sort((a, b) => tries(a) - tries(b) || new Date(b.date) - new Date(a.date)).slice(0, Math.max(0, COVERS));
   let covers = 0;
   for (const q of due) {
