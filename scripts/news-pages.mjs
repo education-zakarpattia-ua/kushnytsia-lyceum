@@ -25,18 +25,7 @@ async function put(rel, text) {
   changed++;
 }
 
-// ---------- так само, як на сайті (src/page.html): заголовок із довгого першого рядка і підпис автора
-function headline(line) {
-  const s = str(line), MAX = 110;
-  if (s.length <= MAX) return { title: s, rest: "" };
-  for (let i = 25; i <= MAX && i < s.length; i++) {
-    if (!".!?…".includes(s[i]) || !/\s/.test(s[i + 1] || " ")) continue;
-    if (s[i] === "." && /(^|[\s(«"])[^\s]{1,3}$/.test(s.slice(0, i)) && !/\s$/.test(s.slice(0, i))) continue; // «с.», «ім.», «8.»
-    return { title: s.slice(0, i + 1).replace(/\s*\.$/, ""), rest: s.slice(i + 1).trim() };
-  }
-  const cut = s.slice(0, MAX + 1).replace(/\s+\S*$/, "");
-  return { title: cut.replace(/[\s,;:–—-]+$/, "") + "…", rest: "…" + s.slice(cut.length).trim() };
-}
+// ---------- підпис автора: так само, як на сайті (src/page.html)
 const AUTHOR_RX = /^[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9]{0,6}((?:автор(?:ка|и)?|фото(?:граф|графії)?|світлини|текст(?:\s+(?:і|та)\s+фото)?|фото\s+(?:і|та)\s+текст|підготува(?:в|ла|ли))\s*[:—–-]\s*\S.{0,78}?)\s*$/i;
 function splitAuthor(text) {
   const by = [];
@@ -58,9 +47,8 @@ for (const f of (await readdir(path.join(root, "data", "news"))).filter((x) => x
   const key = f.slice(0, -5), n = await read(path.join("data", "news", f), null);
   if (!n || n.hide || !str(n.title)) continue;
   const src = n.num ? posts.get(String(n.num)) : n.old ? archive.get(n.old) : null;
-  let title = str(n.title), text = str(n.text);
-  if (n.num && title === str(n.fb_title)) { const h = headline(title); title = h.title; text = [h.rest, text].filter(Boolean).join("\n\n"); }
-  const a = splitAuthor(text), own = str(n.author);
+  const title = str(n.title);
+  const a = splitAuthor(str(n.text)), own = str(n.author);
   const own0 = str(n.image), base = (n.num ? src?.gallery || (src?.image ? [src.image] : []) : src?.images) || [];
   const pics = [...new Set([own0, ...base, ...(n.gallery || []).map(str)].filter(Boolean))];
   const links = [];
@@ -130,7 +118,7 @@ for (let i = 0; i < items.length; i++) {
   const it = items[i], link = url(it), up = "../../", desc = summary(it);
   const src = (u) => esc(/^https?:/.test(u) ? u : up + u.replace(/^\//, ""));
   const ld = {
-    "@context": "https://schema.org", "@type": "NewsArticle", headline: it.title.slice(0, 110), datePublished: isNaN(it.date) ? undefined : it.date.toISOString(),
+    "@context": "https://schema.org", "@type": "NewsArticle", headline: it.title.length > 110 ? it.title.slice(0, 109).replace(/\s+\S*$/, "") + "…" : it.title, datePublished: isNaN(it.date) ? undefined : it.date.toISOString(),
     description: desc, image: it.pics.length ? it.pics.map(abs) : [SITE + "/brand/og-image.jpg"], mainEntityOfPage: link, inLanguage: "uk",
     author: it.author ? { "@type": "Person", name: it.author.split(" · ")[0].replace(/^[^:]*:\s*/, "") } : { "@type": "Organization", name: NAME, url: SITE + "/" },
     publisher: { "@type": "Organization", name: NAME, logo: { "@type": "ImageObject", url: SITE + "/brand/logo.png" } },
@@ -138,7 +126,7 @@ for (let i = 0; i < items.length; i++) {
   const share = encodeURIComponent(link), st = encodeURIComponent(it.title);
   const body = `<article>
 <p class="back"><a href="${up}#news">← Усі новини</a></p>
-<h1>${esc(it.title)}</h1>
+<h1${it.title.length > 110 ? ' class="long"' : ""}>${esc(it.title)}</h1>
 <p class="meta"><time datetime="${isoDate(it.date)}">${longDate(it.date)}</time>${it.author ? `<span>${esc(it.author)}</span>` : ""}</p>
 ${it.pics.length ? `<div class="pics n${Math.min(it.pics.length, 5)}">${it.pics.map((u, k) => `<a href="${src(u)}"><img src="${src(u)}" alt="${k ? "" : esc(it.title)}"${k ? ' loading="lazy"' : ""}></a>`).join("")}</div>\n` : ""}<div class="text">
 ${it.paras.map(para).join("\n")}
@@ -183,6 +171,7 @@ main { max-width: 760px; margin: 0 auto; padding: 28px 0 48px; }
 .back { margin: 0 0 18px; font-size: 15px; }
 .back a { color: var(--accent); text-decoration: none; font-weight: 700; }
 h1 { font-size: clamp(28px, 5vw, 44px); overflow-wrap: anywhere; }
+h1.long { font-size: clamp(22px, 3.2vw, 32px); }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 14px 0 24px; color: var(--muted); font-size: 16px; }
 .pics { display: grid; gap: 8px; grid-template-columns: repeat(6, 1fr); margin: 0 0 26px; }
 .pics a { grid-column: span 2; display: block; border-radius: var(--r); overflow: hidden; background: var(--line); aspect-ratio: 1; }

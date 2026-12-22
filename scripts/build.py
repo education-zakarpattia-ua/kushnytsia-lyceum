@@ -12,6 +12,11 @@ en = (root/"i18n/en.json").read_text().strip().replace("</", "<\\/")
 i18n = '<!--I18N-->\n<script type="application/json" id="i18n-en">%s</script>\n<!--/I18N-->' % en
 page = re.sub(r"<!--DATA-->.*?<!--/DATA-->", lambda m: "<!--DATA-->\n" + blocks + "<!--/DATA-->", src.read_text(), flags=re.S)
 page = re.sub(r"<!--I18N-->.*?<!--/I18N-->", lambda m: i18n, page, flags=re.S)
+# поділ допису на заголовок і текст: одна функція для сайту й скриптів
+head_js = (root/"scripts/headline.mjs").read_text()
+head_js = re.sub(r"^(?=.)", "  ", head_js[head_js.index("export function"):].replace("export ", "", 1), flags=re.M)
+page, n = re.subn(r"( *// <headline>[^\n]*\n).*?( *// </headline>)", lambda m: m[1] + head_js + m[2], page, flags=re.S)
+assert n == 1, "у src/page.html немає місця для scripts/headline.mjs"
 src.write_text(page)
 # адреса сайту для пошукових систем (canonical, robots.txt, опис закладу); при зміні домену — змінити тут
 # (сторінки новин і sitemap.xml беруть адресу з файла CNAME)

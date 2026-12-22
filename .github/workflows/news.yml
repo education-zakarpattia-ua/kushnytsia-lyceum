@@ -10,6 +10,7 @@ on:
     paths:
       - "data/news/**"
       - "scripts/news.mjs"
+      - "scripts/headline.mjs"
       - "scripts/news-pages.mjs"
   workflow_dispatch: {}
 
