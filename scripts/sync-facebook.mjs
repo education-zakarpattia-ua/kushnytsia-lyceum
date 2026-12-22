@@ -128,9 +128,9 @@ function textOf(p) {
 async function main() {
   await mkdir(imagesDir, { recursive: true });
 
-  let existing = { posts: [] };
+  let existing = { posts: [] }, before = "";
   if (existsSync(postsFile)) {
-    try { existing = JSON.parse(await readFile(postsFile, "utf8")); } catch {}
+    try { before = await readFile(postsFile, "utf8"); existing = JSON.parse(before); } catch {}
   }
   // приклади й записи старого сайту прибираємо: старий сайт тепер в news-archive.json
   // приховані дописи (тестові чи небажані): список посилань або ID у data/fb-hidden.json, редагується в адмін-панелі
@@ -260,13 +260,12 @@ async function main() {
     .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, KEEP > 0 ? KEEP : undefined);
 
-  const out = {
-    updated: new Date().toISOString(),
-    source: "facebook",
-    pageUrl: `https://www.facebook.com/${pageId}`,
-    posts,
-  };
-  await writeFile(postsFile, JSON.stringify(out, null, 2) + "\n");
+  const file = (updated) => JSON.stringify({ updated, source: "facebook", pageUrl: `https://www.facebook.com/${pageId}`, posts }, null, 2) + "\n";
+  // Коли нового немає, час оновлення міняємо лише раз на день (сайт показує тільки дату):
+  // інакше кожен запуск робив би порожній коміт і зайве збирання сайту
+  const now = new Date().toISOString(), day = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Kyiv" });
+  if (before === file(existing.updated) && day(existing.updated) === day(now)) console.log("Нового немає, posts.json без змін.");
+  else await writeFile(postsFile, file(now));
   await writeFile(path.join(root, ".remote-images.json"), JSON.stringify(remote));
 
   // прибираємо фото публікацій, які вже випали зі списку або більше не використовуються

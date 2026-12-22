@@ -16,7 +16,8 @@
 | `index.html` | Сайт, включно з розділом розкладу (`#rozklad`) |
 | `posts.json` | Новини. Зараз там приклади, після першої синхронізації їх замінять справжні |
 | `scripts/sync-facebook.mjs` | Скрипт синхронізації |
-| `.github/workflows/sync-facebook.yml` | Розклад автозапуску |
+| `.github/workflows/sync-facebook.yml` | Кроки синхронізації й запасний розклад |
+| `cloudflare/sync-worker.js` | Вчасний запуск синхронізацій (див. нижче) |
 | `schedule.json` | Дані розкладу та дзвінків (створюється з CSV) |
 | `data/rozklad.json`, `data/subjects.json` | Розклад уроків, дзвінки, канікули й список предметів (редагуються в адмін-панелі) |
 | `calendar/` | Календарі класів `.ics` (створюються автоматично) |
@@ -50,19 +51,24 @@
 
 ## Надійний запуск синхронізацій (Cloudflare)
 
-Розклад GitHub Actions спрацьовує ненадійно: запізнюється на години або пропускає запуски. Тому синхронізації з Facebook і старим сайтом запускає Cloudflare Worker `lyceum-sync` (код: `cloudflare/sync-worker.js`). Щогодини він перевіряє час за Києвом і о рівних годинах натискає «Run workflow» для обох синхронізацій. Розклад GitHub лишається запасним: повторний запуск нічого не дублює.
+Синхронізації з Facebook і зі старим сайтом запускає Cloudflare Worker `lyceum-sync` (код: `cloudflare/sync-worker.js`). Він прокидається щогодини й о рівних годинах за Києвом (00:00, 02:00, … 22:00) натискає за вас «Run workflow» для обох.
 
-Налаштування (один раз):
-1. **Токен GitHub.** github.com → аватар → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token. Назва `lyceum-sync-worker`. Expiration — найдовший доступний строк (і нагадування в календарі продовжити). **Resource owner → `education-zakarpattia-ua`** (організація, а не особистий акаунт; токен може створити будь-який учасник організації, якщо організація дозволяє fine-grained токени: Organization → Settings → Personal access tokens). Repository access → **Only select repositories** → `education-zakarpattia-ua/kushnytsia-lyceum`. Permissions → Repository permissions → **Actions: Read and write** (решту не чіпати). Generate token, скопіювати. Якщо організація вимагає схвалення токенів, власник організації має схвалити його: Organization → Settings → Personal access tokens → Pending requests.
-2. **Worker.** Cloudflare → Workers & Pages → Create → Start with Hello World → назва `lyceum-sync` → Deploy → **Edit code**: замінити весь код вмістом `cloudflare/sync-worker.js` → Deploy.
-3. **Секрет.** Worker → Settings → Variables and Secrets → Add → Type **Secret**, Name `GITHUB_TOKEN`, Value — токен із пункту 1 → Deploy.
-4. **Розклад.** Worker → Settings → Trigger events → Add → **Cron Triggers** → `0 * * * *` (щогодини) → Add.
+Власний розклад GitHub лишається запасним, бо він ненадійний: у грудні 2026 синхронізація запускалася в середньому 3 рази на добу замість 12, а найдовша перерва тривала 22 години. Зайвий запуск нічого не дублює: запуски чекають один одного в черзі (`queue: max`), а якщо нового немає, нічого не змінюють.
 
-Перевірка: протягом двох годин у GitHub → Actions з'являться запуски «Синхронізація новин з Facebook» і «Новини зі старого сайту» з позначкою `workflow_dispatch`. Журнал Worker'а: Cloudflare → lyceum-sync → Logs (рядки `sync-facebook.yml: 204 запущено`). Код 401 — токен недійсний або прострочений; 403/404 — токен без дозволу Actions або не для цього репозиторію.
+Worker уже створено. Йому потрібен токен GitHub, який оновлюють раз на рік:
+
+1. **Токен.** Відкрийте [форму токена із заповненими полями](https://github.com/settings/personal-access-tokens/new?name=lyceum-sync-worker&description=Cloudflare+Worker+lyceum-sync&target_name=education-zakarpattia-ua&expires_in=365&actions=write). Виберіть **Repository access → Only select repositories** → `kushnytsia-lyceum`. Перевірте решту: Resource owner — `education-zakarpattia-ua`, строк — 365 днів, у Permissions — **Actions: Read and write**. Натисніть **Generate token** і скопіюйте токен: GitHub показує його один раз.
+2. **Секрет.** Cloudflare → Workers & Pages → `lyceum-sync` → Settings → Variables and Secrets → **Add**: Type **Secret**, Variable name `GITHUB_TOKEN`, Value — токен. Натисніть **Deploy**.
+
+- **Перевірка.** Після найближчої рівної години в GitHub → Actions з'являться запуски «Синхронізація новин з Facebook» і «Новини зі старого сайту» з підписом *Manually run by …*, а в Cloudflare → `lyceum-sync` → Logs — рядки `sync-facebook.yml: запущено`.
+- **Помилки в журналі Worker'а.** 401 — токен недійсний або прострочений; 403 — у токена немає дозволу Actions або його ще не схвалила організація (якщо токен створює не її власник: Organization → Settings → Personal access tokens → Pending requests); 404 — токен не для цього репозиторію.
+- **Раз на рік.** Поставте нагадування за тиждень до кінця строку: GitHub → Settings → Developer settings → Fine-grained tokens → `lyceum-sync-worker` → **Regenerate token**, потім замініть значення `GITHUB_TOKEN` у Cloudflare. Без токена сайт далі оновлюється за розкладом GitHub, але із запізненнями.
+- **Частота.** Число `EVERY` у коді Worker'а: 2 — кожні дві години, 1 — щогодини.
+- **Якщо Worker доведеться створити заново.** Workers & Pages → Create → Start with Hello World → назва `lyceum-sync` → Deploy → **Edit code**: вставити `cloudflare/sync-worker.js` → Deploy. Потім Settings → Trigger events → Add → Cron Triggers → `0 * * * *` і два кроки вище.
 
 ## Підключення Facebook (один раз)
 
-Сайт сам забирає дописи зі сторінки ліцею у Facebook кожні 2 години, у рівні години за Києвом (00:00, 02:00, … 22:00; GitHub може запускати із запізненням на кілька хвилин). Для цього потрібні два секрети: **ID сторінки** і **токен сторінки**, який не має терміну дії. Усе робиться в браузері, від імені адміністратора сторінки.
+Сайт сам забирає дописи зі сторінки ліцею у Facebook кожні 2 години, у рівні години за Києвом (00:00, 02:00, … 22:00); запуском керує Cloudflare, див. розділ вище. Для цього потрібні два секрети: **ID сторінки** і **токен сторінки**, який не має терміну дії. Усе робиться в браузері, від імені адміністратора сторінки.
 
 1. **Застосунок.** Відкрийте [developers.facebook.com/apps](https://developers.facebook.com/apps) → **Create app** → тип **Other**, далі **Business** (або сценарій «Manage everything on your Page»). Назва довільна, наприклад «Сайт ліцею». Застосунок може лишатися в режимі розробки (Development): для власної сторінки цього достатньо.
 2. **Короткий токен.** Відкрийте [Graph API Explorer](https://developers.facebook.com/tools/explorer/). Праворуч оберіть свій застосунок, у **Permissions** додайте `pages_show_list` і `pages_read_engagement`, натисніть **Generate Access Token** і дозвольте доступ до сторінки ліцею.
