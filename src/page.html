@@ -9354,7 +9354,7 @@ window.__sheetOr = function (name, fallback) {
       if (!ov) return p;
       if (ov.hide) return null;
       if (ov.title) p.title = String(ov.title).trim();
-      if (ov.text) p.body = String(ov.text).trim();
+      if (ov.text) { p.body = String(ov.text).trim(); p.author = ""; withAuthor(p); } // автор — з виправленого тексту
       if (ov.title || ov.text) p.text = p.title + "\n" + (p.body || "");
       if (ov.image) { p.image = ov.image; p.gallery = [ov.image].concat((p.gallery || []).filter(function (x) { return x !== ov.image; })); }
       // додаткові фото й документи, додані до новини з Facebook в адмін-панелі
@@ -9363,6 +9363,14 @@ window.__sheetOr = function (name, fallback) {
       if (ov.pinned) p.pinned = true;
       // автор з адмін-панелі: просто ім'я → «Автор: ім'я»; з власним підписом (напр. «Фото: …») — як є
       if (ov.author && String(ov.author).trim()) { var au = String(ov.author).trim(); p.author = /:/.test(au) ? au : _t("Автор") + ": " + au; }
+      return p;
+    }
+    // на старому сайті під текстом повторювалась назва посилання (так само — у scripts/news-pages.mjs)
+    function dropNames(p) {
+      if (!p) return p;
+      var names = (p.links || []).map(function (l) { return String(l.title || "").trim(); }), t = String(p.body || "").split(/\n{2,}/);
+      while (t.length > 1 && t[t.length - 1].trim() && names.indexOf(t[t.length - 1].trim()) >= 0) t.pop();
+      p.body = t.join("\n\n");
       return p;
     }
     // допис із Facebook: перше речення стає заголовком, решта тексту й усі фото відкриваються у вікні
@@ -9388,8 +9396,8 @@ window.__sheetOr = function (name, fallback) {
       var lead = function (t) { t = String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, ""); return t.length >= 30 ? "t|" + t.slice(0, 60) : ""; };
       var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; var l = lead(x.text); if (l) have[l] = 1; });
       var add = (arc.posts || []).filter(function (a) { var l = lead(a.text); var l2 = a && lead(a.title + "\n" + a.text); return a && a.title && !fbGone[a.id] && !have[a.id] && !have[key(a.date, a.title)] && !(l && have[l]) && !(l2 && have[l2]); }).map(function (a) {
-        return applyEdit(withAuthor({ id: a.id, key: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true }),
-          fbEd[a.id] || editFor(a.id, "", a.id));
+        return dropNames(applyEdit(withAuthor({ id: a.id, key: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], links: a.links || [], files: [], manual: true, legacy: true }),
+          fbEd[a.id] || editFor(a.id, "", a.id)));
       }).filter(Boolean);
       if (!add.length) return;
       POSTS = POSTS.concat(add).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date); });
