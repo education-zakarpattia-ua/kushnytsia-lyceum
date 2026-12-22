@@ -18,7 +18,7 @@ collections:
   - name: posts
     label: Новини
     label_singular: новину
-    description: "Усі новини сайту: написані тут, з Facebook і зі старого сайту (останні з'являються самі після синхронізації). Нова новина — кнопка New. Щоб змінити — відкрийте, виправте й збережіть. Щоб прибрати — видаліть (⋮ → Delete або галочки в списку → Delete) чи поставте «Сховати з сайту». Зміни видно на сайті за 1–2 хвилини; нові новини самі надсилаються в Telegram і Viber."
+    description: "Усі новини сайту: написані тут, з Facebook і зі старого сайту (останні з'являються самі після синхронізації). Нова новина — кнопка New. Щоб змінити — відкрийте, виправте й збережіть. Щоб прибрати — видаліть (⋮ → Delete або галочки в списку → Delete) чи поставте «Сховати з сайту». Зміни видно на сайті за 1–2 хвилини; нові новини самі надсилаються в Telegram і Viber. Скільки людей їх читає — [Статистика сайту](stats/)."
     folder: data/news
     extension: json
     format: json
@@ -86,6 +86,41 @@ collections:
                 collapsed: true
                 field: { label: Фото, name: photo, widget: image }
                 hint: "Перше фото буде обкладинкою альбому."
+
+  - name: alumni
+    label: Випускники
+    description: "Кожен випуск — окрема картка: кілька фото й опис. Розділ «Випускники» з'явиться на сайті, щойно додасте перший випуск."
+    files:
+      - name: alumni
+        label: Випуски
+        file: alumni.json
+        format: json
+        fields:
+          - { label: Вступ до розділу, name: intro, widget: text, required: false, hint: "Один-два рядки над картками. Можна лишити порожнім." }
+          - label: Випуски
+            name: items
+            widget: list
+            collapsed: true
+            label_singular: випуск
+            summary: "{{year}} {{title}}"
+            fields:
+              - { label: Рік випуску, name: year, widget: string, hint: "Напр. 2026. Картки йдуть від найновішого випуску." }
+              - { label: Назва, name: title, widget: string, required: false, hint: "Порожньо — «Випуск 2026 року». Можна свою: «11-А, 2026» або ім'я випускника." }
+              - { label: Класний керівник, name: teacher, widget: string, required: false }
+              - label: Фото
+                name: photos
+                widget: list
+                collapsed: true
+                required: false
+                field:
+                  label: Фото
+                  name: photo
+                  widget: image
+                  # фото з телефона (5–10 МБ) панель сама зменшує до 1600 px (~0,3 МБ), щоб сторінка відкривалась швидко
+                  media_libraries: { default: { config: { slugify_filename: true, transformations: { raster_image: { format: webp, quality: 82, width: 1600, height: 1600 } } } } }
+                hint: "Перші три видно на картці, решту — після натискання. Великі фото зменшуються самі. Публікуйте за згодою випускників."
+              - { label: Опис, name: text, widget: text, required: false, hint: "Кілька речень: чим запам'ятався випуск, хто ким став." }
+              - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
 
   - name: documents
     label: Документи
@@ -671,6 +706,7 @@ collections:
 
   - name: settings
     label: Налаштування сайту
+    description: "[Статистика сайту](stats/) — скільки людей заходить, що дивляться і звідки приходять."
     files:
       - name: fbhidden
         label: Приховані дописи з Facebook
