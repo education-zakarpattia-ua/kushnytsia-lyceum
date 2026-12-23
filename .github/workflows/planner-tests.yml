@@ -3,7 +3,7 @@ name: Перевірка планувальника
 # Тести планувальника розкладу (/admin/planner/) і замін уроків (/admin/zaminy/) на справжніх даних сайту:
 # складання розкладу, незалежна перевірка накладок і вікон, експорт, наступний навчальний рік, заброньовані дні,
 # вставка з таблиці, збереження варіантів, журнал замін і публікація (на імітації GitHub — справжній
-# репозиторій не чіпається); підбір замін і тижні «варіант 1/2» — так само, як на сайті.
+# репозиторій не чіпається); підбір замін і тижні «варіант 1/2» — так само, як на сайті; гуртки й ГПД без накладок з уроками.
 # Нічого не змінює: лише ставить зелену або червону позначку біля зміни.
 # Щопонеділка — ще й перевірка, чи не зламали планувальник нові дані розкладу.
 on:
@@ -15,6 +15,7 @@ on:
       - "scripts/test-planner.mjs"
       - "scripts/test-variants.mjs"
       - "scripts/test-zaminy.mjs"
+      - "scripts/test-clubs.mjs"
       - "scripts/fake-github.mjs"
       - ".github/workflows/planner-tests.yml"
   push:
@@ -26,6 +27,7 @@ on:
       - "scripts/test-planner.mjs"
       - "scripts/test-variants.mjs"
       - "scripts/test-zaminy.mjs"
+      - "scripts/test-clubs.mjs"
       - "scripts/fake-github.mjs"
       - ".github/workflows/planner-tests.yml"
   schedule:
@@ -52,5 +54,7 @@ jobs:
         run: node scripts/test-variants.mjs
       - name: Заміни уроків
         run: node scripts/test-zaminy.mjs
+      - name: Гуртки й ГПД
+        run: node scripts/test-clubs.mjs
       - name: Складання розкладу на даних сайту
         run: node scripts/test-planner.mjs 12

@@ -5,7 +5,7 @@
  */
 (() => {
   "use strict";
-  const M = window.PlannerModel, X = window.PlannerSolver;
+  const M = window.PlannerModel, X = window.PlannerSolver, K = window.Clubs;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -256,7 +256,7 @@
     const fk = ae && ae.dataset ? ae.dataset.fk : null;
     let selStart = null;
     try { selStart = fk && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null; } catch (e) { selStart = null; }
-    const views = { timetable: viewTimetable, load: viewLoad, classes: viewClasses, teachers: viewTeachers, subjects: viewSubjects, settings: viewSettings, check: viewCheck };
+    const views = { timetable: viewTimetable, load: viewLoad, classes: viewClasses, teachers: viewTeachers, subjects: viewSubjects, clubs: viewClubs, settings: viewSettings, check: viewCheck };
     if (!views[ui.tab]) ui.tab = "timetable";
     main.innerHTML = views[ui.tab]();
     if (fk) {
@@ -1302,6 +1302,133 @@
       </section></div>`;
   }
 
+  // ---------- вкладка «Гуртки й ГПД» ----------
+  // Розклад уроків для перевірки: складений у планувальнику, а якщо його ще немає — опублікований на сайті
+  let siteTT = null, siteTTp = null;
+  function clubsSrc() {
+    if (ensure() && placedCount()) {
+      try { return { tt: K.fromRozklad(M.toRozklad(P, C, slots)), src: "plan" }; } catch (e) { console.error(e); }
+    }
+    if (siteTT) return { tt: siteTT, src: "site" };
+    if (!siteTTp) siteTTp = fetch("../../schedule.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null))
+      .then((j) => { siteTT = j && Array.isArray(j.classes) && j.classes.length && !j.sample ? j : null; if (siteTT && ui.tab === "clubs") render(); }).catch(() => null);
+    return null;
+  }
+  const clubsTT = () => { const x = clubsSrc(); return x ? x.tt : null; };
+  function viewClubs() {
+    if (!P.clubs) {
+      return `<section class="panel"><h2>Гуртки, секції та групи продовженого дня</h2>
+        <p class="help" style="margin-top:8px">Тут заняття гуртків і ГПД ставляться після уроків так, щоб керівник у цей час не мав уроків, а учні вже звільнилися. Потім їх можна опублікувати на сайті: у картках гуртків з'явиться час і місце, а в розділі «Розклад» — блок «Гуртки, секції та ГПД» (його можна приховати).</p>
+        <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-act="cl-import">Взяти гуртки з сайту</button><button class="btn" type="button" data-act="cl-empty">Почати з порожнього списку</button></div></section>`;
+    }
+    const D = P.clubs, src = clubsSrc(), tt = src ? src.tt : null, issues = tt ? K.check(D, tt) : K.check(D, { bells: [], classes: [] });
+    const names = P.teachers.map((t) => t.name).sort((a, b) => a.localeCompare(b, "uk"));
+    const byClub = (ci) => issues.filter((x) => x.ref && x.ref.club === ci && x.level !== "info");
+    const byGpd = (gi) => issues.filter((x) => x.ref && x.ref.gpd === gi && x.level !== "info");
+    const mark = (list) => (list.some((x) => x.level === "error") ? ' class="bad-row"' : list.length ? ' class="warn-row"' : "");
+    const clubRows = D.items.map((c, ci) => `<tr data-ci="${ci}"${mark(byClub(ci))}>
+        <td><input type="text" data-cl="title" data-fk="cl${ci}t" value="${esc(c.title)}" aria-label="Назва" style="min-width:150px"></td>
+        <td><input type="text" data-cl="teacher" data-fk="cl${ci}k" list="clTeachers" value="${esc(c.teacher)}" aria-label="Керівник" placeholder="ПІБ" style="min-width:170px"></td>
+        <td><input type="text" data-cl="grades" data-fk="cl${ci}g" value="${esc(c.grades)}" aria-label="Для яких класів" placeholder="усі" style="width:70px"></td>
+        <td><input type="number" data-cl="perWeek" data-fk="cl${ci}n" value="${K.needOf(c)}" min="1" max="5" aria-label="Занять на тиждень" style="width:56px"></td>
+        <td><input type="number" data-cl="minutes" data-fk="cl${ci}m" value="${c.minutes}" min="20" max="180" step="5" aria-label="Тривалість, хв" style="width:64px"></td>
+        <td><input type="text" data-cl="place" data-fk="cl${ci}p" value="${esc(c.place)}" aria-label="Де" placeholder="кабінет, зала" style="width:120px"></td>
+        <td class="sess">${c.sessions.map((s, si) => `<span class="chip"><button type="button" class="lnk" data-act="cl-sess" data-si="${si}" title="Змінити">${DSH[s.day - 1]} ${esc(s.from)}–${esc(s.to)}${s.place && s.place !== c.place ? ` · ${esc(s.place)}` : ""}</button><button type="button" class="x" data-act="cl-sess-del" data-si="${si}" aria-label="Прибрати заняття">×</button></span>`).join("")}<button type="button" class="btn small ghost" data-act="cl-sess" data-si="-1">+ час</button></td>
+        <td><button class="x" type="button" data-act="cl-del" aria-label="Видалити гурток" title="Видалити гурток">×</button></td></tr>`).join("");
+    const classNames = P.classes.map((c) => c.name);
+    const gpdRows = D.gpd.map((g, gi) => `<tr data-gi="${gi}"${mark(byGpd(gi))}>
+        <td><input type="text" data-gp="name" data-fk="gp${gi}n" value="${esc(g.name)}" aria-label="Назва групи" style="min-width:130px"></td>
+        <td class="gcls">${classNames.map((n) => `<label class="tog"><input type="checkbox" data-gpc="${esc(n)}" ${g.classes.some((x) => K.normCls(x) === K.normCls(n)) ? "checked" : ""}><span>${esc(n)}</span></label>`).join("")}</td>
+        <td><input type="text" data-gp="teacher" data-fk="gp${gi}k" list="clTeachers" value="${esc(g.teacher)}" aria-label="Вихователь" placeholder="ПІБ" style="min-width:160px"></td>
+        <td class="gdays">${DSH.slice(0, 5).map((d, i) => `<label class="tog"><input type="checkbox" data-gpd="${i + 1}" ${g.days.includes(i + 1) ? "checked" : ""}><span>${d}</span></label>`).join("")}</td>
+        <td><input type="time" data-gp="from" data-fk="gp${gi}f" value="${esc(g.from)}" aria-label="Початок (порожньо — одразу після уроків)" title="Порожньо — одразу після останнього уроку класів групи"></td>
+        <td><input type="time" data-gp="to" data-fk="gp${gi}t" value="${esc(g.to)}" aria-label="Кінець"></td>
+        <td><input type="text" data-gp="place" data-fk="gp${gi}p" value="${esc(g.place)}" aria-label="Де" placeholder="кабінет" style="width:110px"></td>
+        <td><button class="x" type="button" data-act="gp-del" aria-label="Видалити групу" title="Видалити групу">×</button></td></tr>`).join("");
+    const shown = issues.filter((x) => x.level !== "info");
+    const wk = tt ? K.week(D, tt) : null;
+    const weekGrid = wk ? `<div class="clweek">${[1, 2, 3, 4, 5].map((d) => `<div><h4>${DAYS[d - 1]}</h4>${wk[d].length ? wk[d].map((a) => `<div class="clact ${a.kind}${shown.some((x) => (a.kind === "club" ? x.ref && x.ref.club === a.ci : x.ref && x.ref.gpd === a.gi) && x.level === "error") ? " bad" : ""}"><b>${a.fromHm}–${a.toHm}</b> ${esc(a.title)}<div class="small muted">${esc([a.teacher ? K.shortName(a.teacher) : "", a.kind === "gpd" ? a.classes.join(", ") : a.grades ? a.grades + " кл." : "", a.place].filter(Boolean).join(" · "))}${a.kind === "gpd" && a.auto ? " · одразу після уроків" : ""}</div></div>`).join("") : `<p class="small muted">—</p>`}</div>`).join("")}</div>` : "";
+    return `<datalist id="clTeachers">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+      <section class="panel"><div class="row"><h2 style="margin:0">Гуртки, секції та ГПД</h2><span class="spacer"></span>
+        <label class="chk"><input type="checkbox" data-act="cl-site" ${D.inSchedule ? "checked" : ""}> Показувати на сайті в розділі «Розклад»</label></div>
+        <p class="help" style="margin-top:6px">Час занять перевіряється за розкладом уроків: керівник не має уроку, учні класів «Для кого» вже звільнилися, у тому самому приміщенні нічого не відбувається. «Розставити» добирає час гурткам, яким його бракує; уже вказаний час не змінюється.</p>
+        <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-act="cl-auto" ${tt ? "" : "disabled"}>Розставити автоматично</button><button class="btn" type="button" data-act="cl-publish">Опублікувати на сайті</button><button class="btn ghost" type="button" data-act="cl-import">Оновити з сайту</button></div>
+        ${tt ? `<p class="small muted" style="margin-top:8px">Перевірка — за розкладом уроків ${src.src === "plan" ? "у планувальнику" : "на сайті (у планувальнику розклад ще не складено)"}.</p>` : `<div class="issue warn" style="margin-top:10px"><span class="dot"></span><span>Розкладу уроків немає ні в планувальнику, ні на сайті — накладки з уроками не перевіряються. <button class="lnk" data-act="tab" data-tab="timetable">До розкладу</button></span></div>`}
+        <div class="issues" style="margin-top:12px">${shown.length ? shown.map((x) => `<div class="issue ${x.level === "error" ? "error" : "warn"}"><span class="dot"></span><span>${esc(x.text)}</span></div>`).join("") : tt ? `<div class="issue ok"><span class="dot"></span><span>Накладок немає.</span></div>` : ""}</div></section>
+      <section class="panel"><div class="row"><h3 style="margin:0">Гуртки й секції</h3><span class="spacer"></span><button class="btn small" type="button" data-act="cl-add">+ Гурток</button></div>
+        <div class="tablewrap" style="margin-top:8px"><table class="data cltable"><thead><tr><th>Назва</th><th>Керівник</th><th title="Напр. 5–9 або 1-4, 6; порожньо — для всіх">Для кого (класи)</th><th>Занять на тиждень</th><th>Хв</th><th>Де</th><th>Час занять</th><th></th></tr></thead><tbody>${clubRows || `<tr><td colspan="8" class="muted">Гуртків ще немає.</td></tr>`}</tbody></table></div></section>
+      <section class="panel"><div class="row"><h3 style="margin:0">Групи продовженого дня</h3><span class="spacer"></span><button class="btn small" type="button" data-act="gp-add">+ Група ГПД</button></div>
+        <p class="help" style="margin-top:6px">Початок можна не вказувати: тоді група починається одразу після останнього уроку своїх класів — щодня свій час.</p>
+        <div class="tablewrap" style="margin-top:8px"><table class="data gptable"><thead><tr><th>Назва</th><th>Класи</th><th>Вихователь</th><th>Дні</th><th>З</th><th>До</th><th>Де</th><th></th></tr></thead><tbody>${gpdRows || `<tr><td colspan="8" class="muted">Груп ГПД ще немає.</td></tr>`}</tbody></table></div></section>
+      ${weekGrid ? `<section class="panel"><h3>Тиждень</h3>${weekGrid}</section>` : ""}`;
+  }
+  function clubsChange(fn, msg) { change(() => { fn(P.clubs); P.clubs = K.normalize(P.clubs); }, "tt"); if (msg) toast(msg); }
+  async function clubsImport() {
+    let json = null;
+    try {
+      if (VS && VS.siteJson) json = (await VS.siteJson("clubs.json")).json;
+      else { const r = await fetch("../../clubs.json", { cache: "no-store" }); if (r.ok) json = await r.json(); }
+    } catch (e) { fail(e); return; }
+    const d = K.normalize(json || {});
+    if (P.clubs && !(await choose("Оновити з сайту?", `<p>Гуртки й ГПД у планувальнику заміняться тими, що зараз на сайті (гуртків: ${d.items.length}, груп ГПД: ${d.gpd.length}).</p>`, [{ label: "Скасувати", value: null }, { label: "Оновити", cls: "primary", value: 1 }]))) return;
+    change(() => { P.clubs = d; }, "tt");
+    toast(`Гуртків: ${d.items.length}, груп ГПД: ${d.gpd.length}`);
+  }
+  function clubSessionDialog(ci, si) {
+    const c = P.clubs.items[ci]; if (!c) return;
+    const s = si >= 0 ? c.sessions[si] : null;
+    const v = s || { day: 1, from: "14:30", to: "", place: c.place };
+    openDialog(s ? "Змінити час заняття" : "Додати час заняття", `<p><b>${esc(c.title)}</b>${c.teacher ? ` · ${esc(K.shortName(c.teacher))}` : ""}</p>
+      <div class="grid2" style="gap:10px;margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+        <label class="field"><span>День</span><select id="csDay">${DAYS.slice(0, 5).map((d, i) => `<option value="${i + 1}" ${v.day === i + 1 ? "selected" : ""}>${d}</option>`).join("")}</select></label>
+        <label class="field"><span>Початок</span><input type="time" id="csFrom" value="${esc(v.from)}"></label>
+        <label class="field"><span>Кінець</span><input type="time" id="csTo" value="${esc(v.to || K.toHm((K.toMin(v.from) || 870) + c.minutes))}"></label></div>
+      <label class="field" style="margin-top:10px"><span>Де</span><input id="csPlace" value="${esc(v.place || "")}" placeholder="кабінет, спортзал"></label>
+      <p class="small muted" id="csInfo" style="margin-top:10px"></p>`,
+    [{ label: "Скасувати" }, { label: s ? "Зберегти" : "Додати", cls: "primary", action: () => {
+      const n = { day: Number($("#csDay").value), from: $("#csFrom").value, to: $("#csTo").value, place: $("#csPlace").value.trim() };
+      if (K.toMin(n.from) == null) { toast("Вкажіть час початку"); return false; }
+      clubsChange((D) => { const cc = D.items[ci]; if (si >= 0) cc.sessions[si] = n; else cc.sessions.push(n); if (cc.sessions.length > (cc.perWeek || 0)) cc.perWeek = cc.sessions.length; });
+    } }], (d) => {
+      // підказка: що в цей час у керівника й учнів
+      const tt = clubsTT();
+      const upd = () => {
+        if (!tt) return;
+        const test = JSON.parse(JSON.stringify(P.clubs));
+        const n = { day: Number($("#csDay", d).value), from: $("#csFrom", d).value, to: $("#csTo", d).value, place: $("#csPlace", d).value.trim() };
+        if (si >= 0) test.items[ci].sessions[si] = n; else test.items[ci].sessions.push(n);
+        const iss = K.check(test, tt).filter((x) => x.ref && x.ref.club === ci && x.level !== "info" && !/розставлено/.test(x.text));
+        $("#csInfo", d).textContent = iss.length ? "⚠ " + iss.map((x) => x.text).join(" ") : "Накладок немає.";
+        $("#csInfo", d).className = "small " + (iss.length ? "err-text" : "muted");
+      };
+      $$("input, select", d).forEach((x) => x.addEventListener("input", upd));
+      $("#csFrom", d).addEventListener("change", () => { const f = K.toMin($("#csFrom", d).value); if (f != null) $("#csTo", d).value = K.toHm(f + c.minutes); upd(); });
+      upd();
+    });
+  }
+  async function clubsPublish() {
+    if (!VS || !VS.siteJson) { toast("Опублікувати можна, коли планувальник відкрито з адмін-панелі сайту.", 5000); return; }
+    const tt = clubsTT(), issues = K.check(P.clubs, tt || { bells: [], classes: [] }), errs = issues.filter((x) => x.level === "error");
+    const withTime = P.clubs.items.filter((c) => c.sessions.length).length;
+    openDialog("Опублікувати гуртки й ГПД на сайті", `<p>Гуртків із часом занять: <b>${withTime}</b> з ${P.clubs.items.length}, груп ГПД: <b>${P.clubs.gpd.length}</b>. Блок «Гуртки, секції та ГПД» у розділі «Розклад»: <b>${P.clubs.inSchedule ? "показувати" : "не показувати"}</b>.</p>
+      ${errs.length ? `<div class="issue error" style="margin-top:10px"><span class="dot"></span><span>Є накладки (${errs.length}): ${esc(errs[0].text)}</span></div>` : ""}
+      <p class="help" style="margin-top:10px">У картках гуртків на сайті з'являться час і місце занять. Фото, описи й досягнення лишаються як були. Гуртки, яких тут немає, на сайті теж лишаються — прибрати їх можна в адмін-панелі.</p>
+      <p id="dlgMsg" class="small" role="status"></p>`,
+    [{ label: "Скасувати" }, { label: errs.length ? "Опублікувати попри накладки" : "Опублікувати", cls: errs.length ? "danger" : "primary", action: () => { go(); return false; } }]);
+    async function go() {
+      dlgMsg("Публікую…", true);
+      try {
+        for (let attempt = 0; ; attempt++) {
+          const live = await VS.siteJson("clubs.json");
+          try { await VS.putSiteJson("clubs.json", K.toSite(live.json || { items: [] }, P.clubs), live.sha, "Гуртки й ГПД із планувальника"); break; }
+          catch (e) { if (e.code !== "conflict" || attempt >= 2) throw e; }
+        }
+        closeDialog();
+        toast("Опубліковано. Сайт оновиться за 1–2 хвилини.", 5000);
+      } catch (e) { dlgMsg((e && e.message) || String(e)); if (e && e.code === "auth") fail(e); }
+    }
+  }
+
   // ---------- вкладка «Перевірка» ----------
   function viewCheck() {
     const v = M.validate(P);
@@ -1337,6 +1464,8 @@
     catch (e) { toast("Не вдалося прочитати розклад сайту. Відкрийте планувальник на сайті ліцею (…/planner/).", 6000); return; }
     const data = { rozklad, subjects: await opt("data/subjects.json"), teachers: await opt("data/teachers.json"), rooms: await opt("data/rooms.json"), staff: await opt("staff.json"), classesInfo: await opt("classes.json"), cabinets: await opt("cabinets.json") };
     const p = M.fromSite(data);
+    const clubsJson = await opt("clubs.json");
+    if (clubsJson && K) p.clubs = K.normalize(clubsJson);
     const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
     p.name = `Розклад ${y}/${y + 1}`;
     const withT = p.load.filter((l) => l.teachers.length).length;
@@ -2004,6 +2133,23 @@
     const tr = a.closest("tr");
     switch (act) {
       case "import-site": importSite(); break;
+      case "cl-import": clubsImport(); break;
+      case "cl-empty": change(() => { P.clubs = K.normalize({}); }, "tt"); break;
+      case "cl-add": clubsChange((D) => { D.items.push({ title: "Новий гурток", perWeek: 1, minutes: 45, sessions: [], show: true }); }); { const n = P.clubs.items.length - 1; const el = main.querySelector(`[data-fk="cl${n}t"]`); if (el) { el.focus(); el.select(); } } break;
+      case "cl-del": { const ci = Number(tr.dataset.ci), c = P.clubs.items[ci]; if (c) clubsChange((D) => { D.items.splice(ci, 1); }, `Гурток «${c.title}» прибрано з планувальника`); break; }
+      case "cl-sess": clubSessionDialog(Number(tr.dataset.ci), Number(a.dataset.si)); break;
+      case "cl-sess-del": { const ci = Number(tr.dataset.ci), si = Number(a.dataset.si); clubsChange((D) => { D.items[ci].sessions.splice(si, 1); }); break; }
+      case "cl-auto": {
+        const tt = clubsTT(); if (!tt) break;
+        const r = K.place(P.clubs, tt);
+        if (!r.placed.length && !r.failed.length) { toast("Усім гурткам час уже вказано"); break; }
+        change(() => { P.clubs = r.data; }, "tt");
+        toast(`Розставлено занять: ${r.placed.length}${r.failed.length ? `. Не вистачило часу: ${r.failed.map((x) => `«${x.club}» (${x.got} з ${x.need})`).join(", ")}` : ""}`, 6000);
+        break;
+      }
+      case "cl-publish": clubsPublish(); break;
+      case "gp-add": clubsChange((D) => { D.gpd.push({ name: `ГПД ${D.gpd.length + 1}`, classes: [], teacher: "", days: [1, 2, 3, 4, 5], from: "", to: "16:00", place: "", show: true }); }); break;
+      case "gp-del": { const gi = Number(tr.dataset.gi); clubsChange((D) => { D.gpd.splice(gi, 1); }, "Групу ГПД прибрано"); break; }
       case "open-file": $("#fileInput").click(); break;
       case "open-variants": variantsDialog(); break;
       case "new-empty": openProject(M.newProject("Новий розклад")); ui.tab = "classes"; render(); break;
@@ -2131,6 +2277,22 @@
       return;
     }
     if (t.dataset.pc) { planEdit(t); return; }
+    if (act === "cl-site") { clubsChange((D) => { D.inSchedule = t.checked; }, t.checked ? "Блок буде на сайті після «Опублікувати на сайті»" : "Блок зникне з сайту після «Опублікувати на сайті»"); return; }
+    if (t.dataset.cl) {
+      const ci = Number(t.closest("tr").dataset.ci), f = t.dataset.cl, v = t.value.trim();
+      clubsChange((D) => { const c = D.items[ci]; if (!c) return; if (f === "perWeek" || f === "minutes") c[f] = Number(v) || 0; else if (f === "title") { if (v) c.title = v; } else c[f] = v; });
+      return;
+    }
+    if (t.dataset.gp || t.dataset.gpc != null || t.dataset.gpd != null) {
+      const gi = Number(t.closest("tr").dataset.gi);
+      clubsChange((D) => {
+        const g = D.gpd[gi]; if (!g) return;
+        if (t.dataset.gp) g[t.dataset.gp] = t.value.trim();
+        else if (t.dataset.gpc != null) { const n = t.dataset.gpc; g.classes = t.checked ? g.classes.concat([n]) : g.classes.filter((x) => K.normCls(x) !== K.normCls(n)); const order = P.classes.map((c) => K.normCls(c.name)); g.classes.sort((x, y) => order.indexOf(K.normCls(x)) - order.indexOf(K.normCls(y))); if (/^ГПД( \d+| \(.*\))?$/.test(g.name) || !g.name) g.name = g.classes.length ? `ГПД (${g.classes.join(", ")})` : g.name; }
+        else { const dd = Number(t.dataset.gpd); g.days = t.checked ? g.days.concat([dd]) : g.days.filter((x) => x !== dd); if (!g.days.length) g.days = [dd]; }
+      });
+      return;
+    }
     if (t.dataset.f) { onLoadChange(t); return; }
     const tr = t.closest("tr");
     if (t.dataset.cf) {

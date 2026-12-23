@@ -133,14 +133,18 @@
     renderHeader();
     main.innerHTML = `<p class="loading">Завантаження розкладу…</p>`;
     let res;
-    try { res = await Promise.all(["schedule.json", "staff.json", "classes.json", PUBLIC].map((p) => VS.siteJson(p))); }
+    try { res = await Promise.all(["schedule.json", "staff.json", "classes.json", PUBLIC].map((p) => VS.siteJson(p)).concat([VS.siteJson("clubs.json").catch(() => ({ json: null }))])); }
     catch (e) { showFail(e); return; }
-    const [sch, st, cl, pub] = res;
+    const [sch, st, cl, pub, cj] = res;
     if (!sch.json || !(sch.json.classes || []).length) {
       main.innerHTML = `<section class="panel gate"><h2>На сайті ще немає розкладу уроків</h2><p class="help">Заміни підбираються за розкладом, опублікованим на сайті. Спершу внесіть розклад: адмін-панель → «Розклад уроків» або <a href="../planner/">Планувальник розкладу</a>.</p></section>`;
       return;
     }
-    T = sch.json; staff = st.json; ctx = Z.prepare(T, st.json, cl.json); live = pub;
+    T = sch.json; staff = st.json; live = pub;
+    // гуртки й ГПД: хто їх веде в час уроку, того не пропонуємо на заміну
+    let acts = [];
+    try { if (window.Clubs && cj.json) acts = window.Clubs.activities(window.Clubs.normalize(cj.json), window.Clubs.busyOf(T)); } catch (e) { console.warn(e); }
+    ctx = Z.prepare(T, st.json, cl.json, { acts });
     if (!ui.date) ui.date = Z.defaultDate(T);
     if (!ui.month) ui.month = ui.date.slice(0, 7);
     if (!ui.from) [ui.from, ui.to] = Z.monthRange(ui.month);

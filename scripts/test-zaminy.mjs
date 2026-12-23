@@ -236,4 +236,26 @@ for (const [doc, texts] of [[dd, ["Заміни уроків", "ЗАТВЕРДЖ
 assert.equal(X.crc32(new TextEncoder().encode("123456789")), 0xcbf43926, "CRC-32 за стандартом");
 console.log(`Документи: заміни на день (${tday.rows.length} уроків) і журнал (${tjr.rows.length} рядків) — з грифом, М.П. і підписом; Word-файли цілі`);
 
+// скорочені уроки: дзвінки за замовчуванням (по 35 хв, ті самі перерви) і в документі на день
+{
+  const sb = Z.shortBells(Object.assign({}, T, { bellsShort: undefined }));
+  assert.equal(sb.length, T.bells.length, "скорочених дзвінків стільки ж, скільки звичайних");
+  const m = (t) => { const [h, mi] = t.split(":").map(Number); return h * 60 + mi; };
+  sb.forEach((b, i) => {
+    assert.equal(m(b[1]) - m(b[0]), 35, `${i + 1}-й скорочений урок — 35 хв`);
+    if (i) assert.equal(m(b[0]) - m(sb[i - 1][1]), m(T.bells[i][0]) - m(T.bells[i - 1][1]), `перерва перед ${i + 1}-м уроком та сама`);
+  });
+  assert.equal(sb[0][0], T.bells[0][0], "початок той самий");
+  const T2 = Object.assign({}, T, { shortDays: [{ date: "2027-01-21", note: "педрада" }] });
+  assert.deepEqual(Z.bellsOn(T2, "2027-01-21"), Z.shortBells(T2), "у скорочений день — скорочені дзвінки");
+  assert.deepEqual(Z.bellsOn(T2, "2027-01-22"), T.bells, "наступного дня — звичайні");
+  const c2 = Z.prepare(T2, staff, classesInfo);
+  const J2 = Z.normalize({ absences: [{ t: "Будул Мар'яна Іванівна", from: "2027-01-21", to: "2027-01-21" }], items: [] });
+  const doc = Z.docDay(c2, J2, "2027-01-21", {});
+  const tbl = doc.blocks.find((x) => x.type === "table"), sub = doc.blocks.find((x) => x.type === "p" && /^на /.test(x.text));
+  assert.ok(/\(скорочені уроки\)/.test(sub.text), "у документі позначено скорочені уроки");
+  assert.ok(tbl.rows.every((r) => { const n = Number(r[0].split("\n")[0]); return r[0].includes(Z.shortBells(T2)[n - 1].join("–")); }), "у документі скорочений час уроків");
+  console.log(`Скорочені уроки: ${sb.map((b) => b.join("–")).slice(0, 3).join(", ")}…; документ на день — зі скороченим часом`);
+}
+
 console.log("Усі перевірки замін пройдено.");

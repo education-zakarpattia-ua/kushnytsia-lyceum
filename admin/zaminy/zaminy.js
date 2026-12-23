@@ -143,7 +143,8 @@
 
   // ---------- хто є в ліцеї ----------
   // ПІБ → { name, role, staffSubj, staffKeys, subjects (ключі предметів за розкладом), classes, teaches, primary, support, left }
-  function prepare(T, staff, classesInfo) {
+  // extra: { acts } — заняття гуртків і ГПД (Clubs.activities з clubs.json): хто веде їх у цей час, той не вільний
+  function prepare(T, staff, classesInfo, extra) {
     const people = new Map();
     const person = (name) => {
       name = str(name);
@@ -185,7 +186,7 @@
     }
     const heads = new Map(), ids = new Map((T.classes || []).map((c) => [c.name, c.id]));
     for (const it of (classesInfo && classesInfo.items) || []) { const id = ids.get(str(it.name)); if (id && it.teacher) heads.set(id, str(it.teacher)); }
-    return { T, people, heads };
+    return { T, people, heads, acts: (extra && extra.acts) || [] };
   }
   // чи може вчитель вести предмет у класі grade: "same" — веде за розкладом, "fach" — має фах,
   // "family" — веде суміжний предмет, "primary" — веде цей предмет лише в 1–4 класах (а клас старший), "" — ні
@@ -291,6 +292,16 @@
     return J.items.filter((i) => i.d === ymd && !keys.has(keyOf(i)));
   }
 
+  // гурток чи ГПД, які людина веде під час уроку n цього дня (за дзвінками дня)
+  const nameKey = (s) => str(s).toLowerCase().replace(/\s+/g, " ");
+  function clubAt(ctx, name, ymd, n) {
+    if (!ctx.acts || !ctx.acts.length) return null;
+    const b = bellsOn(ctx.T, ymd)[n - 1];
+    if (!b) return null;
+    const f = hmMin(b[0]), t = hmMin(b[1]), wd = weekday(ymd), k = nameKey(name);
+    return ctx.acts.find((a) => a.day === wd && a.teacher && nameKey(a.teacher) === k && a.from < t && f < a.to) || null;
+  }
+
   // ---------- кандидати ----------
   // хто й на яких уроках зайнятий у цей день: власні уроки (крім часу відсутності) і вже призначені заміни
   function busyMap(plan, J, abs, skip) {
@@ -316,6 +327,7 @@
       const mine = busy.get(p.name) || new Set();
       const merge = (row.grp || []).includes(p.name); // веде іншу групу цього ж уроку
       if (mine.has(row.n) && !merge) continue;
+      if (!merge && clubAt(ctx, p.name, row.d, row.n)) continue; // у цей час веде гурток чи ГПД
       let score = 0;
       const why = [];
       const good = (t, w) => { score += w; why.push({ t, ok: true }); };
@@ -484,7 +496,7 @@
     for (const p of ctx.people.values()) {
       if (p.left || !p.teaches || isAbsent(abs, p.name, n)) continue;
       const mine = busy.get(p.name) || new Set();
-      if (mine.has(n)) continue;
+      if (mine.has(n) || clubAt(ctx, p.name, ymd, n)) continue;
       const ns = [...mine].sort((a, b) => a - b);
       out.push({ t: p.name, here: ns.length > 0, win: ns.length > 1 && n > ns[0] && n < ns[ns.length - 1], lessons: ns, subjects: [...new Set(p.subjNames.values())] });
     }
@@ -574,6 +586,6 @@
     KEEP_DAYS, addDays, weekday, monday, todayKyiv, minutesKyiv, isSchoolDay, holidayName, variantOf, hasVariants, nextSchoolDay, defaultDate, shortBells, shortDay, bellsOn,
     dateLong, dateShort, monthName, pick, roomOf, gradeOf, classSort, shortName, subjKey, partsOf, prepare, qualified, dayPlan,
     keyOf, newId, normalize, empty, absentOn, isAbsent, rowsFor, orphans, candidates, makeItem, setItem, autoAssign, check,
-    publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural,
+    publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural, clubAt,
   };
 });

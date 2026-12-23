@@ -319,3 +319,23 @@ code { font-family: ui-monospace, 'IBM Plex Mono', Consolas, monospace; font-siz
   .pp.small th, .pp.small td { font-size: 8.5px; padding: 1px 2px; }
   .pp td.w { background: repeating-linear-gradient(135deg, #ddd 0 4px, #fff 4px 8px); }
 }
+/* гуртки й ГПД */
+table.cltable td.sess { min-width: 220px; }
+table.cltable .chip { display: inline-flex; align-items: center; gap: 2px; background: var(--surface2); border-radius: 999px; padding: 2px 4px 2px 10px; margin: 2px 4px 2px 0; font-size: 14px; white-space: nowrap; }
+table.cltable .chip .lnk { all: unset; cursor: pointer; }
+table.cltable .chip .lnk:hover { text-decoration: underline; }
+table.data tr.bad-row td { background: var(--bad-bg); }
+table.data tr.warn-row td { background: var(--warn-bg); }
+table.gptable td.gcls, table.gptable td.gdays { max-width: 340px; }
+label.tog { display: inline-flex; margin: 2px; cursor: pointer; }
+label.tog input { position: absolute; opacity: 0; pointer-events: none; }
+label.tog span { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: 14px; background: var(--surface); }
+label.tog input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+label.tog input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.clweek { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.clweek h4 { font-size: 14px; text-transform: capitalize; color: var(--muted); margin-bottom: 6px; }
+.clact { border-left: 4px solid var(--accent); background: var(--surface2); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; font-size: 14px; }
+.clact.gpd { border-left-color: var(--good); }
+.clact.bad { border-left-color: var(--bad); background: var(--bad-bg); }
+@media (max-width: 900px) { .clweek { grid-template-columns: 1fr; } }
+.tablewrap { overflow-x: auto; }
