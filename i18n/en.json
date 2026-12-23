@@ -576,5 +576,18 @@
  "Випуск {y} року": "Class of {y}",
  "Дивитися {n} фото →": "View {n} photos →",
  "Детальніше →": "Details →",
- "Усі випускники ({n}) →": "All alumni ({n}) →"
+ "Усі випускники ({n}) →": "All alumni ({n}) →",
+ "Заміна": "Substitution",
+ "Заміни уроків": "Lesson substitutions",
+ "Завтра": "Tomorrow",
+ "Урок не проводиться": "No lesson",
+ "урок не проводиться": "no lesson",
+ "Група {w}: урок не проводиться": "Group of {w}: no lesson",
+ "Заміна замість {w}": "Substitute for {w}",
+ "за розкладом: {s}": "scheduled: {s}",
+ "Замінює {t}": "Substitute: {t}",
+ "замінює {t}": "substitute: {t}",
+ "заміна замість {w}": "substituting for {w}",
+ "замість {w}": "instead of {w}",
+ "заміна": "substitution"
 }

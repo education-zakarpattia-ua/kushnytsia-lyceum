@@ -1571,7 +1571,7 @@
       dlgMsg("Перешифрування варіантів…", true);
       try {
         const r = await VS.changePassword(a, $("#vpRem").checked);
-        toast(`Пароль змінено, перешифровано варіантів: ${r.variants}. Передайте новий пароль колегам.`, 6000);
+        toast(`Пароль змінено, перешифровано варіантів: ${r.variants}${r.journal ? " і журнал замін" : ""}. Передайте новий пароль колегам.`, 6000);
         variantsDialog();
       } catch (e) { dlgMsg(e.message); }
     }
@@ -1685,6 +1685,7 @@
     items.push("-");
     if (P) items.push({ label: "Проєкти в браузері…", action: projectsDialog }, { label: "Наступний навчальний рік…", action: nextYearDialog });
     items.push({ label: "Порожній проєкт", action: () => openProject(M.newProject("Новий розклад")) });
+    if (VS) items.push("-", { label: "Заміни уроків ↗", action: () => window.open("../zaminy/", "_blank", "noopener") });
     openMenu(anchor, items);
   }
   const safeName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim() || "rozklad";

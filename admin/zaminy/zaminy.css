@@ -1,0 +1,80 @@
+/* Заміни уроків: доповнення до стилів планувальника (../planner/planner.css) */
+.top .status.warn { color: var(--sun); font-weight: 700; }
+.daybar .row { gap: 12px; }
+.datepick { display: inline-flex; align-items: center; gap: 6px; }
+.datepick input[type="date"] { min-height: 40px; }
+.dinfo { font-size: 17px; }
+.dinfo .tag { margin-left: 4px; vertical-align: 2px; }
+.monthpick { display: inline-flex; align-items: center; gap: 6px; }
+.monthpick b { min-width: 9em; text-align: center; font-size: 17px; }
+
+.panel .ph2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.panel .ph2 h2, .panel .ph2 h3 { margin: 0; }
+
+/* відсутні */
+.abslist { display: grid; gap: 8px; }
+.absrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 8px; background: var(--surface2); }
+.absrow > div { flex: 1 1 260px; min-width: 0; }
+.absbtns { display: inline-flex; gap: 8px; margin-left: auto; }
+
+/* уроки на заміну */
+.srows { display: grid; gap: 0; }
+.srow { display: grid; grid-template-columns: 62px minmax(150px, 1fr) minmax(260px, 1.25fr); gap: 4px 14px; padding: 10px 8px 10px 10px; border-top: 1px solid var(--line); border-left: 4px solid transparent; align-items: start; }
+.srow:first-child { border-top: 0; }
+.srow.is-open { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn-bg) 45%, transparent); }
+.srow.is-set { border-left-color: var(--good); }
+.srow.is-x { border-left-color: var(--bad); }
+.srow .n b { font-size: 22px; display: block; line-height: 1.1; }
+.srow .n span { display: block; }
+.srow .who { display: grid; gap: 6px; }
+.srow .who select { width: 100%; min-height: 40px; }
+.srow .who input.note { width: 100%; min-height: 34px; font-size: 14px; }
+.srow .subj { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.srow .subj select { min-height: 34px; }
+.why { display: flex; gap: 4px; flex-wrap: wrap; }
+.hint { color: var(--warn); }
+@media (max-width: 760px) {
+  .srow { grid-template-columns: 46px minmax(0, 1fr); }
+  .srow .who { grid-column: 1 / -1; }
+}
+
+/* розклад дня */
+details.daygrid > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; }
+details.daygrid > summary::-webkit-details-marker { display: none; }
+details.daygrid > summary::before { content: "▸"; color: var(--muted); }
+details.daygrid[open] > summary::before { content: "▾"; }
+details.daygrid > summary h3 { margin: 0; }
+.dgwrap { overflow: auto; max-height: 70vh; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; }
+table.dg { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+table.dg th, table.dg td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 4px 6px; vertical-align: top; text-align: left; min-width: 96px; }
+table.dg thead th { position: sticky; top: 0; background: var(--surface); z-index: 2; font-weight: 700; }
+table.dg th.n { position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 34px; text-align: center; }
+table.dg thead th.n { z-index: 3; }
+table.dg td .t { display: block; color: var(--muted); font-size: 12px; }
+table.dg td.c-sub { background: var(--good-bg); }
+table.dg td.c-sub .t { color: var(--good); font-weight: 700; }
+table.dg td.c-open { background: var(--warn-bg); }
+table.dg td.c-x { background: var(--bad-bg); }
+table.dg td.c-x .s { text-decoration: line-through; }
+.legend .l-sub { background: var(--good-bg); }
+.legend .l-open { background: var(--warn-bg); }
+.legend .l-x { background: var(--bad-bg); }
+
+/* звіт */
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.data.rep td { padding: 6px 6px; }
+.sitebox p { margin-bottom: 10px; }
+.sitebox .row .btn { flex: 1 1 auto; }
+textarea#shareTa { width: 100%; font: 15px/1.45 inherit; }
+
+/* друк: аркуш замін на день і звіт за місяць */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  .zp h2 { font-size: 18px; margin: 0 0 8px; }
+  .zp .sub { font-size: 12px; margin-bottom: 8px; color: #333; }
+  .zp table { border-collapse: collapse; width: 100%; }
+  .zp th, .zp td { border: 1px solid #555; padding: 4px 5px; vertical-align: top; font-size: 12px; line-height: 1.3; text-align: left; }
+  .zp th { background: #eee; }
+  .zp td.num, .zp th.num { text-align: right; }
+  .zp .sign { margin-top: 28px; font-size: 13px; }
+}

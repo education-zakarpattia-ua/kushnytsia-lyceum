@@ -641,6 +641,18 @@ footer .fbottom a:hover { color: var(--accent); }
 .varnote button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0 0 0 6px; text-decoration: underline; cursor: pointer; }
 .sched td.col-today, .sched th.col-today { background: color-mix(in srgb, var(--sun) 16%, var(--surface)); }
 .sched td.now { background: color-mix(in srgb, var(--sun) 42%, var(--surface)); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+/* заміни уроків (сторінка «Заміни уроків» в адмін-панелі → zaminy.json) */
+.sched td.sub:not(.now) { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.sched td.cancel:not(.now) { background: color-mix(in srgb, var(--alert) 7%, var(--surface)); }
+.sched td.cancel s, .sched td .tl.out s { color: var(--muted); }
+.sched td small.subnote { color: var(--accent); font-weight: 600; }
+.sched td.cancel small.subnote, .sched td .tl.out small.subnote { color: var(--alert); }
+.subsbox { margin: 0 0 18px; padding: 14px 18px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.subsbox h2 { font: 700 20px/1.2 var(--f-display); margin: 0 0 4px; letter-spacing: 0; text-transform: none; }
+.subsbox h3 { font: 600 15px/1.3 var(--f-body); margin: 10px 0 4px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.subsbox ul { margin: 0; padding-left: 18px; }
+.subsbox li { margin: 3px 0; }
+.legend .c { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border: 1px solid var(--line); }
 .general td, .general th { min-width: 118px; }
 .byclass td, .byclass th { min-width: 130px; }
 .empty { padding: 28px; color: var(--muted); }
@@ -8393,7 +8405,20 @@ footer .fbottom a:hover { color: var(--accent); }
  "Випуск {y} року": "Class of {y}",
  "Дивитися {n} фото →": "View {n} photos →",
  "Детальніше →": "Details →",
- "Усі випускники ({n}) →": "All alumni ({n}) →"
+ "Усі випускники ({n}) →": "All alumni ({n}) →",
+ "Заміна": "Substitution",
+ "Заміни уроків": "Lesson substitutions",
+ "Завтра": "Tomorrow",
+ "Урок не проводиться": "No lesson",
+ "урок не проводиться": "no lesson",
+ "Група {w}: урок не проводиться": "Group of {w}: no lesson",
+ "Заміна замість {w}": "Substitute for {w}",
+ "за розкладом: {s}": "scheduled: {s}",
+ "Замінює {t}": "Substitute: {t}",
+ "замінює {t}": "substitute: {t}",
+ "заміна замість {w}": "substituting for {w}",
+ "замість {w}": "instead of {w}",
+ "заміна": "substitution"
 }</script>
 <!--/I18N-->
 <script>
@@ -8825,9 +8850,10 @@ window.__sheetOr = function (name, fallback) {
       </div>
     </div>
 
+    <section class="subsbox" id="subsBox" aria-live="polite" hidden></section>
     <p class="clsinfo" id="clsInfo" hidden></p>
     <div class="sched" id="sched" tabindex="0" aria-live="polite"></div>
-    <div class="legend"><span><i class="a"></i>Урок зараз</span><span><i class="b"></i>Сьогодні</span><span id="upd"></span></div>
+    <div class="legend"><span><i class="a"></i>Урок зараз</span><span><i class="b"></i>Сьогодні</span><span id="lgSub" hidden><i class="c"></i>Заміна</span><span id="upd"></span></div>
     <div class="calbox" id="calBox" hidden>
       <h3 id="calTitle">Розклад у вашому календарі</h3>
       <p id="calText">Підпишіться на календар класу, і розклад з'явиться в телефоні та сам оновлюватиметься, коли ліцей його змінить. Google Календар може оновлювати підписки з затримкою до доби.</p>
@@ -9746,6 +9772,60 @@ window.__sheetOr = function (name, fallback) {
     return { s: s1 === "—" ? "" : s1, alt: s2 === "—" ? _t("немає уроку") : s2, t: whoOf(l, variant), r: (variant === 2 && l.r2) || l.r };
   }
 
+  // ---- заміни уроків (zaminy.json — з адмін-панелі, сторінка «Заміни уроків»): накладаються на дати показаного тижня
+  var SUBS = [], SUBIX = {}, subsAt0 = 0;
+  function loadSubs() {
+    subsAt0 = Date.now();
+    loadData("zaminy.json").then(function (d) {
+      SUBS = ((d && d.items) || []).filter(function (x) { return x && x.d && x.c && +x.n > 0 && x.was && (x.x || x.t); });
+      SUBIX = {};
+      SUBS.forEach(function (x) { var k = x.d + "|" + x.c + "|" + (+x.n); (SUBIX[k] = SUBIX[k] || []).push(x); });
+      if (data && active) render();
+    }).catch(function () {});
+  }
+  loadSubs();
+  function shortN(full) { var w = String(full || "").trim().split(/\s+/); return w.length < 2 ? String(full || "") : w[0] + " " + w.slice(1).map(function (x) { return x.charAt(0) + "."; }).join(" "); }
+  function subsAt(ymd, cid, n) { return (ymd && SUBIX[ymd + "|" + cid + "|" + n]) || []; }
+  // урок із замінами: вчителів, яких замінюють, — на тих, хто замінює; cancel — урок не проводиться зовсім
+  function withSubs(l, subs) {
+    if (!l || !l.s || !subs.length) return l;
+    var out = { s: l.s, alt: l.alt, t: l.t.slice(), r: l.r, subs: [], cancel: false };
+    subs.forEach(function (x) {
+      var i = out.t.indexOf(x.was);
+      if (i < 0) return; // розклад змінився — ця заміна вже не про цей урок
+      if (x.x) out.t.splice(i, 1);
+      else { out.t[i] = x.t; if (l.t.length === 1) { if (x.s) out.s = x.s; if (x.r) out.r = x.r; } }
+      out.subs.push(x);
+    });
+    if (!out.subs.length) return l;
+    // групи об'єднано (замінює вчитель іншої групи) — без повтору імені
+    out.t = out.t.filter(function (x, i) { return out.t.indexOf(x) === i; });
+    out.cancel = !out.t.length;
+    return out;
+  }
+  function subNote(x, orig, partial) {
+    if (x.x) return (partial ? _tf("Група {w}: урок не проводиться", { w: _tn(shortN(x.was)) }) : _t("Урок не проводиться")) + (x.note ? " · " + x.note : "");
+    return _tf("Заміна замість {w}", { w: _tn(shortN(x.was)) }) + (x.s && orig && x.s !== orig ? " · " + _tf("за розкладом: {s}", { s: _t(orig) }) : "") + (x.note ? " · " + x.note : "");
+  }
+  // дата дня тижня (1 — понеділок) у тижні, який зараз показано
+  function dateOfDay(k) {
+    var w = weeks[wsel] || weeks[0], t = ymdKyiv(new Date()), wd = new Date(t + "T12:00:00Z").getUTCDay();
+    var mon = w ? w.mon : monday(wd === 6 ? addDays(t, 2) : wd === 0 ? addDays(t, 1) : t);
+    return addDays(mon, k - 1);
+  }
+  // урок у блоці «Зараз» із замінами (null — урок не проводиться)
+  function liveSub(x, subs) {
+    if (!x || !subs.length) return x;
+    var t = x.t.slice(), hit = null;
+    subs.forEach(function (y) { var i = t.indexOf(y.was); if (i < 0) return; hit = y; if (y.x) t.splice(i, 1); else t[i] = y.t; });
+    if (!hit) return x;
+    t = t.filter(function (y, i) { return t.indexOf(y) === i; });
+    if (!t.length) return null;
+    var o = { s: x.s, t: t, r: x.r, l: x.l, v: x.v, sub: true };
+    if (x.t.length === 1 && !hit.x) { if (hit.s) o.s = hit.s; if (hit.r) o.r = hit.r; }
+    return o;
+  }
+
   function nowKyiv() {
     var p = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" }).formatToParts(new Date());
     var h = 0, m = 0, wd = "";
@@ -9768,16 +9848,25 @@ window.__sheetOr = function (name, fallback) {
     return { s: s, t: whoOf(l, vv), r: (vv === 2 && l.r2) || l.r || "", l: l, v: vv };
   }
   // уроки дня для поточного вигляду: масив за номером уроку (null — немає уроку / вікно)
-  function dayLessons(dk, v) {
+  function dayLessons(dk, v, ymd) {
     var out = [], n = data.bells.length;
     if (view === "class") {
       var c = data.classes.filter(function (x) { return x.id === clsId; })[0];
-      for (var i = 0; i < n; i++) out.push(c ? pickV((c.days[dk] || [])[i], v) : null);
+      for (var i = 0; i < n; i++) out.push(c ? liveSub(pickV((c.days[dk] || [])[i], v), subsAt(ymd, c.id, i + 1)) : null);
     } else if (view === "teacher") {
       var t = (data.teachers || []).filter(function (x) { return x.id === tchId; })[0];
       for (var j = 0; j < n; j++) {
         var hit = null;
-        if (t) data.classes.forEach(function (c) { var x = pickV((c.days[dk] || [])[j], v); if (!hit && x && x.t.indexOf(t.name) >= 0) hit = { s: x.s, c: c.name, r: roomOf(x.l, x.v, t.name), grp: x.t.length > 1 }; });
+        if (t) data.classes.forEach(function (c) {
+          var x = pickV((c.days[dk] || [])[j], v);
+          if (!hit && x && x.t.indexOf(t.name) >= 0 && !subsAt(ymd, c.id, j + 1).some(function (y) { return y.was === t.name; })) hit = { s: x.s, c: c.name, r: roomOf(x.l, x.v, t.name), grp: x.t.length > 1 };
+        });
+        // уроки, які вчитель веде замість колег
+        if (t && !hit) SUBS.forEach(function (y) {
+          if (hit || y.d !== ymd || +y.n !== j + 1 || y.x || y.t !== t.name) return;
+          var c2 = data.classes.filter(function (z) { return z.id === y.c; })[0];
+          if (c2) hit = { s: y.s || "", c: c2.name, r: y.r || "", grp: false, sub: true };
+        });
         out.push(hit);
       }
     }
@@ -9785,8 +9874,8 @@ window.__sheetOr = function (name, fallback) {
   }
   function lessonText(x) {
     if (!x) return "";
-    if (view === "teacher") return [x.c, _t(x.s) + (x.grp ? " (" + _t("група") + ")" : ""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ");
-    return [_t(x.s), x.t.length > 1 ? _tf("за групами: {t}", { t: x.t.map(_tn).join(", ") }) : x.t.map(_tn).join(""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ");
+    if (view === "teacher") return [x.c, _t(x.s) + (x.grp ? " (" + _t("група") + ")" : ""), x.r ? cab(x.r) : "", x.sub ? _t("заміна") : ""].filter(Boolean).join(" · ");
+    return [_t(x.s), x.t.length > 1 ? _tf("за групами: {t}", { t: x.t.map(_tn).join(", ") }) : x.t.map(_tn).join(""), x.r ? cab(x.r) : "", x.sub ? _t("заміна") : ""].filter(Boolean).join(" · ");
   }
   function isSchoolDay(ymd) {
     var w = new Date(ymd + "T12:00:00Z").getUTCDay();
@@ -9818,7 +9907,7 @@ window.__sheetOr = function (name, fallback) {
       for (var k = 0; k < 120; k++) {
         d = addDays(d, 1);
         if (!isSchoolDay(d)) continue;
-        var wd = new Date(d + "T12:00:00Z").getUTCDay(), L = view === "general" ? [] : dayLessons(String(wd), variantOf(d) || 1), f = -1;
+        var wd = new Date(d + "T12:00:00Z").getUTCDay(), L = view === "general" ? [] : dayLessons(String(wd), variantOf(d) || 1, d), f = -1;
         for (var q = 0; q < L.length; q++) if (L[q]) { f = q; break; }
         if (view !== "general" && f < 0) continue;
         var date = new Date(d + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
@@ -9829,7 +9918,7 @@ window.__sheetOr = function (name, fallback) {
     if (!n.d || !isSchoolDay(today)) {
       setBig("—", ""); state.textContent = n.d ? _t("Сьогодні уроків немає (канікули чи вихідний).") : _t("Сьогодні вихідний."); nxt.textContent = nextDay(); return;
     }
-    var L = view === "general" ? [] : dayLessons(String(n.d), variantOf(today) || 1);
+    var L = view === "general" ? [] : dayLessons(String(n.d), variantOf(today) || 1, today);
     var first = 0, last = B.length - 1;
     if (view !== "general") {
       first = -1; last = -1;
@@ -9867,13 +9956,23 @@ window.__sheetOr = function (name, fallback) {
   }
 
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  function lessonCell(raw, extra) {
-    var td = el("td", extra || ""), l = pick(raw);
+  function lessonCell(raw, extra, subs) {
+    var td = el("td", extra || ""), l0 = pick(raw), l = withSubs(l0, subs || []);
     if (!l || !l.s) { td.className = (td.className + " free").replace(" now", ""); td.textContent = "—"; if (l && l.alt) td.appendChild(el("small", "alt", _tf("інший тиждень: {s}", { s: _t(l.alt) }))); return td; }
+    if (l.cancel) {
+      td.className = (td.className + " cancel").trim();
+      td.appendChild(el("s", "", _t(l0.s)));
+      l.subs.forEach(function (x) { td.appendChild(el("small", "subnote", subNote(x, l0.s, false))); });
+      return td;
+    }
     td.appendChild(document.createTextNode(_t(l.s)));
     if (l.alt) td.appendChild(el("small", "alt", _tf("інший тиждень: {s}", { s: _t(l.alt) })));
     var meta = [l.t.length > 1 ? _tf("за групами: {t}", { t: l.t.map(_tn).join(", ") }) : l.t.map(_tn).join(""), l.r ? cab(l.r) : ""].filter(Boolean).join(" · ");
     if (meta) td.appendChild(el("small", "", meta));
+    if (l.subs) {
+      td.className = (td.className + " sub").trim();
+      l.subs.forEach(function (x) { td.appendChild(el("small", "subnote", subNote(x, l0.s, true))); });
+    }
     return td;
   }
   function numCell(i, th) {
@@ -9895,12 +9994,12 @@ window.__sheetOr = function (name, fallback) {
     var corner = el("th", "num", _t("Урок")); corner.scope = "col"; hr.appendChild(corner);
     data.classes.forEach(function (c) { var th = el("th", "", c.name); th.scope = "col"; hr.appendChild(th); });
     thead.appendChild(hr); t.appendChild(thead);
-    var tb = el("tbody");
+    var tb = el("tbody"), dd = dateOfDay(day);
     for (var i = 1; i <= rows; i++) {
       var tr = el("tr"); tr.appendChild(numCell(i, true));
       data.classes.forEach(function (c) {
         var l = (c.days[String(day)] || [])[i - 1];
-        tr.appendChild(lessonCell(l, i === cur && l ? "now" : ""));
+        tr.appendChild(lessonCell(l, i === cur && l ? "now" : "", subsAt(dd, c.id, i)));
       });
       tb.appendChild(tr);
     }
@@ -9935,7 +10034,7 @@ window.__sheetOr = function (name, fallback) {
       data.days.forEach(function (d, k) {
         var l = (c.days[String(k + 1)] || [])[i - 1];
         var cls = (n.d === k + 1 ? "col-today" : "") + (n.d === k + 1 && i === cur && l ? " now" : "");
-        tr.appendChild(lessonCell(l, cls.trim()));
+        tr.appendChild(lessonCell(l, cls.trim(), subsAt(dateOfDay(k + 1), c.id, i)));
       });
       tb.appendChild(tr);
     }
@@ -9956,6 +10055,20 @@ window.__sheetOr = function (name, fallback) {
         });
       });
     });
+    // заміни показаного тижня: уроки, де вчителя замінюють, і уроки, які він веде замість колег
+    Object.keys(g).forEach(function (dk) {
+      Object.keys(g[dk]).forEach(function (i) {
+        g[dk][i].forEach(function (x) { x.subOut = subsAt(dateOfDay(+dk), x.c.id, +i + 1).filter(function (y) { return y.was === name; })[0] || null; });
+      });
+    });
+    for (var k = 1; k <= 5; k++) {
+      var dd = dateOfDay(k), dk2 = String(k);
+      SUBS.forEach(function (y) {
+        if (y.d !== dd || y.x || y.t !== name) return;
+        var c = data.classes.filter(function (z) { return z.id === y.c; })[0];
+        if (c) ((g[dk2] = g[dk2] || {})[y.n - 1] = g[dk2][y.n - 1] || []).push({ c: c, s: y.s || "", r: y.r || "", grp: false, subIn: y });
+      });
+    }
     return g;
   }
   function renderTeacher() {
@@ -9976,8 +10089,11 @@ window.__sheetOr = function (name, fallback) {
         var td = el("td", ((n.d === k + 1 ? "col-today" : "") + (n.d === k + 1 && i === cur && ls.length ? " now" : "")).trim());
         if (!ls.length) { td.className = (td.className + " free").trim(); td.textContent = "—"; }
         ls.forEach(function (x) {
-          var b = el("div", "tl"); b.appendChild(document.createTextNode(_t(x.s)));
+          var b = el("div", "tl" + (x.subOut ? " out" : x.subIn ? " in" : ""));
+          if (x.subOut) b.appendChild(el("s", "", _t(x.s))); else b.appendChild(document.createTextNode(_t(x.s)));
           b.appendChild(el("small", "", [_tf("клас {c}", { c: x.c.name }) + (x.grp ? " " + _t("(група)") : ""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ")));
+          if (x.subOut) b.appendChild(el("small", "subnote", x.subOut.x ? _t("Урок не проводиться") : _tf("Замінює {t}", { t: _tn(shortN(x.subOut.t)) })));
+          if (x.subIn) { td.className = (td.className + " sub").trim(); b.appendChild(el("small", "subnote", subNote(x.subIn))); }
           td.appendChild(b);
         });
         tr.appendChild(td);
@@ -10017,8 +10133,8 @@ window.__sheetOr = function (name, fallback) {
     $("dayBox").hidden = view !== "general"; $("clsBox").hidden = view !== "class"; $("tchBox").hidden = view !== "teacher";
     if (view === "teacher") $("tchSel").value = tchId || "";
     $("varBox").hidden = !hasVariants;
+    weeks = data.terms && data.terms.length ? schoolWeeks() : [];
     if (hasVariants) {
-      weeks = schoolWeeks();
       var w = weeks[wsel] || weeks[0];
       variant = (w && w.v) || 1;
       $("var1").textContent = weeks[0] && !weeks[0].now ? _t("Найближчий") : _t("Цей тиждень");
@@ -10038,9 +10154,50 @@ window.__sheetOr = function (name, fallback) {
     chips($("clsChips"), data.classes.map(function (c) { return { label: c.name, value: c.id }; }), clsId, function (v) { clsId = v; store("lyceum-class", v); setHash(); render(); });
     var host = $("sched"); host.textContent = "";
     host.appendChild(view === "general" ? renderGeneral() : view === "teacher" ? renderTeacher() : renderClass());
+    renderSubs();
     classInfo();
     liveTick();
     updateCal();
+  }
+
+  // «Заміни уроків» над розкладом: від сьогодні, для вибраного класу чи вчителя (у загальному вигляді — усі)
+  function renderSubs() {
+    var box = $("subsBox"); if (!box) return;
+    box.textContent = "";
+    var today = ymdKyiv(new Date()), t0 = view === "teacher" ? (data.teachers || []).filter(function (x) { return x.id === tchId; })[0] : null;
+    var lg = $("lgSub"), d1 = dateOfDay(1), d5 = dateOfDay(5);
+    if (lg) lg.hidden = !SUBS.some(function (x) { return x.d >= d1 && x.d <= d5; });
+    var list = SUBS.filter(function (x) {
+      if (x.d < today) return false;
+      if (view === "class") return x.c === clsId;
+      if (view === "teacher") return !!t0 && (x.was === t0.name || x.t === t0.name);
+      return true;
+    });
+    var dates = [];
+    list.forEach(function (x) { if (dates.indexOf(x.d) < 0) dates.push(x.d); });
+    dates.sort(); dates = dates.slice(0, 3);
+    box.hidden = !dates.length;
+    if (!dates.length) return;
+    box.appendChild(el("h2", "", _t("Заміни уроків")));
+    dates.forEach(function (d) {
+      var dt = new Date(d + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+      var head = (d === today ? _t("Сьогодні") + ", " : d === addDays(today, 1) ? _t("Завтра") + ", " : "") + dt;
+      box.appendChild(el("h3", "", head.charAt(0).toUpperCase() + head.slice(1)));
+      var ul = el("ul");
+      list.filter(function (x) { return x.d === d; }).sort(function (a, b) { return a.n - b.n || String(a.c).localeCompare(String(b.c)); }).forEach(function (x) {
+        var c = data.classes.filter(function (z) { return z.id === x.c; })[0], li = el("li"), parts = [];
+        li.appendChild(el("b", "", _tf("{n} урок", { n: x.n })));
+        if (view !== "class" && c) parts.push(c.name);
+        if (x.s) parts.push(_t(x.s));
+        var what = x.x ? _t("урок не проводиться")
+          : t0 && x.was === t0.name ? _tf("замінює {t}", { t: _tn(shortN(x.t)) })
+          : t0 ? _tf("заміна замість {w}", { w: _tn(shortN(x.was)) })
+          : _tn(shortN(x.t)) + " (" + _tf("замість {w}", { w: _tn(shortN(x.was)) }) + ")";
+        li.appendChild(document.createTextNode(" · " + parts.join(" · ") + " — " + what + (x.r ? " · " + cab(x.r) : "") + (x.note ? " · " + x.note : "")));
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
   }
 
   function setHash() {
@@ -10085,7 +10242,7 @@ window.__sheetOr = function (name, fallback) {
     setInterval(function () { if (!document.hidden && active) render(); }, 60000);
     setInterval(function () { if (!document.hidden && active) liveTick(); }, 5000);
     // після повернення на вкладку — одразу свіжий стан (таблиця з підсвіткою поточного уроку теж)
-    var wake = function () { if (!document.hidden && active) render(); };
+    var wake = function () { if (!document.hidden && active) { if (Date.now() - subsAt0 > 300000) loadSubs(); render(); } };
     document.addEventListener("visibilitychange", wake); window.addEventListener("pageshow", wake); window.addEventListener("focus", wake);
   }).catch(function () { $("sched").appendChild(el("div", "empty", _t("Не вдалося завантажити розклад. Спробуйте оновити сторінку."))); });
 })();
