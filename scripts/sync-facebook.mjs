@@ -16,7 +16,7 @@
 import { readFile, writeFile, mkdir, readdir, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { findCover } from "./fb-cover.mjs";
+import { findCover, isBlank } from "./fb-cover.mjs";
 
 const PAGE_ID = (process.env.FB_PAGE_ID || "").trim();
 const TOKEN = (process.env.FB_PAGE_TOKEN || "").trim();
@@ -76,7 +76,7 @@ async function upload(buf, file, type) {
 }
 const TYPE = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
-async function download(url, name) {
+async function download(url, name, reject) {
   try {
     const res = await fetch(url);
     const type = res.headers.get("content-type") || "";
@@ -84,6 +84,7 @@ async function download(url, name) {
     const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
     const file = `${name}.${ext}`;
     const buf = Buffer.from(await res.arrayBuffer());
+    if (reject?.(buf)) return "";
     if (CLOUD) { // у posts.json — повна адреса
       const u = await upload(buf, file, TYPE[ext]);
       if (u) return u;
@@ -266,15 +267,16 @@ async function main() {
   const due = [...known.values()]
     .filter((q) => bare(q) && !SENSITIVE.test(q.text) && !noCover.has(numOf(q.id)) && tries(q) < RETRY.length && Date.now() - new Date(q.coverTry?.at || 0) >= RETRY[tries(q)] * 36e5)
     .sort((a, b) => tries(a) - tries(b) || new Date(b.date) - new Date(a.date)).slice(0, Math.max(0, COVERS));
-  let covers = 0;
+  let covers = 0, blanks = 0;
   for (const q of due) {
     if (q !== due[0]) await new Promise((ok) => setTimeout(ok, 3000));
-    let refused = false;
+    let refused = false, blank = false;
     try {
-      const src = await findCover(q.url), f = src && await download(src, q.id.replace(/[^\w-]/g, "_") + "-cover");
+      const src = await findCover(q.url), f = src && await download(src, q.id.replace(/[^\w-]/g, "_") + "-cover", (b) => (blank = isBlank(b)));
       if (f) { q.image = f; q.gallery = [f]; q.cover = true; delete q.coverTry; remote["fb:" + q.id] = src; covers++; continue; }
     } catch (e) { refused = true; console.log(`Обкладинки репостів: ${e.message}. Решту спробую наступного разу.`); }
-    q.coverTry = { n: tries(q) + 1, at: new Date().toISOString() };
+    if (blank) blanks++; // кадр уже не зміниться, тому більше не пробуємо
+    q.coverTry = { n: blank ? RETRY.length : tries(q) + 1, at: new Date().toISOString() };
     if (refused) break;
   }
 
@@ -314,7 +316,7 @@ async function main() {
   if (fetched) console.log(`Збережено нових фото: ${fetched}` + (!CLOUD ? "." : local ? `, з них ${local} поки в репозиторії.` : " (у Cloudflare)."));
   if (CLOUD) await cleanCloud(posts);
   const shares = posts.filter((q) => q.shared), left = shares.filter(bare).length;
-  if (shares.length) console.log(`Репостів із групи: ${shares.length}, нових обкладинок: ${covers}` + (left ? `, без зображення: ${left} — на сайті вони з тематичною обкладинкою (README, «Репости з групи Facebook»)` : "") + ".");
+  if (shares.length) console.log(`Репостів із групи: ${shares.length}, нових обкладинок: ${covers}` + (blanks ? `, пропущено порожніх кадрів: ${blanks}` : "") + (left ? `, без зображення: ${left} — на сайті вони з тематичною обкладинкою (README, «Репости з групи Facebook»)` : "") + ".");
   console.log(`Готово: ${posts.length} публікацій, нових: ${added}, змінених: ${updated}` + (skipped ? `, пропущено без тексту й фото: ${skipped}` : "") + ".");
 }
 
