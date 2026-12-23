@@ -1,6 +1,7 @@
-// Перевірка моделі замін уроків (admin/zaminy/zaminy.js) на справжньому розкладі сайту (schedule.json):
+// Перевірка журналу замін (admin/zaminy/zaminy.js, docx.js) на справжньому розкладі сайту (schedule.json):
 // тижні «варіант 1/2» — так само, як на сайті; уроки відсутніх; хто вільний; автопідбір без накладок;
-// спільні уроки й групи; файл для сайту без зайвого; злиття змін двох адміністраторів; звіт за місяць.
+// спільні уроки й групи; журнал за період (спільний урок — одна година); документи з грифом і підписом
+// (друк і Word); файл для сайту без зайвого; злиття змін двох адміністраторів.
 // Запуск: node scripts/test-zaminy.mjs
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -10,6 +11,7 @@ import assert from "node:assert/strict";
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const Z = require(path.join(root, "admin", "zaminy", "zaminy.js"));
+const X = require(path.join(root, "admin", "zaminy", "docx.js"));
 const json = async (f) => JSON.parse(await readFile(path.join(root, f), "utf8"));
 const T = await json("schedule.json"), staff = await json("staff.json"), classesInfo = await json("classes.json");
 const ctx = Z.prepare(T, staff, classesInfo);
@@ -114,7 +116,22 @@ const JG = Z.normalize({ absences: [{ id: "g", t: grp.name, from: D, n1: grp.x.n
 const gr = Z.rowsFor(ctx, JG, D, plan).find((r) => r.c === grp.x.c);
 const merge = Z.candidates(ctx, JG, gr, plan).find((c) => c.merge);
 assert.ok(merge && merge.t === grp.x.grp[0], "серед кандидатів — об'єднати групи");
-console.log(`Спільний урок (${Z.shortName(joint.name)}, ${joint.n} урок) і групи (${Z.shortName(grp.name)} → ${Z.shortName(merge.t)}) — гаразд`);
+// у журналі спільний урок — один рядок з кількома класами й одна година
+const jrep = Z.periodReport(ctx, autoJ.journal, joint.d, joint.d);
+const jline = jrep.lines.find((l) => l.n === joint.n);
+assert.equal(jline.cls.length, jr.length, "спільний урок — один рядок журналу з усіма класами");
+assert.equal(jline.h, 1, "і одна година тому, хто замінив");
+assert.equal(jrep.people.find((p) => p.name === jline.t).subbed, jrep.lines.filter((l) => l.t === jline.t).length, "години того, хто замінив, без подвоєння");
+assert.equal(jrep.people.find((p) => p.name === joint.name).missed, new Set(jrep.lines.map((l) => l.n)).size, "пропущені уроки — без подвоєння");
+console.log(`Спільний урок (${Z.shortName(joint.name)}, ${joint.n} урок: ${jline.cls.join(" і ")}) і групи (${Z.shortName(grp.name)} → ${Z.shortName(merge.t)}) — гаразд`);
+
+// хто вільний на уроці
+for (const n of [1, 3, 6]) {
+  const fr = Z.freeAt(ctx, J, D, n, plan);
+  assert.ok(fr.length > 3, `на ${n} уроці є вільні`);
+  for (const f of fr) { assert.ok(!busyAt(f.t, n, J), `${f.t} вільний на ${n} уроці`); assert.ok(!Z.isAbsent(Z.absentOn(J, D), f.t, n)); }
+  for (let i = 1; i < fr.length; i++) assert.ok(fr[i - 1].win >= fr[i].win, "спершу ті, кому це вікно");
+}
 
 // ---------- урок не проводиться, файл для сайту ----------
 const rx = rows[rows.length - 1];
@@ -134,11 +151,14 @@ assert.ok(text.startsWith("Заміни уроків на четвер, 21 сі�
 console.log(`Файл для сайту: ${pub.items.length} записів, ${JSON.stringify(pub).length} байт`);
 
 // ---------- журнал: перевірка даних, злиття змін двох адміністраторів ----------
-const dirty = Z.normalize({ absences: [{ t: "", from: D }, { t: "X", from: "bad" }, { t: "Y", from: D, to: "2027-01-01", n1: 3, n2: 2 }], items: [{ d: D, c: "5a", n: 1, was: "Y", t: "Z" }, { d: D, c: "5a", n: 1, was: "Y", t: "W" }, { d: D, c: "5a", n: 2, was: "Y" }] });
+const dirty = Z.normalize({ absences: [{ t: "", from: D }, { t: "X", from: "bad" }, { t: "Y", from: D, to: "2027-01-01", n1: 3, n2: 2, why: "  " + "л".repeat(150) }], items: [{ d: D, c: "5a", n: 1, was: "Y", t: "Z" }, { d: D, c: "5a", n: 1, was: "Y", t: "W" }, { d: D, c: "5a", n: 2, was: "Y" }] });
 assert.equal(dirty.absences.length, 1, "неповні відсутності відкинуто");
 assert.equal(dirty.absences[0].to, D, "дата «по» не раніше за «з»");
 assert.equal(dirty.absences[0].n2, undefined, "останній урок не раніше за перший");
 assert.equal(dirty.items.length, 1, "повтори й порожні записи відкинуто");
+assert.equal(dirty.absences[0].why.length, 100, "причина — не довша за 100 символів");
+assert.deepEqual(dirty.settings, { site: false }, "показ на сайті типово вимкнено");
+assert.deepEqual(Z.normalize({ settings: { site: true } }).settings, { site: true });
 assert.equal(JSON.stringify(Z.normalize(JSON.parse(JSON.stringify(J)))), JSON.stringify(J), "нормалізація стала");
 const base = J;
 const mine = Z.setItem(base, Z.makeItem(rows[0], { t: rows[1].item.t }));                  // я змінив перший урок
@@ -148,6 +168,9 @@ const merged = Z.merge3(base, mine, theirs2);
 assert.equal(merged.items.find((i) => Z.keyOf(i) === rows[0].key).t, rows[1].item.t, "моя зміна збереглася");
 assert.ok(merged.absences.some((x) => x.id === "a3"), "відсутність, додана колегою, є");
 assert.ok(!merged.items.some((i) => Z.keyOf(i) === rows[2].key), "прибране колегою прибрано");
+const onBase = Z.normalize({ ...base, settings: { site: true } });
+assert.equal(Z.merge3(base, onBase, theirs2).settings.site, true, "моє налаштування показу на сайті збереглося");
+assert.equal(Z.merge3(base, mine, onBase).settings.site, true, "налаштування колеги — теж");
 console.log("Журнал: перевірка даних і злиття змін — гаразд");
 
 // ---------- звіт за місяць ----------
@@ -160,6 +183,57 @@ const subbed = rep.people.reduce((s, p) => s + p.subbed, 0);
 assert.equal(subbed, J.items.filter((i) => i.t && i.d.startsWith("2027-01")).length, "замін стільки, скільки записів");
 assert.ok(rep.lines.some((l) => l.x), "скасований урок у звіті");
 assert.equal(Z.monthReport(ctx, J, "2026-12").lines.length, 1, "грудневий запис — у грудневому звіті");
-console.log(`Звіт за січень: ${rep.lines.length} рядків, замін ${subbed}`);
+assert.deepEqual(Z.monthReport(ctx, J, "2027-01"), Z.periodReport(ctx, J, "2027-01-01", "2027-01-31"), "місяць — це період з 1 по останнє число");
+assert.equal(Z.periodName("2027-01-01", "2027-01-31"), "за січень 2027 р.");
+assert.equal(Z.periodName("2027-01-18", "2027-01-22"), "з 18 січня по 22 січня 2027 р.");
+console.log(`Журнал за січень: ${rep.lines.length} рядків, замін ${subbed}`);
+
+// ---------- документи (друк і Word): гриф «ЗАТВЕРДЖУЮ», печатка, підпис, причина ----------
+J = Z.normalize({ ...J, absences: J.absences.map((a) => (a.t === "Будул Мар'яна Іванівна" ? { ...a, why: "лікарняний" } : a)) });
+const o = { school: "Кушницький ліцей", approve: true, dirPos: "Директор", dirName: "Яна СНЬОЗИК", seal: true, signPos: "Заступник директора з навчально-виховної роботи", signName: "Ганна САМОЛЮК", sigCol: true };
+const dd = Z.docDay(ctx, J, D, o), dj = Z.docJournal(ctx, J, "2027-01-01", "2027-01-31", o);
+for (const doc of [dd, dj]) {
+  const head = doc.blocks.find((b) => b.type === "head");
+  assert.deepEqual(head.right.map((l) => (typeof l === "string" ? l : l.text)), ["ЗАТВЕРДЖУЮ", "Директор", "____________ Яна СНЬОЗИК", "«____» ______________ 20____ р.", "М.П."], "гриф із місцем для печатки");
+  assert.deepEqual(doc.blocks[doc.blocks.length - 1], { type: "sign", role: o.signPos, name: o.signName }, "підпис завуча внизу");
+}
+const tday = dd.blocks.find((b) => b.type === "table"), tjr = dj.blocks.find((b) => b.type === "table");
+assert.equal(tday.rows.length, Z.rowsFor(ctx, J, D).length, "у документі дня — усі уроки відсутніх");
+assert.equal(tday.head[tday.head.length - 1], "Підпис", "колонка для підписів");
+assert.ok(tjr.rows.every((r) => r.length === tjr.head.length));
+assert.ok(tjr.rows.some((r) => r[6] === "лікарняний"), "причина відсутності — у журналі");
+assert.equal(dj.landscape, true, "журнал — на альбомному аркуші");
+const plain = Z.docDay(ctx, J, D, { school: "Ліцей" });
+assert.equal(plain.blocks[0].right.length, 0, "без грифа — нічого праворуч");
+assert.ok(!plain.blocks.some((b) => b.type === "sign"), "без підпису");
+assert.ok(!plain.blocks.find((b) => b.type === "table").head.includes("Підпис"));
+// Word: ZIP без стиснення — перевіряємо заголовки, контрольні суми й вміст
+function unzip(buf) {
+  const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), out = {};
+  let e = buf.length - 22;
+  assert.equal(v.getUint32(e, true), 0x06054b50, "кінець ZIP-архіву");
+  const n = v.getUint16(e + 10, true);
+  let p = v.getUint32(e + 16, true);
+  for (let i = 0; i < n; i++) {
+    assert.equal(v.getUint32(p, true), 0x02014b50, "запис у змісті архіву");
+    const crc = v.getUint32(p + 16, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), off = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl));
+    assert.equal(v.getUint32(off, true), 0x04034b50, "локальний заголовок " + name);
+    const data = buf.subarray(off + 30 + v.getUint16(off + 26, true), off + 30 + v.getUint16(off + 26, true) + size);
+    assert.equal(X.crc32(data), crc, "контрольна сума " + name);
+    out[name] = new TextDecoder().decode(data);
+    p += 46 + nl;
+  }
+  return out;
+}
+for (const [doc, texts] of [[dd, ["Заміни уроків", "ЗАТВЕРДЖУЮ", "М.П.", "Ганна САМОЛЮК", "Будул М. І."]], [dj, ["Журнал обліку пропущених і заміщених уроків", "лікарняний", "Підсумок по вчителях", 'w:orient="landscape"']]]) {
+  const files = unzip(X.build(doc));
+  for (const f of ["[Content_Types].xml", "_rels/.rels", "word/document.xml", "word/styles.xml", "word/_rels/document.xml.rels", "docProps/core.xml"]) assert.ok(files[f], "у документі є " + f);
+  const xml = files["word/document.xml"];
+  for (const t of texts) assert.ok(xml.includes(t), `у документі Word є «${t}»`);
+  for (const tag of ["w:tbl", "w:tr", "w:tc", "w:p"]) assert.equal((xml.match(new RegExp(`<${tag}[ >]`, "g")) || []).length, (xml.match(new RegExp(`</${tag}>`, "g")) || []).length, `теги ${tag} закрито`);
+}
+assert.equal(X.crc32(new TextEncoder().encode("123456789")), 0xcbf43926, "CRC-32 за стандартом");
+console.log(`Документи: заміни на день (${tday.rows.length} уроків) і журнал (${tjr.rows.length} рядків) — з грифом, М.П. і підписом; Word-файли цілі`);
 
 console.log("Усі перевірки замін пройдено.");

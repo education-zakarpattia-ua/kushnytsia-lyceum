@@ -1685,7 +1685,7 @@
     items.push("-");
     if (P) items.push({ label: "Проєкти в браузері…", action: projectsDialog }, { label: "Наступний навчальний рік…", action: nextYearDialog });
     items.push({ label: "Порожній проєкт", action: () => openProject(M.newProject("Новий розклад")) });
-    if (VS) items.push("-", { label: "Заміни уроків ↗", action: () => window.open("../zaminy/", "_blank", "noopener") });
+    if (VS) items.push("-", { label: "Журнал замін ↗", action: () => window.open("../zaminy/", "_blank", "noopener") });
     openMenu(anchor, items);
   }
   const safeName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim() || "rozklad";

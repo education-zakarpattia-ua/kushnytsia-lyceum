@@ -4,14 +4,14 @@
  * Розклад — опублікований на сайті schedule.json (той самий, що бачать учні). Тиждень «Предмет 1 / Предмет 2»
  * рахується так само, як на сайті: від першого навчального тижня, тижні канікул не рахуються.
  *
- * Журнал замін — для адміністраторів (у репозиторії зашифрований паролем варіантів розкладу):
- *   { format: "kushnytsia-zaminy", version: 1,
- *     absences: [{ id, t: "ПІБ", from: "РРРР-ММ-ДД", to: "РРРР-ММ-ДД", n1?: перший урок, n2?: останній урок }],
+ * Журнал замін — робочий документ завуча (у репозиторії зашифрований паролем варіантів розкладу):
+ *   { format: "kushnytsia-zaminy", version: 1, settings: { site: показувати заміни на сайті (типово ні) },
+ *     absences: [{ id, t: "ПІБ", from: "РРРР-ММ-ДД", to: "РРРР-ММ-ДД", n1?: перший урок, n2?: останній урок, why?: причина }],
  *     items:    [{ d: дата, c: id класу, n: № уроку, was: ПІБ відсутнього,
  *                  t?: ПІБ того, хто замінює | x?: 1 — урок не проводиться,
  *                  s0: предмет за розкладом, s?: предмет, який проведуть (якщо інший), cn: назва класу,
  *                  r?: кабінет, note?: примітка для учнів, auto?: 1 — підібрано автоматично }] }
- * На сайт (zaminy.json) іде лише те, що потрібно учням: заміни від кількох днів тому і далі, без журналу відсутностей.
+ * На сайт (zaminy.json) — лише якщо це ввімкнено: заміни від кількох днів тому і далі, без причин і журналу відсутностей.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -218,6 +218,7 @@
       const n1 = +a.n1 || 0, n2 = +a.n2 || 0;
       if (n1 > 1) o.n1 = n1;
       if (n2 && n2 >= (n1 || 1)) o.n2 = n2;
+      if (str(a.why)) o.why = str(a.why).slice(0, 100);
       return o;
     });
     const seen = new Set();
@@ -235,9 +236,12 @@
     // сталий порядок: однаковий журнал — однаковий JSON (порівняння «чи є зміни»)
     abs.sort((a, b) => a.from.localeCompare(b.from) || a.t.localeCompare(b.t, "uk") || a.id.localeCompare(b.id));
     items.sort((a, b) => a.d.localeCompare(b.d) || a.n - b.n || a.c.localeCompare(b.c) || a.was.localeCompare(b.was, "uk"));
-    return { format: "kushnytsia-zaminy", version: 1, absences: abs, items };
+    const st = j.settings && typeof j.settings === "object" ? j.settings : {};
+    return { format: "kushnytsia-zaminy", version: 1, settings: { site: st.site === true }, absences: abs, items };
   }
   const empty = () => normalize({});
+  // причина відсутності вчителя в цей день (з журналу відсутностей)
+  function whyOf(J, name, ymd) { const a = J.absences.find((x) => x.t === name && ymd >= x.from && ymd <= x.to && x.why); return a ? a.why : ""; }
 
   // відсутні на дату: ПІБ → [від уроку, до уроку]
   function absentOn(J, ymd) {
@@ -423,27 +427,116 @@
     return lines.join("\n");
   }
 
-  // ---------- звіт за місяць ----------
-  // { people: [{ name, subbed, missed, cancelled, open }], lines: [{ d, n, cn, s, was, t, x, open }] }
-  function monthReport(ctx, J, ym) {
-    const lines = [], seen = new Set();
-    for (const it of J.items) if (it.d.slice(0, 7) === ym) { seen.add(keyOf(it)); lines.push({ d: it.d, n: it.n, cn: it.cn || it.c, s: it.s0 || "", s1: it.x ? "" : it.s || it.s0 || "", was: it.was, t: it.t || "", x: !!it.x, open: false }); }
+  // ---------- журнал за період (місяць чи довільні дати) ----------
+  // { from, to, lines: [{ d, n, cls: [класи], s: предмет за розкладом, s1: що провели, was, why, t, x, open, note, h: годин }],
+  //   people: [{ name, subbed, missed, cancelled, open }] }
+  // Спільний урок кількох класів (той самий відсутній, урок і рішення) — один рядок і одна година.
+  function periodReport(ctx, J, from, to) {
+    const raw = [], seen = new Set();
+    for (const it of J.items) if (it.d >= from && it.d <= to) {
+      seen.add(keyOf(it));
+      raw.push({ d: it.d, n: it.n, cn: it.cn || it.c, s: it.s0 || "", s1: it.x ? "" : it.s || it.s0 || "", was: it.was, t: it.t || "", x: !!it.x, open: false, note: it.note || "" });
+    }
     // уроки відсутніх без заміни — за теперішнім розкладом
-    const [y, m] = ym.split("-").map(Number);
-    for (let d = `${ym}-01`; +d.slice(5, 7) === m && +d.slice(0, 4) === y; d = addDays(d, 1)) {
+    for (let d = from, k = 0; d <= to && k < 400; d = addDays(d, 1), k++) {
       if (!J.absences.some((a) => d >= a.from && d <= a.to) || !isSchoolDay(ctx.T, d)) continue;
-      for (const r of rowsFor(ctx, J, d)) if (!r.item && !seen.has(r.key)) lines.push({ d, n: r.n, cn: r.cn, s: r.part || r.s, s1: "", was: r.was, t: "", x: false, open: true });
+      for (const r of rowsFor(ctx, J, d)) if (!r.item && !seen.has(r.key)) raw.push({ d, n: r.n, cn: r.cn, s: r.part || r.s, s1: "", was: r.was, t: "", x: false, open: true, note: "" });
     }
-    lines.sort((a, b) => a.d.localeCompare(b.d) || a.n - b.n || classSort(a.cn, b.cn));
-    const per = new Map();
+    const byKey = new Map();
+    for (const l of raw) {
+      const k = [l.d, l.n, l.was, l.t, l.x ? 1 : 0, l.open ? 1 : 0, l.s, l.s1, l.note].join("|");
+      if (byKey.has(k)) byKey.get(k).cls.push(l.cn); else byKey.set(k, Object.assign(l, { cls: [l.cn] }));
+    }
+    const lines = [...byKey.values()].map((l) => { l.cls.sort(classSort); l.why = whyOf(J, l.was, l.d); delete l.cn; return l; })
+      .sort((a, b) => a.d.localeCompare(b.d) || a.n - b.n || classSort(a.cls[0], b.cls[0]) || a.was.localeCompare(b.was, "uk"));
+    const per = new Map(), once = new Set();
     const p = (name) => { if (!per.has(name)) per.set(name, { name, subbed: 0, missed: 0, cancelled: 0, open: 0 }); return per.get(name); };
+    const first = (k) => (once.has(k) ? false : (once.add(k), true));
     for (const l of lines) {
-      p(l.was).missed++;
-      if (l.x) p(l.was).cancelled++;
-      else if (l.open) p(l.was).open++;
-      else p(l.t).subbed++;
+      const w = p(l.was), at = l.d + "|" + l.n + "|";
+      if (first("m|" + at + l.was)) w.missed++;
+      if (l.x) { if (first("x|" + at + l.was)) w.cancelled++; l.h = 0; }
+      else if (l.open) { if (first("o|" + at + l.was)) w.open++; l.h = 0; }
+      else { l.h = first("s|" + at + l.t) ? 1 : 0; if (l.h) p(l.t).subbed++; }
     }
-    return { people: [...per.values()].sort((a, b) => a.name.localeCompare(b.name, "uk")), lines };
+    return { from, to, people: [...per.values()].sort((a, b) => a.name.localeCompare(b.name, "uk")), lines };
+  }
+  const monthRange = (ym) => { const [y, m] = ym.split("-").map(Number); return [`${ym}-01`, `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`]; };
+  function monthReport(ctx, J, ym) { const [a, b] = monthRange(ym); return periodReport(ctx, J, a, b); }
+
+  // хто з вчителів вільний на уроці n цього дня: спершу ті, кому це «вікно», потім ті, хто того дня в ліцеї
+  function freeAt(ctx, J, ymd, n, plan) {
+    plan = plan || dayPlan(ctx.T, ymd);
+    const abs = absentOn(J, ymd), busy = busyMap(plan, J, abs, new Set()), out = [];
+    for (const p of ctx.people.values()) {
+      if (p.left || !p.teaches || isAbsent(abs, p.name, n)) continue;
+      const mine = busy.get(p.name) || new Set();
+      if (mine.has(n)) continue;
+      const ns = [...mine].sort((a, b) => a - b);
+      out.push({ t: p.name, here: ns.length > 0, win: ns.length > 1 && n > ns[0] && n < ns[ns.length - 1], lessons: ns, subjects: [...new Set(p.subjNames.values())] });
+    }
+    return out.sort((a, b) => (b.win - a.win) || (b.here - a.here) || a.t.localeCompare(b.t, "uk"));
+  }
+
+  // ---------- документи для друку й Word: заміни на день і журнал за період ----------
+  // Блоки однакові для друку (HTML) і Word (docx.js): head — заклад і гриф «ЗАТВЕРДЖУЮ», p — абзац, table, sign — підпис.
+  // o: { school, approve, dirPos, dirName, seal, signPos, signName, sigCol }
+  function headBlock(o) {
+    const right = o.approve ? [{ text: "ЗАТВЕРДЖУЮ", bold: true }, o.dirPos || "Директор", `____________ ${o.dirName || ""}`.trim(), "«____» ______________ 20____ р.", ...(o.seal ? ["М.П."] : [])] : [];
+    return { type: "head", left: [{ text: o.school || "", bold: true }], right };
+  }
+  function periodName(from, to) {
+    const [y1, m1, d1] = from.split("-").map(Number), [y2, m2, d2] = to.split("-").map(Number);
+    const [mf, mt] = monthRange(from.slice(0, 7));
+    if (from === mf && to === mt) return `за ${MONTHS_NOM[m1 - 1]} ${y1} р.`;
+    if (from === to) return `за ${d1} ${MONTHS[m1 - 1]} ${y1} р.`;
+    return `з ${d1} ${MONTHS[m1 - 1]}${y1 !== y2 ? " " + y1 + " р." : ""} по ${d2} ${MONTHS[m2 - 1]} ${y2} р.`;
+  }
+  function docDay(ctx, J, ymd, o) {
+    o = o || {};
+    const rows = rowsFor(ctx, J, ymd), bells = ctx.T.bells || [];
+    const head = ["Урок", "Клас", "Предмет за розкладом", "Відсутній вчитель", "Хто замінює", "Що проводить", "Примітка"];
+    const widths = [8, 7, 17, 16, 16, 15, 14];
+    if (o.sigCol) { head.push("Підпис"); widths.push(11); }
+    const body = rows.map((r) => {
+      const it = r.item, b = bells[r.n - 1];
+      const line = [`${r.n}${b ? "\n" + b[0] + "–" + b[1] : ""}`, r.cn, r.part || r.s, shortName(r.was),
+        it ? (it.x ? "урок не проводиться" : shortName(it.t)) : "не призначено", it && it.t ? it.s || it.s0 || r.part || r.s : "", (it && it.note) || ""];
+      if (o.sigCol) line.push("");
+      return line;
+    });
+    return {
+      title: `Заміни уроків ${ymd}`, landscape: false,
+      blocks: [headBlock(o), { type: "p", text: "Заміни уроків", bold: true, size: 14, align: "center", before: 6 },
+        { type: "p", text: `на ${dateLong(ymd, true)}`, align: "center", after: 8 },
+        body.length ? { type: "table", widths, head, rows: body, size: 11, align: ["center", "center"] } : { type: "p", text: "Замін немає.", after: 8 },
+        ...(o.signName || o.signPos ? [{ type: "sign", role: o.signPos || "", name: o.signName || "" }] : [])],
+    };
+  }
+  function docJournal(ctx, J, from, to, o) {
+    o = o || {};
+    const R = periodReport(ctx, J, from, to);
+    const head = ["№ з/п", "Дата", "Урок", "Клас", "Предмет за розкладом", "Відсутній вчитель", "Причина відсутності", "Хто замінив", "Проведено (предмет)", "Год."];
+    const widths = [4, 8, 5, 6, 13, 13, 11, 13, 12, 4];
+    if (o.sigCol) { head.push("Підпис учителя, який замінив"); widths.push(11); }
+    const rows = R.lines.map((l, i) => {
+      const [, m, d] = l.d.split("-");
+      const line = [String(i + 1), `${d}.${m}`, String(l.n), l.cls.join(", "), l.s, shortName(l.was), l.why || "",
+        l.x ? "урок не проводився" : l.open ? "без заміни" : shortName(l.t), l.x || l.open ? "" : l.s1, l.h ? "1" : "—"];
+      if (o.sigCol) line.push("");
+      return line;
+    });
+    const ppl = R.people.filter((p) => p.subbed || p.missed);
+    const sum = ppl.map((p) => [p.name, String(p.subbed || ""), String(p.missed || ""), String(p.cancelled || ""), String(p.open || "")]);
+    return {
+      title: `Журнал замін ${from} — ${to}`, landscape: true, report: R,
+      blocks: [headBlock(o), { type: "p", text: "Журнал обліку пропущених і заміщених уроків", bold: true, size: 14, align: "center", before: 6 },
+        { type: "p", text: periodName(from, to), align: "center", after: 8 },
+        rows.length ? { type: "table", widths, head, rows, size: 10, align: ["center", "center", "center", "center", "left", "left", "left", "left", "left", "center"] } : { type: "p", text: "За цей період записів немає.", after: 8 },
+        ...(sum.length ? [{ type: "p", text: "Підсумок по вчителях", bold: true, before: 10, after: 4, keep: true },
+          { type: "table", widths: [40, 15, 15, 15, 15], head: ["Вчитель", "Замінив (уроків)", "Був відсутній (уроків)", "З них не проводилося", "Без заміни"], rows: sum, size: 10, align: ["left", "center", "center", "center", "center"] }] : []),
+        ...(o.signName || o.signPos ? [{ type: "sign", role: o.signPos || "", name: o.signName || "" }] : [])],
+    };
   }
 
   // ---------- злиття змін двох адміністраторів ----------
@@ -460,13 +553,14 @@
       return out;
     };
     base = normalize(base); mine = normalize(mine); theirs = normalize(theirs);
-    return normalize({ absences: list(base.absences, mine.absences, theirs.absences, (a) => a.id), items: list(base.items, mine.items, theirs.items, keyOf) });
+    const settings = JSON.stringify(mine.settings) !== JSON.stringify(base.settings) ? mine.settings : theirs.settings;
+    return normalize({ settings, absences: list(base.absences, mine.absences, theirs.absences, (a) => a.id), items: list(base.items, mine.items, theirs.items, keyOf) });
   }
 
   return {
     KEEP_DAYS, addDays, weekday, monday, todayKyiv, minutesKyiv, isSchoolDay, holidayName, variantOf, hasVariants, nextSchoolDay, defaultDate,
     dateLong, dateShort, monthName, pick, roomOf, gradeOf, classSort, shortName, subjKey, partsOf, prepare, qualified, dayPlan,
     keyOf, newId, normalize, empty, absentOn, isAbsent, rowsFor, orphans, candidates, makeItem, setItem, autoAssign, check,
-    publicData, samePublic, shareText, monthReport, merge3, plural,
+    publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural,
   };
 });

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Заміни уроків</title>
+  <title>Журнал замін</title>
   <link rel="icon" href="../../brand/logo-192.png" type="image/png">
   <link rel="stylesheet" href="../planner/planner.css">
   <link rel="stylesheet" href="zaminy.css">
@@ -12,13 +12,13 @@
 <body>
   <header class="top">
     <a class="brand" href="../" title="Адмін-панель сайту"><img src="../../brand/logo-96.png" alt="" width="36" height="36" onerror="this.remove()"><span>Кушницький ліцей</span></a>
-    <div class="title"><h1>Заміни уроків</h1></div>
+    <div class="title"><h1>Журнал замін</h1></div>
     <div class="actions" hidden>
       <span class="status" id="status" aria-live="polite"></span>
       <button class="btn ghost icon" id="undo" type="button" title="Скасувати (Ctrl+Z)" aria-label="Скасувати" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
       <button class="btn ghost icon" id="redo" type="button" title="Повторити (Ctrl+Shift+Z)" aria-label="Повторити" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
       <button class="btn ghost" id="more" type="button" aria-haspopup="menu">Ще</button>
-      <button class="btn primary" id="publish" type="button" disabled>Опублікувати</button>
+      <button class="btn primary" id="save" type="button" disabled title="Зберегти журнал (Ctrl+S)">Зберегти</button>
     </div>
   </header>
   <main id="main"><p class="loading">Перевірка доступу…</p></main>
@@ -27,7 +27,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="print" class="print-only"></div>
   <noscript><p class="loading">Для цієї сторінки потрібен увімкнений JavaScript.</p></noscript>
-  <!-- access.js пускає лише тих, хто увійшов в адмін-панель і може змінювати сайт; потім завантажує variants.js, zaminy.js, app.js -->
-  <script src="../planner/access.js" data-title="Заміни уроків" data-scripts="../planner/variants.js zaminy.js app.js"></script>
+  <!-- access.js пускає лише тих, хто увійшов в адмін-панель і може змінювати сайт; потім завантажує variants.js, zaminy.js, docx.js, app.js -->
+  <script src="../planner/access.js" data-title="Журнал замін" data-scripts="../planner/variants.js zaminy.js docx.js app.js"></script>
 </body>
 </html>
