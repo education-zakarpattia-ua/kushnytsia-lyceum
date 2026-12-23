@@ -589,5 +589,12 @@
  "замінює {t}": "substitute: {t}",
  "заміна замість {w}": "substituting for {w}",
  "замість {w}": "instead of {w}",
- "заміна": "substitution"
+ "заміна": "substitution",
+ "Сьогодні скорочені уроки": "Shortened lessons today",
+ "Скорочені уроки: {d}": "Shortened lessons: {d}",
+ "У таблиці — скорочені дзвінки.": "The table shows the shortened bell times.",
+ "скорочені уроки": "shortened lessons",
+ "Скорочені уроки": "Shortened lessons",
+ "Завтра скорочені уроки": "Shortened lessons tomorrow",
+ "Дзвінки: {b}": "Bell times: {b}"
 }

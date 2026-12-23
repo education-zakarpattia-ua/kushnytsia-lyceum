@@ -372,6 +372,28 @@ collections:
             fields:
               - { label: Початок, name: from, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:00"] }
               - { label: Кінець, name: to, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:45"] }
+          - label: Скорочені уроки — дзвінки
+            name: bellsShort
+            widget: list
+            collapsed: true
+            required: false
+            label_singular: урок
+            summary: "{{from}}–{{to}}"
+            hint: "Дзвінки для днів зі скороченими уроками (заздалегідь заповнено: уроки по 35 хв, перерви ті самі). По порядку: перший рядок — 1-й урок."
+            fields:
+              - { label: Початок, name: from, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:00"] }
+              - { label: Кінець, name: to, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:35"] }
+          - label: Дні зі скороченими уроками
+            name: shortDays
+            widget: list
+            collapsed: true
+            required: false
+            label_singular: день
+            summary: "{{date}} {{note}}"
+            hint: "У ці дні сайт показує скорочені дзвінки й попередження над розкладом, календарі класів — уроки за скороченими дзвінками. Позначити день можна й одним натиском на сторінці «Журнал замін» (кнопка «Скорочені уроки»). Сайт оновиться за 1–2 хвилини."
+            fields:
+              - { label: Дата, name: date, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+              - { label: Примітка, name: note, widget: string, required: false, hint: "Видно на сайті, напр. «педрада» чи «День знань»." }
           - label: Навчальні періоди
             name: terms
             widget: list

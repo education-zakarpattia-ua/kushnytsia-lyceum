@@ -684,6 +684,11 @@ footer .fbottom a:hover { color: var(--accent); }
 .subsbox ul { margin: 0; padding-left: 18px; }
 .subsbox li { margin: 3px 0; }
 .legend .c { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border: 1px solid var(--line); }
+/* скорочені уроки (адмін-панель → «Розклад уроків» → «Дні зі скороченими уроками») */
+.subsbox.shortbox { border-color: color-mix(in srgb, var(--sun) 65%, var(--line)); background: color-mix(in srgb, var(--sun) 16%, var(--surface)); }
+.shortbox p { margin: 2px 0; }
+.sched th small.shortmark { display: block; font-weight: 600; color: var(--sun-ink); background: color-mix(in srgb, var(--sun) 45%, transparent); border-radius: 6px; padding: 0 6px; margin-top: 3px; width: fit-content; }
+#schedule .note.shortnote { background: color-mix(in srgb, var(--sun) 22%, var(--surface)); border-radius: 10px; padding: 8px 12px; color: var(--ink); }
 .general td, .general th { min-width: 118px; }
 .byclass td, .byclass th { min-width: 130px; }
 .empty { padding: 28px; color: var(--muted); }
@@ -1664,7 +1669,7 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-22T16:00:38.116Z",
+  "updated": "2026-12-23T02:00:38.152Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -1681,19 +1686,25 @@ footer .fbottom a:hover { color: var(--accent); }
       "id": "1480116371853200_122109854415574667",
       "date": "2026-12-18T09:29:05+0000",
       "text": "У нашій школі відбулося чудове свято, головними героями якого стали третьокласники. Учні довго і старанно готувалися до цього дня: вчили вірші, репетирували танці та готували яскраві костюми.\n\nУ нашій школі відбулося чудове свято, головними героями якого стали третьокласники. Учні довго і старанно готувалися до цього дня: вчили вірші, репетирували танці та готували яскраві костюми.\n\nКоли діти вийшли на сцену, у залі запанувала тиша. Третьокласники вразили всіх своїми дзвінкими голосами, артистизмом та щирістю. Вони весело співали пісні, розігрували смішні сценки та виконали запальний танок. Батьки й учителі з захопленням спостерігали за кожним номером і не шкодували гучних оплесків.\n\nВиступ вийшов дуже теплим, радісним і незабутнім. Юні артисти подарували всім присутнім чудовий настрій та довели, які вони талановиті й дружні.\n\nАвтор: Наталія Лолин",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109854415574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109854415574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109854415574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109801957574667",
       "date": "2026-12-18T06:40:37+0000",
       "text": "🍊 Новорічний тиждень триває! У 2-А класі панує справжній мандариновий настрій. 🎄🧡\n\nАвтор: Ганна Будул",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109801957574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109801957574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109801957574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109184419574667",
@@ -1708,55 +1719,73 @@ footer .fbottom a:hover { color: var(--accent); }
       "id": "1480116371853200_122109184233574667",
       "date": "2026-12-16T21:05:27+0000",
       "text": "🎅✨ До Кушницького ліцею завітав довгоочікуваний Святий Миколай!\n\nНа свято діти підготували для почесного гостя чудові пісні, наповнивши залу радістю, усмішками та святковим настроєм. А Святий Миколай, зворушений дитячими виступами, подарував кожному солодкий подаруночок. 🍬🎁\n\nЦе був день щирих емоцій, приємних сюрпризів і справжнього різдвяного дива! ❤️\n\nНехай Святий Миколай принесе у кожну домівку мир, добро, любов і здійснення найзаповітніших мрій! ❄️🎄\n\nАвтор: Prodan Sasha",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109184233574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109184233574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109184233574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109177819574667",
       "date": "2026-12-16T20:58:19+0000",
       "text": "📚✨ Тиждень національного читання у Кушницькому ліцеї! 🇺🇦\n       Учні 1 класу долучилися до Всеукраїнського тижня національного читання. 📖❤️\n      Для наших найменших школярів це була чудова нагода поринути у чарівний світ української книги, відчути красу рідного слова, познайомитися з цікавими творами та ще раз переконатися, що читати — це захопливо, корисно й цікаво!\n       Кожна прочитана сторінка — це маленький крок до великих знань, розвитку уяви та любові до рідної мови. 💙💛\n      Нехай українська книга завжди буде нашим добрим другом, а любов до читання зростає з кожним днем!\n      Читаємо українське! Любимо українське! Цінуємо своє! 🇺🇦📚\n\n#ТижденьНаціональногоЧитання #КушницькийЛіцей #ПершийКлас\n\nАвтор: Маша Павлович",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109177819574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109177819574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109177819574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109177609574667",
       "date": "2026-12-16T20:57:21+0000",
       "text": "Знайомство з професією медика: досвід,який запам'ятається!🩺💉\n\nУчні 8–9 класів Кушницького ліцею відвідали амбулаторію загальної практики сімейної медицини с. Кушниця.\n\nЦе була не просто екскурсія, а можливість ближче познайомитися з медичною справою та спробувати себе в ній. Працівники амбулаторії розповіли й продемонстрували особливості своєї роботи, а учні мали змогу долучитися до практичних дій: вимірювали артеріальний тиск, вагу та зріст, знайомилися з процедурою забору крові та роботою медичного обладнання.\n\nНайбільше зацікавлення викликало знайомство з автомобілем екстреної медичної допомоги. Учні побачили його оснащення, дізналися, як працює обладнання та як медики діють під час надання невідкладної допомоги.\n\nКоли маєш можливість не лише почути про професію, а й побачити її зсередини, спробувати окремі практичні навички та поспілкуватися з фахівцями, вибір майбутнього стає ближчим і зрозумілішим. Особливо цінно, що для багатьох наших учнів медична професія вже сьогодні є одним із можливих напрямів майбутньої реалізації.\n\nЩиро дякуємо колективу амбулаторії за теплий прийом, цікаву зустріч та можливість дізнатися більше про ще одну важливу професію!\n\nПроєкт DECIDE впроваджується ГО DOCCU та PHZH International Projects in Education за підтримки Embassy of Switzerland in Ukraine / Посольства Швейцарії в Україні.\n\n#DECIDE #профорієнтація #освіта #DOCCU #НУШ\n\nАвтор: Тетяна Прийма",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109177609574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109177609574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109177609574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109177171574667",
       "date": "2026-12-16T20:55:46+0000",
       "text": "У 2-А класі — чарівний новорічний тиждень! Попереду  п'ять цікавих та насичених святкових днів. А сьогодні у нас особливий і затишний День білої новорічної іграшки.\n\nАвтор: Ганна Будул",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109177171574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109177171574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109177171574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109176667574667",
       "date": "2026-12-16T20:54:28+0000",
       "text": "Сьогодні у 2-А класі — День ялинки! 🎄 Продовжуємо новорічний тиждень, наповнюючи його веселощами, усмішками та святковим настроєм!\n\nАвтор: Ганна Будул",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109176667574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109176667574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109176667574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109176253574667",
       "date": "2026-12-16T20:53:09+0000",
       "text": "💛 День української хустки\nУкраїнська хустка — це не просто елемент одягу, а символ жіночності, краси, любові до рідного та поваги до наших традицій.\nВона додає особливого шарму, зберігає тепло поколінь і нагадує про наше українське коріння.\n\nБережімо традиції, шануймо своє та пишаймося українською культурою! 🌺\n\n#ДеньУкраїнськоїХустки #УкраїнськіТрадиції #КушницькийЛіцей\n\nАвтор: Тетяна Прийма",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109176253574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109176253574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109176253574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109176097574667",
@@ -1771,19 +1800,25 @@ footer .fbottom a:hover { color: var(--accent); }
       "id": "1480116371853200_122109175905574667",
       "date": "2026-12-16T20:51:26+0000",
       "text": "У 2- А класі панує аромат імбирних пряників, солодкий настрій і справжня новорічна атмосфера!\n\nАвтор: Ганна Будул",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109175905574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109175905574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109175905574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122109175467574667",
       "date": "2026-12-16T20:50:04+0000",
       "text": "У 2- гих класах відбулося справжнє казкове свято Святого Миколая!\n\nНа дітей чекала чарівна історія: зламаний годинник, викрадена зірочка, яку вдалося повернути й запалити, місяць, нічка, охоронець часу, заметіль, сороки, гномики, ангели, антипко та шкода. А сніжинки кружляли у своєму казковому таночку! \n\nІ ось нарешті завітав Святий Миколай! Переконавшись, що всі дітки були чемними, добрими та слухняними, він подарував кожному приємні подарунки й радість! 🎁\n\nНехай Святий Миколай принесе у кожну українську родину найцінніший подарунок — мир!",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109175467574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122109175467574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122109175467574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122099235789574667",
@@ -1817,37 +1852,49 @@ footer .fbottom a:hover { color: var(--accent); }
       "id": "1480116371853200_122095217925574667",
       "date": "2026-12-01T11:51:54+0000",
       "text": "🚒 Професія, яка рятує життя!\n\nУ межах дослідження професій нашої громади учні 8–9 класів Кушницького ліцею відвідали місцеву пожежну команду (МПК) с. Кушниця.\n\nПід час екскурсії учні ознайомилися зі специфікою роботи пожежників, пожежно-рятувальною технікою та спеціальним обладнанням, дізналися про особливості служби й вимоги до представників цієї професії.\n\nУ сучасних умовах робота рятувальників має особливе значення. Це професія, що вимагає високої відповідальності, професійної підготовки, витримки та готовності діяти в складних ситуаціях заради збереження людського життя.\n\nДякуємо працівникам МПК с. Кушниця за змістовну зустріч, гостинність та можливість ближче ознайомитися з їхньою роботою.\n\nПроєкт DECIDE впроваджується ГО DOCCU та PHZH International Projects in Education за підтримки Embassy of Switzerland in Ukraine / Посольства Швейцарії в Україні.\n\n#DECIDE #профорієнтація #освіта #DOCCU #НУШ",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122095217925574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122095217925574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122095217925574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122095012311574667",
       "date": "2026-12-01T09:28:49+0000",
       "text": "У Кушницькому ліцеї учні 8–9 класів продовжують пізнавати себе, досліджувати власні здібності, інтереси та особисті якості, а також відкривати для себе світ професій рідної громади.\n\nУ Кушницькому ліцеї учні 8–9 класів продовжують пізнавати себе, досліджувати власні здібності, інтереси та особисті якості, а також відкривати для себе світ професій нашої громади.\n\nАдже свідомий вибір майбутньої професії починається з розуміння власних можливостей, знайомства з потребами місцевого ринку праці та усвідомлення перспектив, які відкриває рідний край.\n\nКрок за кроком учні вчаться краще розуміти себе, помічати свої сильні сторони та замислюватися над професійним майбутнім.\n\nПізнаємо себе — досліджуємо можливості громади — будуємо власну професійну траєкторію!\n\n#Кушницькийліцей #DECIDE  #Професії",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122095012311574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122095012311574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122095012311574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122094963069574667",
       "date": "2026-12-01T08:18:18+0000",
       "text": "V ювілейний фестиваль- конкурс фолькльклору  \"Витоки\" у Керецьківській громаді !!!\n\nУже вп'яте на сцені \"Артеку\" ( наш \"Човен\") відбувся фестиваль народної творчості \"Витоки\", започаткований у Керецьківській громаді у 2022 році.\n\nЧимало емоцій, вражень, усмішок, натхнення, приємних зустрічей, захоплення, неймовірних костюмів, дебютів та перемог приніс захід для всіх присутніх.\n\nФеєрично фестиваль розпочав новостворений хор Керецьківської громади з однойменною назвою \"Витоки\" під талановитим  керівництвом викладачки Кушницької мистецької школи ім.О.Рішаві  ТЕТЯНИ ГЕЦКО (Тетяна Гецко). До колективу долучилися працівники закладів освіти, мистецької освіти, закладів культури громади.\n\n\" Завітайте у громаду, що в горах Карпатах, в цьому краї люди прості будуть вас вітати\" , - натхненно звучало триголоссям під супровід троїстих музик!\n\nІз вітальним словом до учасників звернувся голова громади Михайло Мушка. Сюрпризом для глядачів стали виступи народного гурту \"Остра Тирнина\" та народної хореографічної студії МЦПО \"Dance of angels\" під керівництвом  Юрій Буряс.\n\nВправно провели конкурсну програму незмінні ведучі Віктор Ісак та Валерія Стецько (Лерка Стецькоєрка Стецько).\n\nРекордна кількість учасників - 217 дітей - представляли свої номери у трьох вікових категоріях та семи номінаціях: \" Гуртове виконання народної музики\", \"Виконання народних пісень - соло\", \"Виконання народних пісень - дуети\", \"Виконання народних пісень- ансамблі\", \"Вокально-хореографічне дійство\", \" Відтворення фольклорно-обрядового дійства\", \" Народний побутовий танець\".\n\nНа сцені доводили свої вміння досвідчені артисти, які неодноразово виборювали призові місця під час попередніх фестивалів. Вражали вправністю дебютанти, маленькі поціновувачі фольклору! Надихали активністю старожилки села Березники, жінки- носійки автентичної культурної спадщини Верхнього Поборжав'я.\n\nКожен справився по-своєму: хтось виріс у майстерності та показав справжній клас, а хтось знову не дослухався до рекомендацій компетентних членів журі в минулому, але намагався запалювати на сцені! Найголовніше, що жоден учасник не залишився без відзнаки!\n\nГолова громади під час нагородження вручив п'ять особливих відзнак - \"Хранителі витоків\" - колективам, які протягом 5 років неодноразово вражали майстерністю, а також тим, хто вперше показав свої вміння. Ця відзнака, хоч і була вручена окремим колективам, більше стосується  усієї команди збирачів та відтворювачів народного мистецтва відзначених закладів!\n\nНагороду \"Хранителі витоків\" здобули\n\n• \"Дзьондзята\" Лисичівського ЗЗСО І-ІІІ ступенів, керівник Ганна Олегаш ( Анюта Олегаш  ). Водночас щира подяка Марії Метеньканич, директору закладу, Наталії Продан , музичному керівнику!\n\n• \"Верховинці\" Кушницького ліцею, керівники Вікторія Дочинець  та Наталія Форгачі,  Щира подяка Яна Сньозик , директору закладу, Наталія Губаль   та Марина Бажів , керівникам гуртків!\n\n• \"Березницька файта\"  Березниківського ЗЗСО І-ІІІ ступенів, керівник Марія Куруц Проць . Щира влячність Вірі Гризі ( Vira Hryha ) директору закладу, Куруц Марія , заступнику директора з виховної роботи!\n\n• \" Верховинські гудаки\"  Кушницької мистецької школи ім. О.Рішаві , керівники Марина Джурджа ( Marina Dzhurdzhardzha ) та Наталія Губаль. Низький уклін викладачам Тетяні Гецко, Марині Бажів, Надії Пупені ( Надія Пупена ) !\n\n• \"Енергія\" Керецьківської мистецької школи, керівник Марія Петришинець.  Вдячність Тетяні Буті ( Бута Тетяна ) , керівнику закладу,  викладачам Ользі Гуйван, Ганні Гецко,  Наталії Мигович, Яні Левко ( Яна Левко ) ,  Олесі Ковач ( Олеся Ковач ), Оксані Титинець (Оксана Титинець), Тетяні Дочинець!\n\nДипломами І ступеня нагороджено наступні коективи:\n\n• Троїсті музики \"Верховинські гудаки\" , \"Закарпатські народні\" , Кушницька МШ ім. О.Рішаві, керівники Марина Джурджа та Наталія Губаль\n\n• Ньорба Софія та Барат Віталій \"Ой, на горі білий камінь\", Кушницький ліцей,  керівник Наталія Губаль\n\n• Сакаль Олександра, \"В зеленім гаєчку\", Керецьківська МШ, керівник Яна Левко\n\n• ансамбль \"Домісольки\", \"Гей, на високів полонині\" , Кушницька МШ ім. О.Рішаві, керівник Тетяна Гецко\n\n• Фольклорний ансамбль \"Заграва\", \"Кушницька сколомийка\",  Кушницький ліцей, Керівники Наталія Губаль та Марина Бажів\n\n• фольклорний колектив \"Лисичаночка\", \"Співаночки наші милі\", Кушницька МШ ім. О.Рішаві, керівник Надія Пупена\n\n• фольклорний колектив \"Пацьорки\", \"А у нас на Верховині\", Кушницька МШ ім. О.Рішаві, керівники Наталія Губаль та Марина Бажів\n\n• фольклорний колектив \"Кушницька файта\" , \"Заспіваймо співаночки двома голосами\" , Кушницький ліцей, керівники Марина Бажів та Наталія Губаль\n\n• колектив \"Дзьондзьорики\", дійство \" Лисицькі бавки\", Лисичівський ЗЗСО І-ІІІ ступенів, керівник Ганна Олегаш\n\n• колектив \"Верховинці\", дійство \"Крізь роки: історія одного життя\", Кушницький ліцей, керівники Вікторія Дочинець та Наталія Форгачі\n\n• колектив \"Легінчуки та відданички\" , дійство \"Керечанські вечорниці\", Керецьківський ліцей, керівник Тетяна Пацан\n\n• фольклорний колектив \"Лисичанка\" , \"Дуфлована сколомийка\" Лисичівський ЗЗСО І-ІІІ ступенів, керівник Ганна Олегаш та Наталія Продан\n\n• колектив \"Енергія\", дійство \"Танець молодої\" , Керецьківська МШ, керівник Марія Петришинець\n\n• ансамбль \"Боржавські переливи\", \"Не пий, доню, води\", Березниківський ЗЗСО І-ІІІ ступенів, керівник Куруц Марія\n\nУсі учасники - справжні поціновувачі народної творчості, справді молодці!\n\nДякуємо великій когорті батьків, шанувальників, друзів, які прийшли підтримати діток та керівників на фестивалі! Ви створили справжню атмосферу свята!!!\n\nДо наступних \"Витоків\"!!!\n\nКерецьківська територіальна громада",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094963069574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094963069574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122094963069574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122094117945574667",
       "date": "2026-11-29T15:25:40+0000",
       "text": "Нова публікація на сторінці ліцею у Facebook",
-      "image": "",
-      "gallery": [],
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094117945574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122094117945574667-cover.jpg"
+      ],
       "url": "https://www.facebook.com/1480116371853200/posts/122094117945574667",
-      "shared": true
+      "shared": true,
+      "cover": true
     },
     {
       "id": "1480116371853200_122094111999574667",
@@ -3791,7 +3838,7 @@ footer .fbottom a:hover { color: var(--accent); }
 <script type="application/json" id="data-streets.json">["Шкільна", "Гірська", "Перемоги", "Раковий", "Центральна", "Набережна", "Пушкіна", "Вовчий", "Лесі Українки", "Українська", "Молодіжна", "Зелена", "Садова", "Шевченка", "Лужок", "Лісова", "Фізкультурна", "Першотравнева"]</script>
 <script type="application/json" id="data-schedule.json">{
  "sample": false,
- "updated": "2026-12-18",
+ "updated": "2026-12-23",
  "days": [
   "Понеділок",
   "Вівторок",
@@ -3861,6 +3908,41 @@ footer .fbottom a:hover { color: var(--accent); }
   }
  ],
  "firstVariant": 1,
+ "bellsShort": [
+  [
+   "08:00",
+   "08:35"
+  ],
+  [
+   "08:40",
+   "09:15"
+  ],
+  [
+   "09:20",
+   "09:55"
+  ],
+  [
+   "10:20",
+   "10:55"
+  ],
+  [
+   "11:20",
+   "11:55"
+  ],
+  [
+   "12:00",
+   "12:35"
+  ],
+  [
+   "12:40",
+   "13:15"
+  ],
+  [
+   "13:20",
+   "13:55"
+  ]
+ ],
+ "shortDays": [],
  "calendars": true,
  "classes": [
   {
@@ -8437,7 +8519,14 @@ footer .fbottom a:hover { color: var(--accent); }
  "замінює {t}": "substitute: {t}",
  "заміна замість {w}": "substituting for {w}",
  "замість {w}": "instead of {w}",
- "заміна": "substitution"
+ "заміна": "substitution",
+ "Сьогодні скорочені уроки": "Shortened lessons today",
+ "Скорочені уроки: {d}": "Shortened lessons: {d}",
+ "У таблиці — скорочені дзвінки.": "The table shows the shortened bell times.",
+ "скорочені уроки": "shortened lessons",
+ "Скорочені уроки": "Shortened lessons",
+ "Завтра скорочені уроки": "Shortened lessons tomorrow",
+ "Дзвінки: {b}": "Bell times: {b}"
 }</script>
 <!--/I18N-->
 <script>
@@ -8730,6 +8819,7 @@ window.__sheetOr = function (name, fallback) {
           <tbody id="schedBody"></tbody>
         </table>
       </div>
+      <p class="note shortnote" id="bellsShortNote" hidden></p>
       <!-- УВАГА: час дзвінків орієнтовний. Сторінка зі старого сайту не завантажилася; внесіть актуальні дані в масив BELLS у скрипті нижче. -->
       <p class="note">Уточнюйте розклад дзвінків у приймальні: (031-44) 73-393.</p>
     </div>
@@ -8869,6 +8959,7 @@ window.__sheetOr = function (name, fallback) {
       </div>
     </div>
 
+    <section class="subsbox shortbox" id="shortBox" aria-live="polite" hidden></section>
     <section class="subsbox" id="subsBox" aria-live="polite" hidden></section>
     <p class="clsinfo" id="clsInfo" hidden></p>
     <div class="sched" id="sched" tabindex="0" aria-live="polite"></div>
@@ -9040,24 +9131,40 @@ window.__sheetOr = function (name, fallback) {
   ];
   function mins(s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; }
 
+  // скорочені уроки: дзвінки й дні з розкладу (адмін-панель → «Розклад уроків»)
+  var SHORT = { bells: null, days: {} }, shownBells = null;
+  function bellsOn(ymd) { return SHORT.bells && ymd && Object.prototype.hasOwnProperty.call(SHORT.days, ymd) ? SHORT.bells : BELLS; }
   // таблиця розкладу
   var tb = document.getElementById("schedBody");
   function buildBells() {
   tb.textContent = "";
-  BELLS.forEach(function (b, i) {
+  var today = ymdKyiv(new Date()), B = bellsOn(today), note = document.getElementById("bellsShortNote");
+  shownBells = B;
+  if (note) {
+    var soon = Object.keys(SHORT.days).sort().filter(function (x) { return x >= today && x <= dayAdd(today, 7); })[0];
+    note.hidden = !SHORT.bells || !soon;
+    if (!note.hidden) {
+      var label = soon === today ? _t("Сьогодні скорочені уроки") : _tf("Скорочені уроки: {d}", { d: new Date(soon + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }) });
+      note.textContent = label + (SHORT.days[soon] ? " — " + SHORT.days[soon] : "") + (soon === today ? ". " + _t("У таблиці — скорочені дзвінки.") : ": " + SHORT.bells.map(function (b, i) { return (i + 1) + ") " + b[0] + "–" + b[1]; }).join(", "));
+    }
+  }
+  B.forEach(function (b, i) {
     var tr = document.createElement("tr");
     tr.id = "lesson" + i;
-    var gap = i < BELLS.length - 1 ? _tf("{n} хв", { n: mins(BELLS[i + 1][0]) - mins(b[1]) }) : "—";
+    var gap = i < B.length - 1 ? _tf("{n} хв", { n: mins(B[i + 1][0]) - mins(b[1]) }) : "—";
     [String(i + 1), b[0], b[1], gap].forEach(function (v, k) {
       var td = document.createElement("td"); if (k) td.className = "t"; td.textContent = v; tr.appendChild(td);
     });
     tb.appendChild(tr);
   });
   }
-  buildBells();
   loadData("schedule.json").then(function (d) {
     if (d) CAL = { terms: d.terms || [], holidays: d.holidays || [] };
-    if (d && d.bells && d.bells.length) { BELLS = d.bells; buildBells(); }
+    if (d && d.bells && d.bells.length) BELLS = d.bells;
+    SHORT.bells = d && d.bellsShort && d.bellsShort.length ? d.bellsShort : null;
+    SHORT.days = {};
+    ((d && d.shortDays) || []).forEach(function (x) { if (x && x.date) SHORT.days[x.date] = x.note || ""; });
+    buildBells();
     tick();
   }).catch(function () {});
 
@@ -9098,6 +9205,8 @@ window.__sheetOr = function (name, fallback) {
   }
   function tick() {
     var n = nowKyiv(), el = function (id) { return document.getElementById(id); };
+    var B = bellsOn(ymdKyiv(new Date()));
+    if (B !== shownBells) buildBells();
     el("clock").textContent = n.label;
     window.__hush(document.querySelector("a.bell"), n.t);
     var weekend = /сб|нд/i.test(n.wd), today = ymdKyiv(new Date());
@@ -9108,31 +9217,31 @@ window.__sheetOr = function (name, fallback) {
       var hol = within(today, CAL && CAL.holidays), nd = today, k = 0;
       do { nd = dayAdd(nd, 1); k++; } while (!schoolDay(nd) && k < 120);
       setBig("—", ""); fill.style.width = "0"; bar.removeAttribute("aria-valuenow"); next.textContent = "";
-      if (weekend && !hol && k <= 2) { state.textContent = _tf("Сьогодні вихідний. Уроки у понеділок о {t}.", { t: BELLS[0][0] }); return; }
+      if (weekend && !hol && k <= 2) { state.textContent = _tf("Сьогодні вихідний. Уроки у понеділок о {t}.", { t: bellsOn(nd)[0][0] }); return; }
       state.textContent = hol ? _t(hol.name || "Канікули") : weekend ? _t("Сьогодні вихідний.") : _t("Сьогодні уроків немає.");
-      if (k < 120) next.textContent = _tf("Наступні уроки: {d}, о {t}", { d: new Date(nd + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }), t: BELLS[0][0] });
+      if (k < 120) next.textContent = _tf("Наступні уроки: {d}, о {t}", { d: new Date(nd + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }), t: bellsOn(nd)[0][0] });
       return;
     }
     var cur = -1, brk = -1;
-    BELLS.forEach(function (b, i) {
+    B.forEach(function (b, i) {
       if (n.t >= mins(b[0]) && n.t < mins(b[1])) cur = i;
-      else if (i < BELLS.length - 1 && n.t >= mins(b[1]) && n.t < mins(BELLS[i + 1][0])) brk = i;
+      else if (i < B.length - 1 && n.t >= mins(b[1]) && n.t < mins(B[i + 1][0])) brk = i;
     });
     if (cur >= 0) {
-      var s = mins(BELLS[cur][0]), e = mins(BELLS[cur][1]), left = e - n.t, pct = Math.round((n.t - s) / (e - s) * 100);
+      var s = mins(B[cur][0]), e = mins(B[cur][1]), left = e - n.t, pct = Math.round((n.t - s) / (e - s) * 100);
       setBig(String(cur + 1), _t("урок"));
       state.textContent = _tf("До дзвінка {n} хв", { n: left });
       fill.style.width = pct + "%"; bar.setAttribute("aria-valuenow", pct);
-      next.textContent = BELLS[cur][0] + " → " + BELLS[cur][1];
+      next.textContent = B[cur][0] + " → " + B[cur][1];
       document.getElementById("lesson" + cur).classList.add("now");
     } else if (brk >= 0) {
-      var nx = mins(BELLS[brk + 1][0]) - n.t, bl = mins(BELLS[brk + 1][0]) - mins(BELLS[brk][1]);
+      var nx = mins(B[brk + 1][0]) - n.t, bl = mins(B[brk + 1][0]) - mins(B[brk][1]);
       setBig(String(nx), _t("хв"));
       state.textContent = _tf("Перерва. Далі {n} урок", { n: brk + 2 });
       fill.style.width = Math.round((bl - nx) / bl * 100) + "%";
-      next.textContent = _tf("Початок о {t}", { t: BELLS[brk + 1][0] });
-    } else if (n.t < mins(BELLS[0][0])) {
-      setBig(BELLS[0][0], ""); state.textContent = _t("Уроки ще не почалися"); fill.style.width = "0"; next.textContent = "";
+      next.textContent = _tf("Початок о {t}", { t: B[brk + 1][0] });
+    } else if (n.t < mins(B[0][0])) {
+      setBig(B[0][0], ""); state.textContent = SHORT.days[ymdKyiv(new Date())] !== undefined && SHORT.bells ? _t("Сьогодні скорочені уроки") : _t("Уроки ще не почалися"); fill.style.width = "0"; next.textContent = "";
     } else {
       setBig("—", ""); state.textContent = _t("Уроки на сьогодні завершено"); fill.style.width = "100%"; next.textContent = "";
     }
@@ -9854,9 +9963,13 @@ window.__sheetOr = function (name, fallback) {
     return { t: h * 60 + m, d: ["Mon", "Tue", "Wed", "Thu", "Fri"].indexOf(wd) + 1 };
   }
   function mins(s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; }
+  // дзвінки дня: у дні зі скороченими уроками — скорочені
+  function shortNote(ymd) { var x = ymd && data.bellsShort && data.bellsShort.length ? (data.shortDays || []).filter(function (s) { return s.date === ymd; })[0] : null; return x ? x.note || "" : null; }
+  function bellsOn(ymd) { return shortNote(ymd) !== null ? data.bellsShort : data.bells; }
   function currentLesson(n) {
     if (!n.d) return -1;
-    for (var i = 0; i < data.bells.length; i++) if (n.t >= mins(data.bells[i][0]) && n.t < mins(data.bells[i][1])) return i + 1;
+    var B = bellsOn(ymdKyiv(new Date()));
+    for (var i = 0; i < B.length; i++) if (n.t >= mins(B[i][0]) && n.t < mins(B[i][1])) return i + 1;
     return -1;
   }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -9907,7 +10020,7 @@ window.__sheetOr = function (name, fallback) {
     var box = $("live");
     if (!data || !data.bells || !data.bells.length || !data.classes || !data.classes.length) { box.hidden = true; return; }
     box.hidden = false;
-    var B = data.bells, n = nowKyiv(), today = ymdKyiv(new Date());
+    var n = nowKyiv(), today = ymdKyiv(new Date()), B = bellsOn(today);
     if (window.__hush && window.__hush(box, n.t)) return;
     var pad = function (x) { return (x < 10 ? "0" : "") + x; };
     $("lvClock").textContent = pad(Math.floor(n.t / 60)) + ":" + pad(n.t % 60);
@@ -9932,7 +10045,7 @@ window.__sheetOr = function (name, fallback) {
         for (var q = 0; q < L.length; q++) if (L[q]) { f = q; break; }
         if (view !== "general" && f < 0) continue;
         var date = new Date(d + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
-        return _tf("Наступні уроки: {d}, о {t}", { d: date, t: B[Math.max(f, 0)][0] }) + (f >= 0 ? " — " + lessonText(L[f]) : "");
+        return _tf("Наступні уроки: {d}, о {t}", { d: date, t: bellsOn(d)[Math.max(f, 0)][0] }) + (f >= 0 ? " — " + lessonText(L[f]) : "");
       }
       return "";
     };
@@ -9996,11 +10109,33 @@ window.__sheetOr = function (name, fallback) {
     }
     return td;
   }
-  function numCell(i, th) {
+  function numCell(i, th, bells) {
     var c = el(th ? "th" : "td", "num"); if (th) { c.scope = "row"; }
     c.appendChild(el("b", "", String(i)));
-    var b = data.bells[i - 1]; if (b) c.appendChild(el("span", "", b[0] + "–" + b[1]));
+    var b = (bells || data.bells)[i - 1]; if (b) c.appendChild(el("span", "", b[0] + "–" + b[1]));
     return c;
+  }
+  // заголовок дня в розкладі на тиждень: день зі скороченими уроками позначено
+  function dayHead(d, k, n) {
+    var th = el("th", n.d === k + 1 ? "col-today" : "", _t(d)), sn = shortNote(dateOfDay(k + 1));
+    th.scope = "col";
+    if (sn !== null) { var m = el("small", "shortmark", _t("скорочені уроки")); m.title = data.bellsShort.map(function (b, i) { return (i + 1) + ") " + b[0] + "–" + b[1]; }).join("\n"); th.appendChild(m); }
+    return th;
+  }
+  // «Скорочені уроки» над розкладом: від сьогодні, найближчі дні
+  function renderShort() {
+    var box = $("shortBox"); if (!box) return;
+    box.textContent = "";
+    var today = ymdKyiv(new Date()), list = (data.bellsShort && data.bellsShort.length ? data.shortDays || [] : []).filter(function (x) { return x.date >= today && x.date <= addDays(today, 14); }).slice(0, 3);
+    box.hidden = !list.length;
+    if (!list.length) return;
+    box.appendChild(el("h2", "", _t("Скорочені уроки")));
+    list.forEach(function (x) {
+      var dt = new Date(x.date + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+      var head = (x.date === today ? _t("Сьогодні") + ", " : x.date === addDays(today, 1) ? _t("Завтра") + ", " : "") + dt;
+      box.appendChild(el("h3", "", head.charAt(0).toUpperCase() + head.slice(1) + (x.note ? " — " + x.note : "")));
+    });
+    box.appendChild(el("p", "", data.bellsShort.map(function (b, i) { return _tf("{n} урок", { n: i + 1 }) + " " + b[0] + "–" + b[1]; }).join(" · ")));
   }
   function maxLessons(classes, dayKey) {
     var m = 0;
@@ -10015,9 +10150,9 @@ window.__sheetOr = function (name, fallback) {
     var corner = el("th", "num", _t("Урок")); corner.scope = "col"; hr.appendChild(corner);
     data.classes.forEach(function (c) { var th = el("th", "", c.name); th.scope = "col"; hr.appendChild(th); });
     thead.appendChild(hr); t.appendChild(thead);
-    var tb = el("tbody"), dd = dateOfDay(day);
+    var tb = el("tbody"), dd = dateOfDay(day), dbells = bellsOn(dd);
     for (var i = 1; i <= rows; i++) {
-      var tr = el("tr"); tr.appendChild(numCell(i, true));
+      var tr = el("tr"); tr.appendChild(numCell(i, true, dbells));
       data.classes.forEach(function (c) {
         var l = (c.days[String(day)] || [])[i - 1];
         tr.appendChild(lessonCell(l, i === cur && l ? "now" : "", subsAt(dd, c.id, i)));
@@ -10047,7 +10182,7 @@ window.__sheetOr = function (name, fallback) {
     var rows = Math.max(maxLessons([c]), 1);
     var t = el("table", "byclass"), thead = el("thead"), hr = el("tr");
     var corner = el("th", "num", _t("Урок")); corner.scope = "col"; hr.appendChild(corner);
-    data.days.forEach(function (d, k) { var th = el("th", n.d === k + 1 ? "col-today" : "", _t(d)); th.scope = "col"; hr.appendChild(th); });
+    data.days.forEach(function (d, k) { hr.appendChild(dayHead(d, k, n)); });
     thead.appendChild(hr); t.appendChild(thead);
     var tb = el("tbody");
     for (var i = 1; i <= rows; i++) {
@@ -10100,7 +10235,7 @@ window.__sheetOr = function (name, fallback) {
     if (!rows) return el("div", "empty", _t("На цьому тижні уроків у розкладі немає."));
     var t = el("table", "byclass"), thead = el("thead"), hr = el("tr");
     var corner = el("th", "num", _t("Урок")); corner.scope = "col"; hr.appendChild(corner);
-    data.days.forEach(function (d, k) { var th = el("th", n.d === k + 1 ? "col-today" : "", _t(d)); th.scope = "col"; hr.appendChild(th); });
+    data.days.forEach(function (d, k) { hr.appendChild(dayHead(d, k, n)); });
     thead.appendChild(hr); t.appendChild(thead);
     var tb = el("tbody");
     for (var i = 1; i <= rows; i++) {
@@ -10175,6 +10310,7 @@ window.__sheetOr = function (name, fallback) {
     chips($("clsChips"), data.classes.map(function (c) { return { label: c.name, value: c.id }; }), clsId, function (v) { clsId = v; store("lyceum-class", v); setHash(); render(); });
     var host = $("sched"); host.textContent = "";
     host.appendChild(view === "general" ? renderGeneral() : view === "teacher" ? renderTeacher() : renderClass());
+    renderShort();
     renderSubs();
     classInfo();
     liveTick();
@@ -10397,8 +10533,17 @@ window.__sheetOr = function (name, fallback) {
   function safeUrl(u) { return /^(https?:\/\/|#|mailto:|tel:|viber:)/i.test(String(u || "").trim()) ? String(u).trim() : ""; }
 
   // ---------- оголошення (кілька банерів, терміновий першим)
-  window.loadData("announcement.json").then(function (a) {
-    var list = a && a.items ? a.items : (a && a.active ? [a] : []), today = kyivNow().iso, rank = { urgent: 0, warning: 1 };
+  // скорочені уроки (розклад → «Дні зі скороченими уроками»): окремий банер у сам день і напередодні
+  function shortBanner(sc, today) {
+    if (!sc || !sc.bellsShort || !sc.bellsShort.length) return null;
+    var x = (sc.shortDays || []).filter(function (s) { return s && (s.date === today || s.date === addDays(today, 1)); })[0];
+    if (!x) return null;
+    return { level: "warning", title: (x.date === today ? _t("Сьогодні скорочені уроки") : _t("Завтра скорочені уроки")) + (x.note ? " — " + x.note : ""),
+      text: _tf("Дзвінки: {b}", { b: sc.bellsShort.map(function (b, i) { return (i + 1) + ") " + b[0] + "–" + b[1]; }).join(", ") }), link: "#rozklad", linkText: _t("Розклад уроків") };
+  }
+  Promise.all([window.loadData("announcement.json").catch(function () { return null; }), window.loadData("schedule.json").catch(function () { return null; })]).then(function (res) {
+    var a = res[0], list = a && a.items ? a.items : (a && a.active ? [a] : []), today = kyivNow().iso, rank = { urgent: 0, warning: 1 };
+    var sb = shortBanner(res[1], today); if (sb) list = [sb].concat(list);
     list = list.filter(function (x) {
       return x && (x.title || x.text) && x.active !== false && !(x.until && String(x.until).slice(0, 10) < today) && !(x.from && String(x.from).slice(0, 10) > today);
     }).sort(function (p, q) { return (rank[p.level] != null ? rank[p.level] : 2) - (rank[q.level] != null ? rank[q.level] : 2); }).slice(0, 12);

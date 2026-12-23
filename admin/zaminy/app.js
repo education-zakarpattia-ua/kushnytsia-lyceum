@@ -300,8 +300,9 @@
     const rel = d === today ? "сьогодні" : d === Z.addDays(today, 1) ? "завтра" : d === Z.addDays(today, -1) ? "учора" : "";
     return `<section class="panel daybar"><div class="row">${seg}
       <div class="datepick"><button class="btn icon" type="button" data-act="prev" title="Попередній навчальний день" aria-label="Попередній навчальний день">‹</button><input type="date" id="date" value="${d}" aria-label="Дата"><button class="btn icon" type="button" data-act="next" title="Наступний навчальний день" aria-label="Наступний навчальний день">›</button></div>
-      <div class="dinfo"><b>${esc(cap(Z.dateLong(d)))}</b>${rel ? ` <span class="tag blue">${rel}</span>` : ""}${school && v && Z.hasVariants(T) ? ` <span class="muted">· варіант ${v}</span>` : ""}${!school ? ` <span class="tag red">${esc(Z.holidayName(T, d) || "уроків немає")}</span>` : ""}</div>
+      <div class="dinfo"><b>${esc(cap(Z.dateLong(d)))}</b>${rel ? ` <span class="tag blue">${rel}</span>` : ""}${school && v && Z.hasVariants(T) ? ` <span class="muted">· варіант ${v}</span>` : ""}${!school ? ` <span class="tag red">${esc(Z.holidayName(T, d) || "уроків немає")}</span>` : ""}${school && Z.shortDay(T, d) ? ` <span class="tag amber">скорочені уроки</span>` : ""}</div>
       ${d !== today && Z.isSchoolDay(T, today) ? `<button class="btn small ghost" type="button" data-act="goto" data-date="${today}">Сьогодні</button>` : ""}
+      ${school ? `<button class="btn small${Z.shortDay(T, d) ? " on" : ""}" type="button" data-act="short" aria-pressed="${!!Z.shortDay(T, d)}" title="Скорочені уроки цього дня: на сайті — скорочені дзвінки й попередження">⏱ Скорочені уроки</button>` : ""}
     </div></section>`;
   }
 
@@ -351,7 +352,7 @@
     return `${short(c.t)} — ${plus || "вільний"}${c.why.some((w) => !w.ok) ? " ⚠" : ""}`;
   }
   function rowHTML(r, plan) {
-    const it = r.item, bell = (T.bells || [])[r.n - 1];
+    const it = r.item, bell = Z.bellsOn(T, ui.date)[r.n - 1];
     const cs = Z.candidates(ctx, J, r, plan);
     const top = cs.slice(0, 6), rest = cs.slice(6);
     const val = it ? (it.x ? "__x" : it.t) : "";
@@ -429,7 +430,7 @@
   function freePanel(d, plan, rows) {
     const maxN = Math.max(1, ...plan.cls.map((c) => c.lessons.length));
     if (!ui.freeN || ui.freeN > maxN) ui.freeN = (rows.find((r) => !r.item) || rows[0] || { n: 1 }).n;
-    const n = ui.freeN, bell = (T.bells || [])[n - 1], list = Z.freeAt(ctx, J, d, n, plan);
+    const n = ui.freeN, bell = Z.bellsOn(T, d)[n - 1], list = Z.freeAt(ctx, J, d, n, plan);
     const li = (f) => `<li><b>${esc(short(f.t))}</b> <span class="muted small">${esc(f.subjects.slice(0, 2).join(", "))}</span> ${f.win ? '<span class="tag green">вікно</span>' : f.here ? '<span class="tag blue">у ліцеї</span>' : '<span class="tag">уроків немає</span>'}</li>`;
     return `<section class="panel"><h3>Хто вільний</h3>
       <div class="seg wrap freeseg" role="group" aria-label="Урок">${Array.from({ length: maxN }, (_, i) => `<button type="button" data-act="free" data-n="${i + 1}" aria-pressed="${i + 1 === n}">${i + 1}</button>`).join("")}</div>
@@ -726,6 +727,44 @@
   }
 
   // ---------- події ----------
+  // ---------- скорочені уроки одним перемикачем: запис у data/rozklad.json → сайт і календарі класів ----------
+  const ROZKLAD = "data/rozklad.json";
+  function shortDialog() {
+    const d = ui.date, cur = Z.shortDay(T, d), B = Z.shortBells(T);
+    const list = B.map((b, i) => `${i + 1}) ${b[0]}–${b[1]}`).join(" · ");
+    openDialog(cur ? "Прибрати скорочені уроки?" : "Скорочені уроки", `<p><b>${esc(cap(Z.dateLong(d, true)))}</b></p>
+      ${cur ? `<p style="margin-top:6px">Цей день позначено як день зі скороченими уроками${cur.note ? ` (${esc(cur.note)})` : ""}. Якщо прибрати позначку, на сайті знову будуть звичайні дзвінки.</p>`
+        : `<p style="margin-top:6px">На сайті цього дня будуть скорочені дзвінки, над розкладом і на головній сторінці — попередження, у календарях класів — уроки за скороченим часом. У документі «Заміни на день» теж буде скорочений час.</p>
+      <label class="field" style="margin-top:10px"><span>Примітка для сайту (необов'язково)</span><input id="shNote" maxlength="80" placeholder="наприклад, педрада" autocomplete="off"></label>`}
+      <p class="small muted" style="margin-top:10px">Скорочені дзвінки: ${esc(list || "не задано")}. Змінити їх можна в адмін-панелі: «Розклад уроків» → «Скорочені уроки — дзвінки».</p>
+      <p class="help" style="margin-top:6px">Записується одразу, окремо від «Зберегти». Сайт оновиться за 1–2 хвилини. Дні наперед можна позначити й в адмін-панелі: «Розклад уроків» → «Дні зі скороченими уроками».</p>
+      <p id="dlgMsg" class="small" role="status"></p>`,
+    [{ label: "Скасувати" }, { label: cur ? "Прибрати скорочені уроки" : "Позначити скорочені уроки", cls: cur ? "danger" : "primary", action: () => { setShort(d, !cur, cur ? "" : ($("#shNote", dlg) || { value: "" }).value); return false; } }],
+    (dl) => { const n = $("#shNote", dl); if (n) n.focus(); });
+  }
+  async function setShort(d, on, note) {
+    const item = Object.assign({ date: d }, String(note || "").trim() ? { note: String(note).trim() } : {});
+    dlgMsg("Записую на сайт…", true);
+    try {
+      for (let attempt = 0; ; attempt++) {
+        const rz = await VS.siteJson(ROZKLAD);
+        if (!rz.json) throw new Error("На сайті не знайдено файл розкладу data/rozklad.json.");
+        const list = (Array.isArray(rz.json.shortDays) ? rz.json.shortDays : []).filter((x) => x && String(x.date || "").slice(0, 10) !== d);
+        if (on) list.push(item);
+        list.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        try { await VS.putSiteJson(ROZKLAD, Object.assign({}, rz.json, { shortDays: list }), rz.sha, on ? `Скорочені уроки ${d}` : `Скорочені уроки ${d} скасовано`); break; }
+        catch (e) { if (e.code !== "conflict" || attempt >= 2) throw e; }
+      }
+      T.shortDays = (T.shortDays || []).filter((x) => x.date !== d).concat(on ? [item] : []);
+      closeDialog();
+      toast(on ? "Позначено: скорочені уроки. Сайт оновиться за 1–2 хвилини." : "Скорочені уроки прибрано. Сайт оновиться за 1–2 хвилини.", 5000);
+      render();
+    } catch (e) {
+      dlgMsg((e && e.message) || String(e));
+      if (e && e.code === "auth") fail(e);
+    }
+  }
+
   main.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
@@ -748,6 +787,7 @@
       case "save": save(); break;
       case "share": shareDialog(); break;
       case "site": siteDialog(); break;
+      case "short": shortDialog(); break;
       case "doc-day": docDialog("day"); break;
       case "doc-journal": docDialog("journal"); break;
       case "csv": csvJournal(); break;

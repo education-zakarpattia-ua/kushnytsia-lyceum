@@ -67,6 +67,19 @@
     return ((n + (T.firstVariant === 2 ? 1 : 0)) % 2) + 1;
   }
   const hasVariants = (T) => (T.classes || []).some((c) => Object.keys(c.days || {}).some((k) => (c.days[k] || []).some((l) => l && String(l.s).split(" / ").length === 2)));
+  // ---------- скорочені уроки (адмін-панель → «Розклад уроків» → «Дні зі скороченими уроками») ----------
+  const hmMin = (t) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; };
+  const minHm = (x) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+  // дзвінки скорочених уроків; якщо не задано — уроки по 35 хв з тими самими перервами (як у збиранні розкладу)
+  function shortBells(T) {
+    if (T.bellsShort && T.bellsShort.length) return T.bellsShort;
+    const B = T.bells || [];
+    if (!B.length) return [];
+    let t = hmMin(B[0][0]);
+    return B.map((b, i) => { const r = [minHm(t), minHm(t + 35)]; if (i + 1 < B.length) t += 35 + hmMin(B[i + 1][0]) - hmMin(b[1]); return r; });
+  }
+  const shortDay = (T, ymd) => (T.shortDays || []).find((x) => x && x.date === ymd) || null;
+  const bellsOn = (T, ymd) => (shortDay(T, ymd) && shortBells(T).length ? shortBells(T) : T.bells || []);
   function nextSchoolDay(T, ymd, dir) { let d = ymd; for (let i = 0; i < 400; i++) { d = addDays(d, dir || 1); if (isSchoolDay(T, d)) return d; } return null; }
   // з якого дня почати: сьогодні до 14:00 (якщо навчальний), інакше — наступний навчальний день
   function defaultDate(T, now) {
@@ -494,7 +507,7 @@
   }
   function docDay(ctx, J, ymd, o) {
     o = o || {};
-    const rows = rowsFor(ctx, J, ymd), bells = ctx.T.bells || [];
+    const rows = rowsFor(ctx, J, ymd), bells = bellsOn(ctx.T, ymd), sd = shortDay(ctx.T, ymd);
     const head = ["Урок", "Клас", "Предмет за розкладом", "Відсутній вчитель", "Хто замінює", "Що проводить", "Примітка"];
     const widths = [8, 7, 17, 16, 16, 15, 14];
     if (o.sigCol) { head.push("Підпис"); widths.push(11); }
@@ -508,7 +521,7 @@
     return {
       title: `Заміни уроків ${ymd}`, landscape: false,
       blocks: [headBlock(o), { type: "p", text: "Заміни уроків", bold: true, size: 14, align: "center", before: 6 },
-        { type: "p", text: `на ${dateLong(ymd, true)}`, align: "center", after: 8 },
+        { type: "p", text: `на ${dateLong(ymd, true)}${sd ? " (скорочені уроки)" : ""}`, align: "center", after: 8 },
         body.length ? { type: "table", widths, head, rows: body, size: 11, align: ["center", "center"] } : { type: "p", text: "Замін немає.", after: 8 },
         ...(o.signName || o.signPos ? [{ type: "sign", role: o.signPos || "", name: o.signName || "" }] : [])],
     };
@@ -558,7 +571,7 @@
   }
 
   return {
-    KEEP_DAYS, addDays, weekday, monday, todayKyiv, minutesKyiv, isSchoolDay, holidayName, variantOf, hasVariants, nextSchoolDay, defaultDate,
+    KEEP_DAYS, addDays, weekday, monday, todayKyiv, minutesKyiv, isSchoolDay, holidayName, variantOf, hasVariants, nextSchoolDay, defaultDate, shortBells, shortDay, bellsOn,
     dateLong, dateShort, monthName, pick, roomOf, gradeOf, classSort, shortName, subjKey, partsOf, prepare, qualified, dayPlan,
     keyOf, newId, normalize, empty, absentOn, isAbsent, rowsFor, orphans, candidates, makeItem, setItem, autoAssign, check,
     publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural,

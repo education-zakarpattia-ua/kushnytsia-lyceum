@@ -90,3 +90,6 @@ ul.freelist .tag { margin-left: auto; }
   .zp th { background: #e7e7e7; text-align: center; vertical-align: middle; font-weight: 700; }
   .zp .zs { display: grid; grid-template-columns: 62% 18% 20%; margin-top: 18pt; }
 }
+/* скорочені уроки */
+.tag.amber { background: var(--warn-bg); color: var(--warn); }
+.daybar .btn[data-act="short"][aria-pressed="true"] { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
