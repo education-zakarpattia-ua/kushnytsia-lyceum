@@ -300,6 +300,9 @@ code { font-family: ui-monospace, 'IBM Plex Mono', Consolas, monospace; font-siz
   .pp:last-child { page-break-after: auto; break-after: auto; }
   .pp h2 { font-size: 20px; margin: 0 0 6px; }
   .pp .sub { font-size: 12px; margin-bottom: 8px; color: #333; }
+  .ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 10px; font-size: 12px; line-height: 1.55; }
+  .ph-school { font-weight: 700; max-width: 55%; }
+  .ph-approve { margin-left: auto; min-width: 250px; }
   .pp table { border-collapse: collapse; width: 100%; table-layout: fixed; }
   .pp th, .pp td { border: 1px solid #555; padding: 3px 4px; vertical-align: top; font-size: 11px; line-height: 1.2; }
   .pp th { background: #eee; }

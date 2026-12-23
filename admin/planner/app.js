@@ -36,7 +36,10 @@
 
   let P = null, curId = null, browserOk = true;
   let C = null, slots = null, eng = null, rep = null, sel = null, hints = null;
-  let job = null, worker = null;
+  let job = null, jobSeq = 0;
+  // пошуки на кількох ядрах: кожен зі своїм випадковим «зерном», лишається найкращий результат
+  const POOL = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
+  const workers = [];
   const undoS = [], redoS = [];
   const ui = Object.assign({ tab: "timetable", view: "classes", cls: "", teacher: "", time: 30, lf: { cls: "", teacher: "", q: "", none: false, auto: false }, loadView: "list", onlyLoaded: true, planPar: true }, (() => { try { return JSON.parse(store.get(K_UI) || "{}"); } catch (e) { return {}; } })());
   ui.lf = Object.assign({ cls: "", teacher: "", q: "", none: false, auto: false }, ui.lf || {});
@@ -342,6 +345,7 @@
           ${ui.view === "class" ? `<select data-act="pick-class" style="width:auto">${sortedCls.map((c) => `<option value="${c.id}" ${c.id === ui.cls ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : ""}
           ${ui.view === "teacher" ? `<select data-act="pick-teacher" style="width:auto;max-width:320px">${tWith.map((t) => `<option value="${t.id}" ${t.id === ui.teacher ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>` : ""}
           <span class="spacer"></span>
+          ${placed && !running ? `<button class="btn small" type="button" data-act="lock-classes" title="Закріпити або відкріпити всі уроки вибраних класів">Закріпити класи…</button>` : ""}
           ${sel ? `<span class="small">Вибрано урок: клацніть клітинку, щоб поміняти місцями</span> <button class="btn small" type="button" data-act="lock">${C.problem.units[sel.u].fixed >= 0 ? "Відкріпити" : "Закріпити"}</button> <button class="btn small ghost" type="button" data-act="unsel">Скасувати</button>` : placed ? `<span class="small muted">Клацніть урок, щоб переставити або закріпити</span>` : ""}
         </div>
         <div class="ttwrap" id="ttgrid">${gridHTML(L)}</div>
@@ -649,7 +653,65 @@
     render();
   }
 
+  // Закріпити (відкріпити) всі розставлені уроки вибраних класів, напр. 1–4 класи з паперового розкладу
+  function lockClassesDialog() {
+    if (!ensure()) return;
+    const locked = new Set(P.timetable.locked);
+    const unitsOf = (cid) => C.units.map((u, i) => i).filter((i) => C.units[i].acts.some((a) => a >= 0 && C.acts[a].classes.includes(cid)));
+    const rows = P.classes.slice().sort(M.classSort).map((c) => {
+      const us = unitsOf(c.id).filter((i) => slots[i] >= 0);
+      const n = us.filter((i) => locked.has(C.units[i].key)).length;
+      return { c, us, n, state: !us.length || !n ? "none" : n === us.length ? "all" : "some" };
+    });
+    openDialog("Закріпити класи", `<p class="help">Закріплені уроки пошук не рухає — ні «Скласти заново», ні «Покращити». Зручно, наприклад, для 1–4 класів, внесених з паперового розкладу: решта складається навколо них. Окремий урок закріплюють, клацнувши його в розкладі.</p>
+      <div class="row" style="margin:8px 0">${[["prim", "1–4 класи"], ["all", "Усі"], ["none", "Жодного"]].map(([k, t]) => `<button class="btn small" type="button" data-lq="${k}">${t}</button>`).join("")}</div>
+      <table class="data"><tbody>${rows.map((r, i) => `<tr><td><label class="chk"><input type="checkbox" class="lkc" data-i="${i}" ${r.state === "all" ? "checked" : ""}> ${esc(r.c.name)}</label></td><td class="small muted">${r.us.length ? `закріплено ${r.n} з ${r.us.length}` : "уроків ще немає"}</td></tr>`).join("")}</tbody></table>`,
+    [{ label: "Скасувати" }, { label: "Застосувати", cls: "primary", action: () => {
+      const boxes = $$(".lkc", dlg);
+      let on = 0, off = 0;
+      undoS.push(JSON.stringify(P)); redoS.length = 0;
+      boxes.forEach((b) => {
+        const r = rows[Number(b.dataset.i)];
+        if (b.indeterminate) return; // клас не чіпали
+        if (b.checked && r.state !== "all") r.us.forEach((i) => { if (!locked.has(C.units[i].key)) { locked.add(C.units[i].key); C.problem.units[i].fixed = slots[i]; eng.fixed[i] = slots[i]; on++; } });
+        if (!b.checked && r.state !== "none") r.us.forEach((i) => { if (locked.delete(C.units[i].key)) { C.problem.units[i].fixed = -1; eng.fixed[i] = -1; off++; } });
+      });
+      P.timetable.locked = [...locked];
+      M.storeSlots(P, C, slots);
+      persist();
+      computeHints();
+      render();
+      toast(on || off ? [on ? `Закріплено уроків: ${on}` : "", off ? `відкріплено: ${off}` : ""].filter(Boolean).join(", ") : "Нічого не змінено");
+    } }], (d) => {
+      $$(".lkc", d).forEach((b) => { if (rows[Number(b.dataset.i)].state === "some") b.indeterminate = true; });
+      $(".db", d).addEventListener("click", (e) => {
+        const q = e.target.closest("[data-lq]");
+        if (!q) return;
+        $$(".lkc", d).forEach((b) => {
+          const g = M.parseClassName(rows[Number(b.dataset.i)].c.name).grade;
+          if (q.dataset.lq === "prim" && !(g >= 1 && g <= 4)) return;
+          b.indeterminate = false;
+          b.checked = q.dataset.lq !== "none";
+        });
+      });
+    });
+  }
+
   // ---------- пошук розкладу ----------
+  const better = (h, s, h0, s0) => h0 == null || h < h0 - 1e-9 || (h < h0 + 1e-9 && s < s0 - 1e-9);
+  function ensureWorkers() {
+    try {
+      while (workers.length < POOL) {
+        const i = workers.length;
+        const w = new Worker("solver.js");
+        w.onmessage = (e) => job && job.onMsg && job.onMsg(e.data, i);
+        w.onerror = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); if (job && job.onMsg) job.onMsg({ type: "error", id: job.id, message: "пошук не запустився" }, i); };
+        workers.push(w);
+      }
+    } catch (e) { /* без Web Worker (напр. сторінка відкрита як файл) */ }
+    return workers.length;
+  }
+
   function solve(mode) {
     if (!ensure()) return;
     const errs = M.validate(P).filter((v) => v.level === "error");
@@ -657,37 +719,43 @@
     stopSolve(true);
     sel = null; hints = null;
     const init = mode === "improve" ? slots.slice() : C.units.map((u, i) => (C.problem.units[i].fixed >= 0 ? C.problem.units[i].fixed : -1));
-    const my = { mode, comp: C, t0: Date.now(), limit: ui.time * 1000, iter: 0 };
+    const n = ensureWorkers();
+    const my = { id: ++jobSeq, mode, comp: C, t0: Date.now(), limit: ui.time * 1000, iter: 0, n: Math.max(1, n), st: [], bestH: null, bestS: null, err: "" };
     job = my;
     const seed = (Math.random() * 1e9) | 0;
-    const onMsg = (m) => {
-      if (job !== my || my.comp !== C) return;
+    const finish = () => {
+      const res = my.st.filter((x) => x && x.final).map((x) => x.final);
+      if (!res.length) { job = null; render(); toast("Помилка пошуку: " + (my.err || "невідома"), 6000); return; }
+      res.sort((a, b) => (better(a.report.hard, a.report.soft, b.report.hard, b.report.soft) ? -1 : 1));
+      slots = res[0].slots.slice();
+      eng.load(slots);
+      rep = eng.report();
+      undoS.push(JSON.stringify(P)); redoS.length = 0;
+      M.storeSlots(P, C, slots);
+      job = null;
+      persist();
+      render();
+      toast(rep.hard ? `Готово, але лишилося порушень: ${Math.max(1, Math.round(rep.hard))}. Спробуйте «Покращити» або збільшити час.` : `Готово: накладок немає, вікон у вчителів ${fmt(rep.windows)}${res.length > 1 ? ` (найкращий з ${res.length} пошуків)` : ""}`, 5000);
+    };
+    my.onMsg = (m, i) => {
+      if (job !== my || my.comp !== C || m.id !== my.id) return;
+      const w = my.st[i] || (my.st[i] = { iter: 0 });
       if (m.type === "progress") {
-        my.iter = m.iter;
-        if (m.best) { slots = m.best.slice(); eng.load(slots); rep = eng.report(); refreshLive(); }
+        w.iter = m.iter;
+        my.iter = my.st.reduce((a, x) => a + ((x && x.iter) || 0), 0);
+        if (m.best && better(m.bestH, m.bestS, my.bestH, my.bestS)) {
+          my.bestH = m.bestH; my.bestS = m.bestS;
+          slots = m.best.slice(); eng.load(slots); rep = eng.report(); refreshLive();
+        }
         updateProgress();
-      } else if (m.type === "done") {
-        slots = m.slots.slice();
-        eng.load(slots);
-        rep = eng.report();
-        undoS.push(JSON.stringify(P)); redoS.length = 0;
-        M.storeSlots(P, C, slots);
-        job = null;
-        persist();
-        render();
-        toast(rep.hard ? `Готово, але лишилося порушень: ${Math.max(1, Math.round(rep.hard))}. Спробуйте «Покращити» або збільшити час.` : `Готово: накладок немає, вікон у вчителів ${fmt(rep.windows)}`, 5000);
-      } else if (m.type === "error") {
-        job = null; render(); toast("Помилка пошуку: " + m.message, 6000);
+      } else if (m.type === "done" || m.type === "error") {
+        if (m.type === "done") { w.final = m; w.iter = m.iter; } else my.err = m.message;
+        w.done = true;
+        if (my.st.filter((x) => x && x.done).length >= my.n) finish();
       }
     };
-    my.onMsg = onMsg;
-    let ok = false;
-    try {
-      if (!worker) { worker = new Worker("solver.js"); worker.onmessage = (e) => job && job.onMsg && job.onMsg(e.data); worker.onerror = () => { worker = null; }; }
-      worker.postMessage({ cmd: "solve", problem: C.problem, init, timeLimit: my.limit, seed });
-      ok = true;
-    } catch (e) { worker = null; }
-    if (!ok) runInPage(my, init, seed);
+    if (n) workers.forEach((w, i) => w.postMessage({ cmd: "solve", id: my.id, problem: C.problem, init, timeLimit: my.limit, seed: (seed + i * 7919) | 0 }));
+    else runInPage(my, init, seed);
     render();
   }
 
@@ -702,10 +770,10 @@
       if (job !== my) return;
       st.run(3000);
       const now = Date.now();
-      const msg = { type: "progress", iter: st.iter };
+      const msg = { type: "progress", id: my.id, iter: st.iter, bestH: st.bestH, bestS: st.bestS };
       if (now - lastBest > 1500) { msg.best = Array.from(st.best); lastBest = now; }
-      if (st.done) { e2.load(st.best); my.onMsg({ type: "done", slots: Array.from(e2.slot) }); return; }
-      my.onMsg(msg);
+      if (st.done) { e2.load(st.best); my.onMsg({ type: "done", id: my.id, slots: Array.from(e2.slot), report: e2.report(), iter: st.iter }, 0); return; }
+      my.onMsg(msg, 0);
       setTimeout(tick, 0);
     };
     setTimeout(tick, 0);
@@ -713,15 +781,10 @@
 
   function stopSolve(discard) {
     if (!job) return;
-    if (discard) {
-      const j = job;
-      job = null;
-      if (worker) worker.postMessage({ cmd: "stop" });
-      if (j.stopFn) j.stopFn();
-      return;
-    }
-    if (worker) worker.postMessage({ cmd: "stop" });
-    if (job.stopFn) job.stopFn();
+    const j = job;
+    if (discard) job = null;
+    workers.forEach((w) => w.postMessage({ cmd: "stop" }));
+    if (j.stopFn) j.stopFn();
   }
 
   function updateProgress() {
@@ -729,7 +792,7 @@
     const f = Math.min(1, (Date.now() - job.t0) / job.limit);
     const bar = $("#prog"), txt = $("#progText");
     if (bar) bar.style.width = (f * 100).toFixed(1) + "%";
-    if (txt) txt.textContent = `${clock((Date.now() - job.t0) / 1000)} з ${clock(job.limit / 1000)} · ${job.iter >= 1e6 ? (job.iter / 1e6).toLocaleString("uk-UA", { maximumFractionDigits: 1 }) + " млн" : Math.round(job.iter / 1000).toLocaleString("uk-UA") + " тис."} спроб`;
+    if (txt) txt.textContent = `${clock((Date.now() - job.t0) / 1000)} з ${clock(job.limit / 1000)} · ${job.iter >= 1e6 ? (job.iter / 1e6).toLocaleString("uk-UA", { maximumFractionDigits: 1 }) + " млн" : Math.round(job.iter / 1000).toLocaleString("uk-UA") + " тис."} спроб${job.n > 1 ? ` · ${job.n} ${plural(job.n, "пошук", "пошуки", "пошуків")} одночасно` : ""}`;
   }
   function refreshLive() {
     const L = lk();
@@ -1633,10 +1696,10 @@
       { label: "Excel: розклад класів (.csv)", action: () => download(`${safeName(P.name)} — класи.csv`, M.toCSVClasses(P, C, slots), "text/csv") },
       { label: "Excel: розклад вчителів (.csv)", action: () => download(`${safeName(P.name)} — вчителі.csv`, M.toCSVTeachers(P, C, slots), "text/csv") },
       "-",
-      { label: "Друк: зведений розклад", action: () => printOut("overview") },
-      { label: "Друк: кожен клас окремо", action: () => printOut("classes") },
-      { label: "Друк: кожен вчитель окремо", action: () => printOut("teachers") },
-      { label: "Друк: зведена по вчителях", action: () => printOut("matrix") },
+      { label: "Друк: зведений розклад", action: () => printDialog("overview") },
+      { label: "Друк: кожен клас окремо", action: () => printDialog("classes") },
+      { label: "Друк: кожен вчитель окремо", action: () => printDialog("teachers") },
+      { label: "Друк: зведена по вчителях", action: () => printDialog("matrix") },
     ]);
   }
 
@@ -1652,6 +1715,29 @@
     [{ label: "Копіювати текст", action: () => { copyText(json); return false; } }, { label: "Завантажити rozklad.json", cls: "primary", action: () => { download("rozklad.json", json); return false; } }]);
   }
 
+  // «Сньозик Яна Іванівна» → «Яна СНЬОЗИК» (як підписують документи)
+  const signName = (full) => { const w = String(full || "").trim().split(/\s+/); return w.length >= 2 ? `${w[1]} ${w[0].toLocaleUpperCase("uk-UA")}` : String(full || ""); };
+  function printDialog(kind) {
+    const pr = P.settings.print;
+    const school = pr.school || ($(".brand span") || {}).textContent || "";
+    const director = pr.director || signName(P.site.director);
+    const what = { overview: "зведений розклад", classes: "розклад кожного класу", teachers: "розклад кожного вчителя", matrix: "зведена по вчителях" }[kind];
+    openDialog(`Друк: ${what}`, `<label class="chk"><input type="checkbox" id="prApprove" ${pr.approve ? "checked" : ""}> Гриф «ЗАТВЕРДЖУЮ» на кожній сторінці</label>
+      <div class="grid2" style="gap:10px;margin-top:10px">
+        <label class="field"><span>Назва закладу (угорі сторінки)</span><input id="prSchool" value="${esc(school)}"></label>
+        <label class="field"><span>Заголовок</span><input id="prTitle" value="${esc(pr.title || P.name)}"></label>
+        <label class="field"><span>Посада</span><input id="prPosition" value="${esc(pr.position)}"></label>
+        <label class="field"><span>Ім'я та ПРІЗВИЩЕ</span><input id="prDirector" value="${esc(director)}" placeholder="Яна СНЬОЗИК"></label>
+      </div>
+      <p class="help" style="margin-top:10px">Дату й підпис ставлять від руки. Налаштування запам'ятовуються в цьому проєкті.</p>`,
+    [{ label: "Скасувати" }, { label: "Друкувати", cls: "primary", action: () => {
+      const v = (id) => $(id).value.trim();
+      const next = { approve: $("#prApprove").checked, school: v("#prSchool"), position: v("#prPosition") || "Директор", director: v("#prDirector"), title: v("#prTitle") === P.name ? "" : v("#prTitle") };
+      if (JSON.stringify(next) !== JSON.stringify(P.settings.print)) change(() => { P.settings.print = next; }, "tt");
+      setTimeout(() => printOut(kind), 50);
+    } }]);
+  }
+
   function printOut(kind) {
     const L = lk();
     const G = cellsByClass();
@@ -1664,9 +1750,12 @@
       return v.alt ? `${one(v.a)}<br><i>через тиждень:</i> ${one(v.b)}` : one(v.a);
     }).join("<hr>");
     let h = "";
-    const title = esc(P.name);
+    const pr = P.settings.print;
+    const title = esc(pr.title || P.name);
+    // шапка сторінки: заклад і гриф «ЗАТВЕРДЖУЮ» (дата й підпис — від руки)
+    const head = pr.approve || pr.school ? `<div class="ph"><div class="ph-school">${esc(pr.school || ($(".brand span") || {}).textContent || "")}</div>${pr.approve ? `<div class="ph-approve"><b>ЗАТВЕРДЖУЮ</b><br>${esc(pr.position || "Директор")}<br>_______________ ${esc(pr.director || signName(P.site.director))}<br>«____» _______________ 20____ р.</div>` : ""}</div>` : "";
     if (kind === "overview") {
-      h += `<div class="pp small"><h2>${title}: зведений розклад</h2><table><thead><tr><th style="width:28px"></th><th style="width:18px">№</th>${order.map(([c]) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
+      h += `<div class="pp small">${head}<h2>${title}: зведений розклад</h2><table><thead><tr><th style="width:28px"></th><th style="width:18px">№</th>${order.map(([c]) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
       for (let d = 0; d < D; d++) for (let p = 0; p < Pn; p++) {
         if (!order.some(([, ci]) => G[ci * S + d * Pn + p].length)) continue;
         h += `<tr><td>${p === 0 ? DSH[d] : ""}</td><td>${p + 1}</td>${order.map(([, ci]) => `<td>${G[ci * S + d * Pn + p].map((u) => { const v = unitView(u, L); const sh = (x) => (x ? esc(x.short) : "—"); return v.alt ? `${sh(v.a)} / ${sh(v.b)}` : `<b>${sh(v.a)}</b>`; }).join("<br>")}</td>`).join("")}</tr>`;
@@ -1674,7 +1763,7 @@
       h += "</tbody></table></div>";
     } else if (kind === "classes") {
       for (const [c, ci] of order) {
-        h += `<div class="pp"><h2>${esc(c.name)} клас</h2><div class="sub">${title}</div><table><thead><tr><th style="width:60px">Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>`;
+        h += `<div class="pp">${head}<h2>${esc(c.name)} клас</h2><div class="sub">${title}</div><table><thead><tr><th style="width:60px">Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>`;
         const lens = dayLens(G, ci);
         const maxL = Math.max(...lens, 1);
         for (let p = 0; p < maxL; p++) h += `<tr><td>${p + 1}${bells[p] ? `<br>${esc(bells[p].from)}–${esc(bells[p].to)}` : ""}</td>${Array.from({ length: D }, (_, d) => `<td>${cellTxt(G[ci * S + d * Pn + p], true)}</td>`).join("")}</tr>`;
@@ -1684,7 +1773,7 @@
       const TG = M.teacherGrid(P, C, slots);
       for (const t of P.teachers.filter((x) => TG.has(x.id)).sort((a, b) => a.name.localeCompare(b.name, "uk"))) {
         const cells = TG.get(t.id);
-        h += `<div class="pp"><h2>${esc(t.name)}</h2><div class="sub">${title}</div><table><thead><tr><th style="width:60px">Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>`;
+        h += `<div class="pp">${head}<h2>${esc(t.name)}</h2><div class="sub">${title}</div><table><thead><tr><th style="width:60px">Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>`;
         let maxL = 1;
         for (let s = 0; s < S; s++) if (cells[s].length) maxL = Math.max(maxL, (s % Pn) + 1);
         for (let p = 0; p < maxL; p++) h += `<tr><td>${p + 1}${bells[p] ? `<br>${esc(bells[p].from)}–${esc(bells[p].to)}` : ""}</td>${Array.from({ length: D }, (_, d) => {
@@ -1694,7 +1783,7 @@
         h += "</tbody></table></div>";
       }
     } else if (kind === "matrix") {
-      h += `<div class="pp small"><h2>${title}: вчителі</h2>${teachersMatrixHTML(L).replace(/<button[^>]*>/g, "").replace(/<\/button>/g, "")}</div>`;
+      h += `<div class="pp small">${head}<h2>${title}: вчителі</h2>${teachersMatrixHTML(L).replace(/<button[^>]*>/g, "").replace(/<\/button>/g, "")}</div>`;
     }
     $("#print").innerHTML = h;
     try { window.print(); } catch (e) { toast("Друк недоступний у цьому вікні"); }
@@ -1750,6 +1839,7 @@
       case "open-class": ui.view = "class"; ui.cls = a.dataset.id; sel = null; render(); break;
       case "open-teacher": ui.tab = "timetable"; ui.view = "teacher"; ui.teacher = a.dataset.id; sel = null; render(); break;
       case "lock": toggleLock(); break;
+      case "lock-classes": lockClassesDialog(); break;
       case "unsel": sel = null; hints = null; render(); break;
       case "tab": ui.tab = a.dataset.tab; render(); break;
       case "goto": {
