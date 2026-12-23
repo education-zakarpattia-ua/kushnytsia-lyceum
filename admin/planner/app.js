@@ -138,7 +138,20 @@
     }
   }
   function lk() {
-    return { s: new Map(P.subjects.map((x) => [x.id, x])), t: new Map(P.teachers.map((x) => [x.id, x])), c: new Map(P.classes.map((x) => [x.id, x])), r: new Map(P.rooms.map((x) => [x.id, x])) };
+    return {
+      s: new Map(P.subjects.map((x) => [x.id, x])), t: new Map(P.teachers.map((x) => [x.id, x])), c: new Map(P.classes.map((x) => [x.id, x])), r: new Map(P.rooms.map((x) => [x.id, x])),
+      // кабінети, вибрані автоматично (кабінет відповідального вчителя), — для показу й друку
+      ar: C && slots ? M.autoRooms(P, C, slots) : new Map(),
+    };
+  }
+  // «Кабінет фізики» → «каб. фізики»
+  const roomShort = (n) => String(n || "").replace(/^кабінет\s+/i, "каб. ");
+  // кабінет, де вчитель tid веде урок e ({ unit, week }) — кабінет його групи
+  function teacherRoom(e, tid, L) {
+    const w = e.week === 1 ? 1 : 0, A = C.acts[C.units[e.unit].acts[w]];
+    if (!A) return "";
+    const rs = M.unitRooms(P, C, e.unit, w, L.ar);
+    return uniq(A.groups.map((g, i) => (g.teacher === tid ? rs[i] : "")).filter(Boolean)).join(", ");
   }
   const hueCache = new Map();
   function hue(name) {
@@ -169,6 +182,9 @@
     const a = partView(U.acts[0], L);
     const alt = U.acts[0] !== U.acts[1];
     const b = alt ? partView(U.acts[1], L) : a;
+    // кабінети груп: з навантаження чи предмета, а ні — кабінет відповідального вчителя (якщо вільний)
+    if (a) a.rooms = uniq(M.unitRooms(P, C, u, 0, L.ar).filter(Boolean));
+    if (alt && b) b.rooms = uniq(M.unitRooms(P, C, u, 1, L.ar).filter(Boolean));
     return { a, b, alt, locked: C.problem.units[u].fixed >= 0, key: U.key };
   }
   const placedCount = () => (slots ? slots.filter((s) => s >= 0).length : 0);
@@ -310,6 +326,7 @@
     out.push(chip(rep.windows > 0.01 ? "warn" : "good", fmt(rep.windows), plural(rep.windows, "вікно", "вікна", "вікон") + " у вчителів", `Найдовше вікно: ${rep.maxWindow} ур.; вчителів з вікнами: ${rep.teachersWithWindows}`));
     if (P.settings.method) out.push(chip(rep.methodOk === rep.methodWanted ? "good" : "warn", `${rep.methodOk} з ${rep.methodWanted}`, plural(rep.methodOk, "має", "мають", "мають") + " методичний день", "Вчителі, яким потрібен методичний день (вкладка «Вчителі»), і скільки з них його отримали"));
     out.push(chip(rep.repeats > 0.01 ? "warn" : "good", fmt(rep.repeats), plural(rep.repeats, "повтор", "повтори", "повторів", "повтору") + " предмета за день", "Той самий предмет у класі більше разів на день, ніж дозволено (здвоєні уроки не рахуються)"));
+    if (rep.shapeBad != null) out.push(chip(rep.shapeBad ? "warn" : "good", String(rep.shapeBad), plural(rep.shapeBad, "клас", "класи", "класів") + " з найважчим днем не у вт/ср", "Санітарний регламент: найбільше навантаження — у вівторок і середу, у понеділок і п'ятницю менше (складний урок рахується за два)"));
     const hs = Math.round(rep.hardSubjBad);
     out.push(chip("", String(hs), plural(hs, "урок", "уроки", "уроків") + " складних предметів на <span class=\"nowrap\">1-му</span> чи після <span class=\"nowrap\">6-го</span>", "Складні предмети (позначка у «Предмети й кабінети») краще ставити на 2–4 уроки"));
     return out.join("");
@@ -346,7 +363,7 @@
           ${ui.view === "teacher" ? `<select data-act="pick-teacher" style="width:auto;max-width:320px">${tWith.map((t) => `<option value="${t.id}" ${t.id === ui.teacher ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>` : ""}
           <span class="spacer"></span>
           ${placed && !running ? `<button class="btn small" type="button" data-act="lock-classes" title="Закріпити або відкріпити всі уроки вибраних класів">Закріпити класи…</button>` : ""}
-          ${sel ? `<span class="small">Вибрано урок: клацніть клітинку, щоб поміняти місцями</span> <button class="btn small" type="button" data-act="lock">${C.problem.units[sel.u].fixed >= 0 ? "Відкріпити" : "Закріпити"}</button> <button class="btn small ghost" type="button" data-act="unsel">Скасувати</button>` : placed ? `<span class="small muted">Клацніть урок, щоб переставити або закріпити</span>` : ""}
+          ${sel ? `<span class="small">Вибрано урок: клацніть клітинку (або перетягніть урок), щоб поміняти місцями</span> <button class="btn small" type="button" data-act="lock">${C.problem.units[sel.u].fixed >= 0 ? "Відкріпити" : "Закріпити"}</button> <button class="btn small ghost" type="button" data-act="unsel">Скасувати</button>` : placed ? `<span class="small muted">Перетягніть урок на іншу клітинку або клацніть його, щоб переставити чи закріпити</span>` : ""}
         </div>
         <div class="ttwrap" id="ttgrid">${gridHTML(L)}</div>
         <div class="legend" style="margin-top:8px">${legendHTML()}</div>
@@ -398,14 +415,14 @@
     const tShort = (x) => x.teachers.map(M.shortName).join(", ");
     let inner;
     if (v.alt) {
-      const part = (x) => (x ? `${esc(big ? x.name : x.short)}${big && x.teachers.length ? " · " + esc(tShort(x)) : ""}` : "—");
+      const part = (x) => (x ? `${esc(big ? x.name : x.short)}${big && x.teachers.length ? " · " + esc(tShort(x)) : ""}${big && x.rooms.length ? " · " + esc(x.rooms.map(roomShort).join(", ")) : ""}` : "—");
       inner = `<div class="alt"><span>${part(v.a)}</span><span>${part(v.b)}</span></div>`;
     } else {
       const x = v.a;
-      const extra = big ? [tShort(x), x.rooms.filter(Boolean).join(", ")].filter(Boolean).join(" · ") : x.teachers.map((t) => t.split(" ")[0]).join(", ");
+      const extra = big ? [tShort(x), x.rooms.filter(Boolean).map(roomShort).join(", ")].filter(Boolean).join(" · ") : x.teachers.map((t) => t.split(" ")[0]).join(", ");
       inner = `<span class="s">${esc(big ? x.name : x.short)}</span>${extra ? `<span class="t">${esc(extra)}</span>` : ""}`;
     }
-    const title = [v.a ? `${v.a.name}${v.a.teachers.length ? " — " + v.a.teachers.join(", ") : ""}` : "", v.alt ? `через тиждень: ${v.b ? v.b.name + (v.b.teachers.length ? " — " + v.b.teachers.join(", ") : "") : "немає уроку"}` : "", v.a && v.a.classes.length > 1 ? "Разом: " + v.a.classes.join(", ") : "", list.length > 1 ? `НАКЛАДКА: ще ${list.length - 1}` : ""].filter(Boolean).join("\n");
+    const title = [v.a ? `${v.a.name}${v.a.teachers.length ? " — " + v.a.teachers.join(", ") : ""}${v.a.rooms.length ? " (" + v.a.rooms.join(", ") + ")" : ""}` : "", v.alt ? `через тиждень: ${v.b ? v.b.name + (v.b.teachers.length ? " — " + v.b.teachers.join(", ") : "") + (v.b.rooms.length ? " (" + v.b.rooms.join(", ") + ")" : "") : "немає уроку"}` : "", v.a && v.a.classes.length > 1 ? "Разом: " + v.a.classes.join(", ") : "", list.length > 1 ? `НАКЛАДКА: ще ${list.length - 1}` : ""].filter(Boolean).join("\n");
     return `<td class="${cls.join(" ")}${hc}" data-ci="${ci}" data-s="${s}" data-u="${list[0]}" title="${esc(title)}" style="--h:${(v.a || v.b || { hue: 0 }).hue}"><div class="in">${inner}</div>${v.locked ? LOCK_SVG : ""}</td>`;
   }
 
@@ -431,7 +448,8 @@
     const D = C.D, Pn = C.P;
     const lens = dayLens(G, ci);
     const bells = P.site.bells || [];
-    let h = `<table class="tt"><thead><tr><th class="corner" style="left:0">№</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}<span class="mark muted">${lens[d]} ${plural(lens[d], "урок", "уроки", "уроків")}</span></th>`).join("")}</tr></thead><tbody>`;
+    const ld = dayLoads(ci);
+    let h = `<table class="tt"><thead><tr><th class="corner" style="left:0">№</th>${Array.from({ length: D }, (_, d) => `<th class="${ld && ld.bad[d] ? "heavy" : ""}">${DAYS[d]}<span class="mark muted">${lens[d]} ${plural(lens[d], "урок", "уроки", "уроків")}${ld ? ` · навантаж. ${fmt(ld.load[d])}` : ""}</span>${ld && ld.bad[d] ? `<span class="mark" title="Санітарний регламент: найбільше навантаження — у вівторок і середу">важчий за вт/ср</span>` : ""}</th>`).join("")}</tr></thead><tbody>`;
     for (let p = 0; p < Pn; p++) {
       h += `<tr><td class="n" style="left:0;width:56px">${p + 1}${bells[p] ? `<span class="mark">${esc(bells[p].from)}</span>` : ""}</td>`;
       for (let d = 0; d < D; d++) h += lessonCell(G, ci, d * Pn + p, L, true);
@@ -440,6 +458,13 @@
     return h + "</tbody></table>";
   }
 
+  // навантаження класу за днями (урок — 1, складний — 2) і дні, важчі, ніж дозволяє правило «найбільше — вт і ср»
+  function dayLoads(ci) {
+    const c = rep && rep.classes.find((x) => C.res[x.r].id === P.classes[ci].id);
+    if (!c || !c.load || C.D < 5) return null;
+    const L = c.load, lo = Math.min(L[1], L[2]), hi = Math.max(L[1], L[2]);
+    return { load: L, bad: L.map((v, d) => (d === 0 || d === 4 || d === 5 ? v > lo + 1e-9 : d === 3 ? v > hi + 1e-9 : false)) };
+  }
   function teacherGridHTML(L) {
     const tid = ui.teacher;
     if (!tid) return `<p class="loading">У навантаженні ще немає вчителів.</p>`;
@@ -476,8 +501,8 @@
         const part = e0.week === 1 ? v.b : v.a;
         const conflict = list.length > 1 && !(list.length === 2 && list[0].week >= 0 && list[1].week >= 0 && list[0].week !== list[1].week);
         const label = list.map((e) => {
-          const vv = unitView(e.unit, L), pp = e.week === 1 ? vv.b : vv.a;
-          return `${pp ? pp.classes.join("+") : "?"} · ${pp ? pp.short : ""}${e.week >= 0 ? ` (тиж. ${e.week + 1})` : ""}`;
+          const vv = unitView(e.unit, L), pp = e.week === 1 ? vv.b : vv.a, rm = teacherRoom(e, tid, L);
+          return `${pp ? pp.classes.join("+") : "?"} · ${pp ? pp.short : ""}${rm ? ` · ${roomShort(rm)}` : ""}${e.week >= 0 ? ` (тиж. ${e.week + 1})` : ""}`;
         });
         const isSel = sel && list.some((e) => e.unit === sel.u);
         h += `<td class="cell big${conflict ? " conflict" : ""}${isSel ? " sel" : ""}${hc}" data-s="${s}" data-u="${e0.unit}" data-tv="1" style="--h:${part ? part.hue : 0}" title="${esc(label.join("\n"))}"><div class="in"><span class="s">${esc(part ? part.classes.join("+") : "")}</span><span class="t">${esc(label.map((x) => x.split(" · ").slice(1).join(" · ")).join(" / "))}</span></div>${v.locked ? LOCK_SVG : ""}</td>`;
@@ -531,7 +556,8 @@
       <li>у класів — без вікон, з першого уроку, рівномірно по днях;</li>
       <li>у вчителів — якомога менше вікон (довге вікно, як 1-й і 7-й урок, «коштує» набагато більше);</li>
       <li>методичний день кожному, кому він потрібен;</li>
-      <li>той самий предмет не двічі на день; складні предмети — на 2–4 уроках;</li>
+      <li>той самий предмет не двічі на день; складні предмети — на 2–4 уроках (у 1–4 класах — на 2–3);</li>
+      <li>найбільше навантаження класу — у вівторок і середу (санітарний регламент);</li>
       <li>закріплені вручну уроки не рухаються.</li></ul>
       <p class="small muted">Важливість правил налаштовується у вкладці «Правила».</p>`;
     const D = C.D, Pn = C.P, S = C.S, W = C.W;
@@ -595,6 +621,10 @@
       }
     });
     if (reps.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Предмет кілька разів на день</b><ul class="plain">${uniq(reps).slice(0, 8).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></span></div>`);
+    // навантаження за днями: найбільше — у вівторок і середу (санітарний регламент, додаток 7)
+    const shapeBad = P.classes.map((c, ci) => [c, dayLoads(ci)]).filter(([, x]) => x && x.bad.some(Boolean)).sort((a, b) => M.classSort(a[0], b[0]));
+    if (shapeBad.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Найважчий день не у вівторок чи середу</b><ul class="plain">${shapeBad.slice(0, 8).map(([c, x]) => `<li><button class="lnk" data-act="open-class" data-id="${c.id}">${esc(c.name)}</button> — ${x.load.map((v, d) => (x.bad[d] ? `<b>${DSH[d]} ${fmt(v)}</b>` : `${DSH[d]} ${fmt(v)}`)).join(" · ")}</li>`).join("")}${shapeBad.length > 8 ? `<li>ще ${shapeBad.length - 8}</li>` : ""}</ul><span class="small">Навантаження дня: урок — 1, складний — 2. Санітарний регламент радить найбільше навантаження у вівторок і середу, у понеділок і п'ятницю — менше.</span></span></div>`);
+    else if (rep.shapeBad != null) items.push(`<div class="issue ok"><span class="dot"></span><span>У всіх класів найбільше навантаження — у вівторок і середу.</span></div>`);
     // класи: уроків по днях
     const lensAll = P.classes.map((c, ci) => [c, dayLens(G, ci)]).sort((a, b) => M.classSort(a[0], b[0]));
     items.push(`<details class="more"><summary>Уроків на день у класах</summary><table class="data" style="margin-top:6px"><tbody>${lensAll.map(([c, l]) => `<tr><td>${esc(c.name)}</td><td class="num">${l.join(" · ")}</td></tr>`).join("")}</tbody></table></details>`);
@@ -639,6 +669,88 @@
     } else { sel = null; hints = null; }
     render();
   }
+
+  // ---------- перетягування уроків (миша — одразу, дотик — після довгого натискання) ----------
+  // Перетягнути урок на іншу клітинку = вибрати його й клацнути ту клітинку: та сама перевірка й підказки (зелене — краще).
+  const dnd = { st: null, on: false, ghost: null, over: null, ended: 0, timer: 0 };
+  function dndCell(x, y) {
+    if (dnd.ghost) dnd.ghost.style.display = "none";
+    const el = document.elementFromPoint(x, y);
+    if (dnd.ghost) dnd.ghost.style.display = "";
+    const td = el && el.closest ? el.closest("#ttgrid td.cell[data-s]") : null;
+    return td;
+  }
+  // підказки на місці, без перемальовування сітки: клітинку під пальцем не можна прибирати з сторінки,
+  // інакше браузер «губить» дотик і починає прокрутку
+  function paintHints() {
+    $$("#ttgrid td.cell[data-s]").forEach((td) => {
+      td.classList.remove("h-good", "h-ok", "h-bad", "dim", "sel");
+      const ci = td.dataset.ci != null ? Number(td.dataset.ci) : null, h = hintClass(Number(td.dataset.s), ci).trim();
+      if (h) td.classList.add(h);
+      if (sel && td.dataset.u != null && Number(td.dataset.u) === sel.u) td.classList.add("sel");
+    });
+  }
+  function dndStart(e) {
+    const st = dnd.st;
+    if (!st || job || !eng) return;
+    dnd.on = true;
+    if (!sel || sel.u !== st.u) { sel = { u: st.u, x: slots[st.u] }; computeHints(); paintHints(); }
+    const v = unitView(st.u, lk());
+    const g = document.createElement("div");
+    g.className = "dnd-ghost";
+    g.textContent = v.a ? v.a.short : v.b ? v.b.short : "урок";
+    document.body.appendChild(g);
+    dnd.ghost = g;
+    document.body.classList.add("dragging");
+    dndMove(e);
+  }
+  function dndMove(e) {
+    if (!dnd.on) return;
+    const g = dnd.ghost;
+    g.style.left = e.clientX + 12 + "px"; g.style.top = e.clientY + 12 + "px";
+    const td = dndCell(e.clientX, e.clientY);
+    if (dnd.over && dnd.over !== td) dnd.over.classList.remove("drop");
+    dnd.over = td;
+    const s = td ? Number(td.dataset.s) : -1;
+    const h = td && hints && s !== sel.x ? hints.get(s) : "";
+    g.dataset.h = h || "";
+    g.textContent = g.textContent.split(" → ")[0] + (h ? ` → ${h === "good" ? "краще" : h === "bad" ? "гірше" : "можна"}` : "");
+    if (td && h) td.classList.add("drop");
+  }
+  function dndEnd(e, cancel) {
+    clearTimeout(dnd.timer);
+    const was = dnd.on, td = was && !cancel ? dndCell(e.clientX, e.clientY) : null;
+    if (dnd.ghost) dnd.ghost.remove();
+    if (dnd.over) dnd.over.classList.remove("drop");
+    document.body.classList.remove("dragging");
+    Object.assign(dnd, { st: null, on: false, ghost: null, over: null });
+    if (!was) return;
+    dnd.ended = Date.now();
+    if (td && sel && Number(td.dataset.s) !== sel.x) clickCell(td);
+    else render(); // вибраний урок лишається вибраним (кнопки «Закріпити», «Скасувати»)
+  }
+  main.addEventListener("pointerdown", (e) => {
+    if (ui.tab !== "timetable" || job || !eng || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const td = e.target.closest("#ttgrid td.cell[data-u]");
+    if (!td) return;
+    dnd.st = { u: Number(td.dataset.u), x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse" };
+    // дотик: довге натискання (без руху) починає перетягування; рух одразу — звичайна прокрутка
+    if (dnd.st.touch) dnd.timer = setTimeout(() => { if (dnd.st) { dndStart(e); if (navigator.vibrate) navigator.vibrate(15); } }, 350);
+  });
+  document.addEventListener("pointermove", (e) => {
+    const st = dnd.st;
+    if (!st) return;
+    if (dnd.on) { e.preventDefault(); dndMove(e); return; }
+    const far = Math.hypot(e.clientX - st.x, e.clientY - st.y) > (st.touch ? 10 : 6);
+    if (!far) return;
+    if (st.touch) { clearTimeout(dnd.timer); dnd.st = null; return; } // це прокрутка
+    dndStart(e);
+  });
+  document.addEventListener("pointerup", (e) => { if (dnd.st || dnd.on) dndEnd(e, false); });
+  document.addEventListener("pointercancel", (e) => { if (dnd.st || dnd.on) dndEnd(e, true); });
+  // під час перетягування пальцем сторінка не прокручується
+  document.addEventListener("touchmove", (e) => { if (dnd.on) e.preventDefault(); }, { passive: false });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && dnd.on) dndEnd(e, true); });
 
   function toggleLock() {
     if (!sel) return;
@@ -1083,6 +1195,9 @@
     const used = new Map();
     for (const l of P.load) used.set(l.subject, (used.get(l.subject) || 0) + 1);
     const ropts = (v) => `<option value="">—</option>` + P.rooms.map((r) => `<option value="${r.id}" ${v === r.id ? "selected" : ""}>${esc(r.name)}</option>`).join("");
+    const towner = (v) => `<option value="">—</option>` + P.teachers.slice().sort((a, b) => a.name.localeCompare(b.name, "uk")).map((t) => `<option value="${t.id}" ${v === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+    const roomRows = new Map();
+    for (const l of P.load) for (const r of uniq(l.rooms)) roomRows.set(r, (roomRows.get(r) || 0) + 1);
     const subs = P.subjects.slice().sort((a, b) => a.name.localeCompare(b.name, "uk"));
     return `<div class="grid2">
       <section class="panel">
@@ -1102,9 +1217,9 @@
       </section>
       <section class="panel">
         <div class="row"><h2 style="margin-right:auto">Кабінети</h2><button class="btn primary" type="button" data-act="add-room">+ Кабінет</button></div>
-        <p class="help" style="margin-top:8px">Потрібні лише ті, де бувають накладки: спортзал, кабінет інформатики, майстерня. <b>Місткість</b> — скільки класів чи груп можуть займатися там одночасно.</p>
-        <div class="scroll"><table class="data"><thead><tr><th>Назва</th><th>Місткість</th><th></th></tr></thead><tbody>
-        ${P.rooms.map((r) => `<tr data-room="${r.id}"><td><input type="text" data-rf="name" data-fk="${r.id}:n" value="${esc(r.name)}" aria-label="Назва кабінету"></td><td><input type="number" data-rf="cap" data-fk="${r.id}:c" value="${r.cap}" min="1" max="9" style="width:80px" aria-label="Місткість"></td><td><button class="x" type="button" data-act="del-room" aria-label="Видалити кабінет">×</button></td></tr>`).join("") || `<tr><td colspan="3" class="muted" style="padding:16px">Кабінетів не вказано.</td></tr>`}
+        <p class="help" style="margin-top:8px">Кабінет у навантаженні чи в предмета — обов'язковий: пошук не поставить туди більше класів чи груп, ніж <b>місткість</b> (спортзал — кілька класів одночасно). <b>Відповідальний</b> — його уроки без указаного кабінету йдуть до нього в кабінет, коли там вільно; решта — у своєму класі. Кабінети уроків, місткість і відповідальних бере «Почати з даних сайту» (з теперішнього розкладу й розділу «Кабінети й напрями»).</p>
+        <div class="scroll"><table class="data"><thead><tr><th>Назва</th><th>Місткість</th><th>Відповідальний</th><th class="num">Рядків</th><th></th></tr></thead><tbody>
+        ${P.rooms.map((r) => `<tr data-room="${r.id}"><td><input type="text" data-rf="name" data-fk="${r.id}:n" value="${esc(r.name)}" aria-label="Назва кабінету"></td><td><input type="number" data-rf="cap" data-fk="${r.id}:c" value="${r.cap}" min="1" max="99" style="width:80px" aria-label="Місткість"></td><td><select data-rf="owner" aria-label="Відповідальний за кабінет">${towner(r.owner)}</select></td><td class="num">${roomRows.get(r.id) || 0}</td><td><button class="x" type="button" data-act="del-room" aria-label="Видалити кабінет">×</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted" style="padding:16px">Кабінетів не вказано.</td></tr>`}
         </tbody></table></div>
       </section></div>`;
   }
@@ -1151,8 +1266,9 @@
     ["gap", "Вікна у вчителів", "Довге вікно (1-й і 7-й урок) рахується як кілька коротких."],
     ["method", "Методичний день", "Вільний від уроків день для кожного, кому він потрібен."],
     ["bal", "Рівномірність днів класу", "Щоб у класу не було 8 уроків одного дня і 5 іншого."],
+    ["shape", "Найбільше навантаження — у вівторок і середу", "Санітарний регламент (додаток 7): у понеділок і п'ятницю — менше; складний урок рахується за два."],
     ["rep", "Предмет не двічі на день", "Крім предметів, у яких годин більше, ніж днів, і спарених."],
-    ["hardSubj", "Складні предмети на 2–4 уроках", "Математика, мови, фізика, хімія тощо — не першим і не пізно."],
+    ["hardSubj", "Складні предмети на 2–4 уроках", "Математика, мови, фізика, хімія тощо — не першим і не пізно; у 1–4 класах — на 2–3 уроках (санітарний регламент)."],
     ["single", "Не один урок на день у вчителя", "Щоб вчитель не приходив до школи заради одного уроку."],
     ["undes", "Небажаний час вчителя", "Позначки «небажано» у вкладці «Вчителі»."],
     ["tmax", "Не більше уроків на день, ніж бажано", "Максимум уроків вчителя на день."],
@@ -1219,14 +1335,14 @@
     let rozklad;
     try { rozklad = await get("data/rozklad.json"); }
     catch (e) { toast("Не вдалося прочитати розклад сайту. Відкрийте планувальник на сайті ліцею (…/planner/).", 6000); return; }
-    const data = { rozklad, subjects: await opt("data/subjects.json"), teachers: await opt("data/teachers.json"), rooms: await opt("data/rooms.json"), staff: await opt("staff.json"), classesInfo: await opt("classes.json") };
+    const data = { rozklad, subjects: await opt("data/subjects.json"), teachers: await opt("data/teachers.json"), rooms: await opt("data/rooms.json"), staff: await opt("staff.json"), classesInfo: await opt("classes.json"), cabinets: await opt("cabinets.json") };
     const p = M.fromSite(data);
     const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
     p.name = `Розклад ${y}/${y + 1}`;
     const withT = p.load.filter((l) => l.teachers.length).length;
     openProject(p);
     ui.tab = "load"; render();
-    openDialog("Дані сайту взято", `<p>Класів: <b>${p.classes.length}</b>, предметів: <b>${p.subjects.length}</b>, рядків навантаження: <b>${p.load.length}</b> (${fmt(p.load.reduce((a, l) => a + l.hours, 0))} год на тиждень) — з теперішнього розкладу, разом з уроками через тиждень і групами.</p>
+    openDialog("Дані сайту взято", `<p>Класів: <b>${p.classes.length}</b>, предметів: <b>${p.subjects.length}</b>, рядків навантаження: <b>${p.load.length}</b> (${fmt(p.load.reduce((a, l) => a + l.hours, 0))} год на тиждень) — з теперішнього розкладу, разом з уроками через тиждень, групами й кабінетами.</p>
       <p>Вчителі в розкладі сайту вказані лише для ${withT} рядків. Можна заповнити решту <b>за посадами</b> з розділу «Вчителі» (напр. «Вчитель математики» — алгебра й геометрія). Це лише підказка: такі рядки виділено жовтим, перевірте їх або вставте справжню тарифікацію з Excel.</p>`,
     [{ label: "Заповню сам" }, { label: "Підказати вчителів", cls: "primary", action: () => { const n = change(() => M.suggestTeachers(P)); toast(`Підказано вчителів у ${n} рядках`); } }]);
   }
@@ -1509,7 +1625,8 @@
     }).join("");
     openDialog("Варіанти розкладу", `<p class="help">Варіанти зберігаються в репозиторії сайту зашифрованими (окрема гілка <code>${esc(VS.variantsBranch)}</code>, сайт її не використовує) — відкрити їх можуть лише ті, хто знає пароль. Розклад на сайті змінюється тільки після «Опублікувати на сайті».</p>
       ${items.length ? `<table class="data" style="margin-top:8px"><tbody>${rows}</tbody></table>` : `<p style="margin-top:10px">Збережених варіантів ще немає. Складіть розклад і натисніть «Зберегти» вгорі.</p>`}`,
-      [{ label: "Змінити пароль…", action: () => { changePasswordDialog(); return false; } },
+      [...(items.length + (P && placedCount() ? 1 : 0) >= 2 ? [{ label: "Порівняти…", action: () => { compareDialog(items); return false; } }] : []),
+        { label: "Змінити пароль…", action: () => { changePasswordDialog(); return false; } },
         { label: "Забути пароль тут", action: () => { VS.forget(); toast("Пароль варіантів забуто на цьому комп'ютері"); } },
         { label: "Закрити", cls: "primary" }],
       (d) => {
@@ -1520,6 +1637,65 @@
           if (b.dataset.va === "open") openVariant(x);
           else deleteVariant(x, items);
         };
+      });
+  }
+  // ---------- порівняння варіантів ----------
+  // показники й розклад у форматі сайту для проєкту (як збережено)
+  function analyze(p) {
+    const q = M.normalize(JSON.parse(JSON.stringify(p)));
+    const comp = M.compile(q), sl = comp.init.slice(), e = new X.Engine(comp.problem);
+    e.load(sl);
+    const placed = sl.filter((s) => s >= 0).length;
+    return { rep: e.report(), placed, units: comp.units.length, rz: placed ? M.toRozklad(q, comp, sl) : null };
+  }
+  async function compareDialog(items) {
+    if (!items) {
+      if (!VS || !(await ensureVariants())) return;
+      busyDialog("Завантаження варіантів…");
+      try { items = await VS.list(); } catch (e) { endBusy(); fail(e); return; }
+      endBusy();
+    }
+    const src = [];
+    if (P && ensure() && placedCount()) src.push({ id: "cur", name: `Відкритий зараз: ${P.name}${isDirty() ? " (є незбережені зміни)" : ""}`, project: P });
+    for (const x of items) if (!x.error && x.project && Object.keys((x.project.timetable || {}).slots || {}).length && !(P && P.variant && P.variant.id === x.id && !isDirty())) src.push({ id: x.id, name: `${x.name || "без назви"} — ${when(x.saved)}`, project: x.project });
+    if (src.length < 2) { toast("Для порівняння потрібні два складені розклади: відкритий і збережений варіант або два збережені", 5000); return; }
+    const cache = new Map();
+    const get = (i) => { const x = src[i]; if (!cache.has(x.id)) cache.set(x.id, analyze(x.project)); return cache.get(x.id); };
+    let ia = 0, ib = 1;
+    const sel = (id, v) => `<select id="${id}">${src.map((x, i) => `<option value="${i}" ${i === v ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
+    openDialog("Порівняння варіантів", `<div class="grid2" style="gap:10px"><label class="field"><span>Варіант А</span>${sel("cmpA", ia)}</label><label class="field"><span>Варіант Б</span>${sel("cmpB", ib)}</label></div><div id="cmpOut" style="margin-top:12px"></div>`,
+      [{ label: "Закрити", cls: "primary" }],
+      (d) => {
+        const draw = () => {
+          const A = get(ia), B = get(ib), ra = A.rep, rb = B.rep;
+          // [назва, А, Б, як краще: -1 менше, 1 більше]
+          const rows = [
+            ["Не розставлено уроків", A.units - A.placed, B.units - B.placed, -1],
+            ["Порушень (накладки, вікна в класах)", Math.round(ra.hard), Math.round(rb.hard), -1],
+            ["Вікна у вчителів", ra.windows, rb.windows, -1],
+            ["Найдовше вікно, уроків", ra.maxWindow, rb.maxWindow, -1],
+            ["Мають методичний день", ra.methodOk, rb.methodOk, 1, `з ${ra.methodWanted}`, `з ${rb.methodWanted}`],
+            ["Предмет кілька разів на день", ra.repeats, rb.repeats, -1],
+            ["Складні предмети на 1-му чи після 6-го", ra.hardSubjBad, rb.hardSubjBad, -1],
+            ["Класів з найважчим днем не у вт/ср", ra.shapeBad, rb.shapeBad, -1],
+          ];
+          const cell = (v, other, dir, extra) => `<td class="num${Math.abs(v - other) > 1e-9 && (dir < 0 ? v < other : v > other) ? " better" : ""}">${fmt(v)}${extra ? ` <span class="muted small">${esc(extra)}</span>` : ""}</td>`;
+          let h = `<table class="data cmp"><thead><tr><th>Показник</th><th class="num">А</th><th class="num">Б</th></tr></thead><tbody>${rows.map(([t, a, b, dir, ea, eb]) => `<tr><td>${t}</td>${cell(a, b, dir, ea)}${cell(b, a, dir, eb)}</tr>`).join("")}</tbody></table>`;
+          if (ia === ib) h += `<p class="muted" style="margin-top:10px">Виберіть два різні варіанти.</p>`;
+          else if (A.rz && B.rz) {
+            const df = M.diffRozklad(A.rz, B.rz);
+            h += `<h4 style="margin:14px 0 6px">Що змінилося</h4>`;
+            h += df.total ? `<p>${df.total} ${plural(df.total, "клітинка", "клітинки", "клітинок")} розкладу в ${df.classes.length} ${plural(df.classes.length, "класі", "класах", "класах")}; розклад змінився в ${df.teachers.length} ${plural(df.teachers.length, "вчителя", "вчителів", "вчителів")}.</p>` : `<p>Розклад однаковий.</p>`;
+            if (df.onlyA.length) h += `<p class="small">Лише в А: ${esc(df.onlyA.join(", "))}</p>`;
+            if (df.onlyB.length) h += `<p class="small">Лише в Б: ${esc(df.onlyB.join(", "))}</p>`;
+            h += df.classes.map((c) => `<details class="more"><summary>${esc(c.name)} клас — ${c.cells.length} ${plural(c.cells.length, "зміна", "зміни", "змін")}</summary><table class="data small"><tbody>${c.cells.map((x) => `<tr><td class="nowrap">${DSH[x.d]}, ${x.n}</td><td>${esc(x.a || "—")}</td><td>→</td><td>${esc(x.b || "—")}</td></tr>`).join("")}</tbody></table></details>`).join("");
+            if (df.teachers.length) h += `<details class="more"><summary>Вчителі, у яких змінився розклад (${df.teachers.length})</summary><table class="data small"><tbody>${df.teachers.map((t) => `<tr><td>${esc(t.name)}</td><td class="num">${fmt(t.changed)} ${plural(t.changed, "урок", "уроки", "уроків")}</td></tr>`).join("")}</tbody></table></details>`;
+          }
+          $("#cmpOut", d).innerHTML = h;
+        };
+        $("#cmpA", d).addEventListener("change", (e) => { ia = Number(e.target.value); draw(); });
+        $("#cmpB", d).addEventListener("change", (e) => { ib = Number(e.target.value); draw(); });
+        draw();
       });
   }
   async function openVariant(x) {
@@ -1673,7 +1849,7 @@
     const items = [];
     if (VS) {
       if (P) items.push({ label: "Зберегти варіант (Ctrl+S)", action: () => saveVariant(false) }, { label: "Зберегти як новий варіант…", action: () => saveVariant(true) });
-      items.push({ label: "Варіанти розкладу…", action: variantsDialog });
+      items.push({ label: "Варіанти розкладу…", action: variantsDialog }, { label: "Порівняти варіанти…", action: () => compareDialog(null) });
       if (P) items.push({ label: "Опублікувати на сайті…", action: publishDialog });
       items.push("-");
     }
@@ -1779,7 +1955,7 @@
         for (let s = 0; s < S; s++) if (cells[s].length) maxL = Math.max(maxL, (s % Pn) + 1);
         for (let p = 0; p < maxL; p++) h += `<tr><td>${p + 1}${bells[p] ? `<br>${esc(bells[p].from)}–${esc(bells[p].to)}` : ""}</td>${Array.from({ length: D }, (_, d) => {
           const x = cells[d * Pn + p];
-          return `<td>${x.map((e) => { const v = unitView(e.unit, L), pp = e.week === 1 ? v.b : v.a; return pp ? `<b>${esc(pp.classes.join("+"))}</b> ${esc(pp.name)}${e.week >= 0 ? ` (${e.week + 1}-й тиж.)` : ""}` : ""; }).join("<br>")}</td>`;
+          return `<td>${x.map((e) => { const v = unitView(e.unit, L), pp = e.week === 1 ? v.b : v.a, rm = teacherRoom(e, t.id, L); return pp ? `<b>${esc(pp.classes.join("+"))}</b> ${esc(pp.name)}${rm ? `<br>${esc(rm)}` : ""}${e.week >= 0 ? ` (${e.week + 1}-й тиж.)` : ""}` : ""; }).join("<br>")}</td>`;
         }).join("")}</tr>`;
         h += "</tbody></table></div>";
       }
@@ -1821,7 +1997,7 @@
 
   main.addEventListener("click", (e) => {
     const cell = e.target.closest("td.cell");
-    if (cell && ui.tab === "timetable") { clickCell(cell); return; }
+    if (cell && ui.tab === "timetable") { if (Date.now() - dnd.ended > 150) clickCell(cell); return; }
     const a = e.target.closest("[data-act]");
     if (!a || a.tagName === "SELECT" || (a.tagName === "INPUT" && a.type !== "button")) return;
     const act = a.dataset.act;
@@ -1990,6 +2166,7 @@
     if (t.dataset.rf) {
       const r = P.rooms.find((x) => x.id === tr.dataset.room);
       if (t.dataset.rf === "name") { const v = t.value.trim(); if (v) change(() => { r.name = v; }); else render(); }
+      else if (t.dataset.rf === "owner") change(() => { r.owner = t.value; }, "tt");
       else change(() => { r.cap = Math.max(1, Number(t.value) || 1); });
       return;
     }

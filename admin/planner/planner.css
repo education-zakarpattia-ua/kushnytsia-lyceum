@@ -147,6 +147,8 @@ table.tt { border-collapse: separate; border-spacing: 0; font-size: 14px; }
 table.tt th, table.tt td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; }
 table.tt thead th { position: sticky; top: 0; z-index: 3; background: var(--surface2); padding: 8px 6px; font-size: 15px; white-space: nowrap; }
 table.tt thead th button { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+table.data.cmp td.better { color: var(--good); font-weight: 700; }
+table.tt thead th.heavy { background: var(--warn-bg); color: var(--warn); }
 table.tt th.day { width: 30px; min-width: 30px; max-width: 30px; position: sticky; left: 0; z-index: 2; background: var(--surface2); writing-mode: vertical-rl; transform: rotate(180deg); padding: 6px 4px; font-size: 14px; letter-spacing: .02em; }
 table.tt thead th.corner { left: 0; z-index: 4; }
 table.tt td.n { position: sticky; left: 30px; z-index: 1; background: var(--surface2); width: 30px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -169,6 +171,13 @@ table.tt tbody tr:first-child > * { border-top: 0; }
 .cell.h-ok { box-shadow: inset 0 0 0 3px var(--warn); }
 .cell.h-bad { box-shadow: inset 0 0 0 2px var(--bad); opacity: .75; }
 .cell.dim { opacity: .4; }
+/* перетягування уроку */
+#ttgrid td.cell[data-u] { cursor: grab; }
+body.dragging, body.dragging #ttgrid td.cell { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.cell.drop .in { outline: 3px dashed var(--accent); outline-offset: -3px; }
+.dnd-ghost { position: fixed; z-index: 80; pointer-events: none; padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); white-space: nowrap; }
+.dnd-ghost[data-h="good"] { background: var(--good); color: #fff; }
+.dnd-ghost[data-h="bad"] { background: var(--bad); color: #fff; }
 .cell.big { min-width: 150px; max-width: 220px; height: 64px; }
 .cell.big .in { min-height: 62px; font-size: 15px; }
 .cell.big .t { font-size: 13.5px; }
