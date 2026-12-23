@@ -5,7 +5,7 @@
  */
 (() => {
   "use strict";
-  const M = window.PlannerModel, X = window.PlannerSolver, K = window.Clubs;
+  const M = window.PlannerModel, X = window.PlannerSolver, K = window.Clubs, CU = window.Curriculum;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -256,7 +256,7 @@
     const fk = ae && ae.dataset ? ae.dataset.fk : null;
     let selStart = null;
     try { selStart = fk && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null; } catch (e) { selStart = null; }
-    const views = { timetable: viewTimetable, load: viewLoad, classes: viewClasses, teachers: viewTeachers, subjects: viewSubjects, clubs: viewClubs, settings: viewSettings, check: viewCheck };
+    const views = { timetable: viewTimetable, load: viewLoad, classes: viewClasses, teachers: viewTeachers, subjects: viewSubjects, clubs: viewClubs, curriculum: viewCurriculum, settings: viewSettings, check: viewCheck };
     if (!views[ui.tab]) ui.tab = "timetable";
     main.innerHTML = views[ui.tab]();
     if (fk) {
@@ -1429,6 +1429,74 @@
     }
   }
 
+  // ---------- вкладка «Типова програма»: звірка й підказки на новий навчальний рік ----------
+  function viewCurriculum() {
+    const R = CU.check(P);
+    const lvl = (x) => (x.level === "error" ? "error" : x.level === "warn" ? "warn" : "");
+    const srcLink = (k) => (CU.SOURCES[k] ? ` <a class="small" href="${esc(CU.SOURCES[k].url)}" target="_blank" rel="noopener" title="${esc(CU.SOURCES[k].title)}">джерело</a>` : "");
+    const issues = R.issues.length ? R.issues.map((x) => `<div class="issue ${lvl(x)}"><span class="dot"></span><span>${esc(x.text)}${srcLink(x.src)}</span></div>`).join("") : `<div class="issue ok"><span class="dot"></span><span>Розбіжностей з типовими програмами не знайдено.</span></div>`;
+    const by = (level) => R.classes.filter((c) => c.level === level);
+    const cell = (row) => {
+      const ok = (row.min == null || row.have >= row.min) && (row.max == null || row.have <= row.max || row.k === "var" || row.k === "elect");
+      const over = row.max != null && row.have > row.max && row.k !== "pe";
+      const cls = !ok ? (row.min != null && row.have < row.min ? "bad" : over ? (row.k === "var" ? "warn" : "warn") : "") : "";
+      const tip = row.subjects.map(([n, h]) => `${n} — ${CU.fmt(h)}`).join("\n") || "немає предметів";
+      const range = row.min == null && row.max == null ? "" : row.max == null ? `≥ ${CU.fmt(row.min)}` : row.min == null ? `≤ ${CU.fmt(row.max)}` : row.min === row.max ? CU.fmt(row.min) : `${CU.fmt(row.min)}–${CU.fmt(row.max)}`;
+      return `<td class="cu ${cls}" title="${esc(tip)}"><b>${CU.fmt(row.have)}</b>${range ? `<small>${range}</small>` : ""}</td>`;
+    };
+    const table = (list, title, note) => {
+      if (!list.length) return "";
+      const keys = [], order = CU.AREAS[list[0].level === "primary" ? "primary" : "basic"].map((a) => a.k).concat(["var", "elect"]);
+      for (const c of list) for (const r of c.rows) if (!keys.some((k) => k.k === r.k)) keys.push({ k: r.k, name: r.name });
+      keys.sort((x, y) => order.indexOf(x.k) - order.indexOf(y.k));
+      const body = keys.map((k) => `<tr><th scope="row">${esc(k.name)}</th>${list.map((c) => { const r = c.rows.find((x) => x.k === k.k); return r ? cell(r) : "<td></td>"; }).join("")}</tr>`).join("");
+      const tot = `<tr class="sum"><th scope="row">Разом без фізкультури (граничне)</th>${list.map((c) => `<td class="cu ${c.limit && c.noPe > c.limit ? "bad" : ""}"><b>${CU.fmt(c.noPe)}</b>${c.limit ? `<small>≤ ${c.limit}</small>` : ""}</td>`).join("")}</tr>
+        <tr class="sum"><th scope="row">Разом з фізкультурою (фінансується)</th>${list.map((c) => `<td class="cu ${c.budget && c.total > c.budget ? "warn" : ""}"><b>${CU.fmt(c.total)}</b>${c.budget ? `<small>≤ ${c.budget}</small>` : ""}</td>`).join("")}</tr>`;
+      return `<section class="panel"><h3>${title}</h3>${note ? `<p class="help" style="margin:4px 0 8px">${note}</p>` : ""}
+        <div class="tablewrap"><table class="data cutable"><thead><tr><th>Галузь</th>${list.map((c) => `<th>${esc(c.cls)}</th>`).join("")}</tr></thead><tbody>${body}${tot}</tbody></table></div></section>`;
+    };
+    const senior = by("senior");
+    const seniorTable = senior.length ? `<section class="panel"><h3>10–11 класи</h3><p class="help" style="margin:4px 0 8px">${esc(CU.NOTES.top1011)}</p>
+      <div class="tablewrap"><table class="data cutable"><thead><tr><th></th>${senior.map((c) => `<th>${esc(c.cls)}</th>`).join("")}</tr></thead><tbody>
+      <tr><th scope="row">Разом без фізкультури (граничне)</th>${senior.map((c) => `<td class="cu ${c.noPe > c.limit ? "bad" : ""}"><b>${CU.fmt(c.noPe)}</b><small>≤ ${c.limit}</small></td>`).join("")}</tr>
+      <tr><th scope="row">Фізична культура</th>${senior.map((c) => `<td class="cu ${c.pe < 3 ? "bad" : ""}"><b>${CU.fmt(c.pe)}</b><small>≥ 3</small></td>`).join("")}</tr>
+      <tr><th scope="row">Захист України</th>${senior.map((c) => { const h = [...c.hours.entries()].filter(([n]) => /захист україни/i.test(n)).reduce((a, [, x]) => a + x, 0); return `<td class="cu ${h < 2 ? "warn" : ""}"><b>${CU.fmt(h)}</b><small>2</small></td>`; }).join("")}</tr>
+      </tbody></table></div></section>` : "";
+    const hints = yearHints(R);
+    return `<section class="panel"><h2>Звірка з типовою освітньою програмою</h2>
+        <p class="help" style="margin-top:6px">Години навчального плану (вкладка «Навантаження») за освітніми галузями порівнюються з офіційними таблицями. Урок за групами рахується один раз; у блоці (групи одночасно вчать різні предмети) години діляться порівну між предметами. Наведіть на клітинку — видно, з яких предметів складаються години.</p>
+        <div class="issues" style="margin-top:12px">${issues}</div>
+        <details class="srcs" style="margin-top:12px"><summary>Джерела й редакції</summary><ul class="plain small" style="margin-top:6px">${Object.values(CU.SOURCES).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}<li>${esc(CU.NOTES.top59)}</li></ul></details></section>
+      ${table(by("primary"), "1–4 класи", "Мінімум — інваріантний складник базового навчального плану; понад нього — варіативний складник (1 год на тиждень).")}
+      ${table(by("basic"), "5–9 класи", "Діапазон галузі — мінімум і максимум; друга іноземна мова й курси за вибором — з годин «для перерозподілу» і до максимуму галузі не зараховуються.")}
+      ${seniorTable}
+      <section class="panel"><h3>Що врахувати в ${hints.year}/${hints.year + 1} навчальному році</h3>
+        <ol class="hints">${hints.list.map((h) => `<li class="${h.level || ""}"><b>${esc(h.title)}</b> ${h.html || esc(h.text)}</li>`).join("")}</ol>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="next-year">Створити чернетку на ${hints.year}/${hints.year + 1}…</button><button class="btn ghost" type="button" data-act="tab" data-tab="load">До навчального плану</button></div></section>`;
+  }
+  // підказки на наступний навчальний рік — за даними проєкту
+  function yearHints(R) {
+    const y = CU.schoolYear(), ny = y + 1, list = [];
+    const grades = new Set(P.classes.map((c) => CU.gradeOf(c.name)));
+    let next = null;
+    try { next = CU.check(M.promote(P, { lastGrade: Math.max(11, ...grades) }).project); } catch (e) { console.warn(e); }
+    if (ny >= 2027 && grades.has(9)) list.push({ level: "warn", title: `10 клас — профільна старша школа (з 1 вересня 2027 р.).`, text: `Учні, які у ${ny} р. переходять до 10 класу, навчатимуться за новими типовими освітніми програмами профільної середньої освіти (10–12 класи, академічний або професійний напрям). Профільну освіту здобувають в академічних ліцеях — уточніть у засновника, чи лишаються в ліцеї 10–12 класи. У чернетці навчальний план нового 10 класу взято з теперішнього 10-го: його треба заповнити за новою програмою.` });
+    if (ny >= 2027 && grades.has(10)) list.push({ title: `11 клас ${ny}/${ny + 1}`, text: "доучується за чинною типовою програмою для 10–11 класів. «Захист України» — обов'язковий, 2 год на тиждень." });
+    if (grades.has(4) || grades.has(5) || grades.has(8)) list.push({ title: "5–9 класи: нова редакція типової програми (2026 р.).", text: "Звірка вище — за редакцією 2024 р. (наказ № 1120). Навчальний план на новий рік перевірте за новою редакцією (наказ МОН № 1430): за повідомленнями, фізкультура — 3–5 год, у 8–9 класах ширші межі деяких галузей." });
+    if (next) {
+      const errs = next.issues.filter((x) => x.level === "error");
+      if (errs.length) list.push({ level: "error", title: `Якщо лишити навчальний план паралелей як зараз, у ${ny}/${ny + 1}:`, text: errs.map((x) => x.text.replace(/\.$/, "")).join("; ") + ". Чернетка наступного року бере години з плану паралелей — виправте «Навчальний план» до складання розкладу." });
+      else list.push({ title: `Навчальний план паралелей на ${ny}/${ny + 1}`, text: "за теперішніми годинами відповідає типовим програмам і граничному навантаженню." });
+    }
+    if (grades.has(4)) list.push({ title: "4 → 5 клас.", text: "Теперішні 4 класи переходять у базову школу: замість учительки початкових класів — предметники, нові предмети (природнича й громадянська та історична галузі, «Здоров'я, безпека та добробут», технології). Чернетка підказує вчителів — перевірте їх і навантаження." });
+    if (grades.has(1)) list.push({ title: "Новий 1 клас.", text: `Базовий навчальний план — 23 год на тиждень (20 без фізкультури). У чернетці новий 1 клас отримує план теперішнього 1-го.` });
+    const terms = (P.site && P.site.terms) || [], lastEnd = terms.map((t) => String(t.to || "")).sort().pop() || "";
+    if (!lastEnd || lastEnd < `${ny}-09-01`) list.push({ title: "Семестри й канікули.", html: `Внесіть навчальні періоди й канікули ${ny}/${ny + 1} в адмін-панелі («Розклад уроків» → «Навчальні періоди», «Канікули й вихідні»)${lastEnd ? ` — зараз навчання на сайті закінчується ${esc(lastEnd.split("-").reverse().join("."))}` : ""}: без них сайт і календарі класів не покажуть уроків нового року.` });
+    if (P.clubs && (P.clubs.items.length || P.clubs.gpd.length)) list.push({ title: "Гуртки й ГПД.", text: "Після нового розкладу перевірте час занять (вкладка «Гуртки й ГПД»): накладки з уроками буде видно одразу." });
+    list.push({ title: "Наповнюваність класів і класні керівники", text: "оновіть станом на 1 вересня (адмін-панель → «Класи»)." });
+    return { year: ny, list };
+  }
+
   // ---------- вкладка «Перевірка» ----------
   function viewCheck() {
     const v = M.validate(P);
@@ -1442,6 +1510,7 @@
     return `<div class="cols"><section class="panel">
       <h2>Перевірка даних</h2>
       <div class="issues" style="margin-top:12px">${v.length ? v.map((x) => `<div class="issue ${x.level === "error" ? "error" : x.level === "warn" ? "warn" : ""}"><span class="dot"></span><span>${esc(x.text)}${x.ref && x.ref.tab ? ` <button class="lnk" data-act="goto" data-tab="${x.ref.tab}" data-cls="${esc(x.ref.cls || "")}" data-teacher="${esc(x.ref.teacher || "")}" data-filter="${esc(x.ref.filter || "")}">Перейти</button>` : ""}</span></div>`).join("") : `<div class="issue ok"><span class="dot"></span><span>Зауважень немає — можна складати розклад.</span></div>`}</div>
+      ${(() => { const cu = CU ? CU.check(P).issues.filter((x) => x.level !== "info") : []; return cu.length ? `<div class="issue warn" style="margin-top:12px"><span class="dot"></span><span>Звірка з типовою освітньою програмою: ${cu.length} ${plural(cu.length, "розбіжність", "розбіжності", "розбіжностей")}. <button class="lnk" data-act="tab" data-tab="curriculum">Переглянути</button></span></div>` : ""; })()}
     </section>
     <aside class="panel"><h3>Коротко</h3><table class="data"><tbody>
       <tr><td>Класів</td><td class="num">${P.classes.length}</td></tr>
@@ -1525,7 +1594,8 @@
       ].filter(Boolean);
       setTimeout(() => openDialog("Чернетку створено", `<p>Класи: ${esc(res.project.classes.map((c) => c.name).join(", "))}.</p><ul class="changes">${items.join("")}</ul>
         <p class="help">Далі: перевірте години в «Навчальному плані» (змінюються клацанням по клітинці), підказки вчителів у «Списку», потім складіть розклад. Попередній проєкт — у меню «Файл → Проєкти в браузері».</p>`,
-      [{ label: "Підказки вчителів", action: () => { ui.tab = "load"; ui.loadView = "list"; ui.lf = { cls: "", teacher: "", q: "", none: false, auto: true }; saveUi(); render(); } },
+      [{ label: "Що врахувати", action: () => { ui.tab = "curriculum"; saveUi(); render(); window.scrollTo(0, 0); } },
+        { label: "Підказки вчителів", action: () => { ui.tab = "load"; ui.loadView = "list"; ui.lf = { cls: "", teacher: "", q: "", none: false, auto: true }; saveUi(); render(); } },
         { label: "Відкрити навчальний план", cls: "primary", action: () => { ui.tab = "load"; ui.loadView = "plan"; saveUi(); render(); } }]), 60);
     } }]);
   }
@@ -2134,6 +2204,7 @@
     switch (act) {
       case "import-site": importSite(); break;
       case "cl-import": clubsImport(); break;
+      case "next-year": nextYearDialog(); break;
       case "cl-empty": change(() => { P.clubs = K.normalize({}); }, "tt"); break;
       case "cl-add": clubsChange((D) => { D.items.push({ title: "Новий гурток", perWeek: 1, minutes: 45, sessions: [], show: true }); }); { const n = P.clubs.items.length - 1; const el = main.querySelector(`[data-fk="cl${n}t"]`); if (el) { el.focus(); el.select(); } } break;
       case "cl-del": { const ci = Number(tr.dataset.ci), c = P.clubs.items[ci]; if (c) clubsChange((D) => { D.items.splice(ci, 1); }, `Гурток «${c.title}» прибрано з планувальника`); break; }

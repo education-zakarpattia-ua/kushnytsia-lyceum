@@ -339,3 +339,16 @@ label.tog input:focus-visible + span { outline: 2px solid var(--accent); outline
 .clact.bad { border-left-color: var(--bad); background: var(--bad-bg); }
 @media (max-width: 900px) { .clweek { grid-template-columns: 1fr; } }
 .tablewrap { overflow-x: auto; }
+/* звірка з типовою програмою */
+table.cutable th[scope="row"] { font-size: 14px; color: var(--ink); white-space: normal; min-width: 180px; }
+table.cutable td.cu { text-align: center; min-width: 58px; }
+table.cutable thead th + th { text-align: center; }
+table.cutable td.cu b { display: block; font-variant-numeric: tabular-nums; }
+table.cutable td.cu small { display: block; color: var(--muted); font-size: 12px; }
+table.cutable td.cu.bad { background: var(--bad-bg); color: var(--bad); }
+table.cutable td.cu.warn { background: var(--warn-bg); color: var(--warn); }
+table.cutable tr.sum th, table.cutable tr.sum td { border-top: 2px solid var(--line); }
+ol.hints { padding-left: 1.3em; display: grid; gap: 8px; font-size: 15px; max-width: 95ch; }
+ol.hints li.error::marker, ol.hints li.error b { color: var(--bad); }
+ol.hints li.warn::marker, ol.hints li.warn b { color: var(--warn); }
+details.srcs summary { cursor: pointer; color: var(--accent); }

@@ -10,7 +10,7 @@
   // де адмін-панель (Sveltia CMS, сумісна з Decap CMS) зберігає вхід
   const USER_KEYS = ["sveltia-cms.user", "decap-cms-user", "netlify-cms-user"];
   const me = document.currentScript;
-  const SCRIPTS = me && me.dataset.scripts ? me.dataset.scripts.split(/\s+/).filter(Boolean) : ["model.js", "solver.js", "variants.js", "clubs.js", "app.js"];
+  const SCRIPTS = me && me.dataset.scripts ? me.dataset.scripts.split(/\s+/).filter(Boolean) : ["model.js", "solver.js", "variants.js", "clubs.js", "curriculum.js", "app.js"];
   const TITLE = (me && me.dataset.title) || "Планувальник розкладу";
   const main = document.getElementById("main");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
