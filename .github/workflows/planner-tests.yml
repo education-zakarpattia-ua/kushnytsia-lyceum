@@ -1,0 +1,56 @@
+name: Перевірка планувальника
+
+# Тести планувальника розкладу (/admin/planner/) і замін уроків (/admin/zaminy/) на справжніх даних сайту:
+# складання розкладу, незалежна перевірка накладок і вікон, експорт, наступний навчальний рік, заброньовані дні,
+# вставка з таблиці, збереження варіантів, журнал замін і публікація (на імітації GitHub — справжній
+# репозиторій не чіпається); підбір замін і тижні «варіант 1/2» — так само, як на сайті.
+# Нічого не змінює: лише ставить зелену або червону позначку біля зміни.
+# Щопонеділка — ще й перевірка, чи не зламали планувальник нові дані розкладу.
+on:
+  pull_request:
+    paths:
+      - "admin/planner/**"
+      - "admin/zaminy/**"
+      - "src/page.html"
+      - "scripts/test-planner.mjs"
+      - "scripts/test-variants.mjs"
+      - "scripts/test-zaminy.mjs"
+      - "scripts/fake-github.mjs"
+      - ".github/workflows/planner-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "admin/planner/**"
+      - "admin/zaminy/**"
+      - "src/page.html"
+      - "scripts/test-planner.mjs"
+      - "scripts/test-variants.mjs"
+      - "scripts/test-zaminy.mjs"
+      - "scripts/fake-github.mjs"
+      - ".github/workflows/planner-tests.yml"
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: planner-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Збереження варіантів, журнал замін і публікація
+        run: node scripts/test-variants.mjs
+      - name: Заміни уроків
+        run: node scripts/test-zaminy.mjs
+      - name: Складання розкладу на даних сайту
+        run: node scripts/test-planner.mjs 12

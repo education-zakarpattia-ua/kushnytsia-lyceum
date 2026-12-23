@@ -9,6 +9,9 @@
  * збережено та опубліковано. key.json у тій гілці зберігає сіль і контрольний блок для перевірки
  * пароля — самого пароля там немає.
  * Публікація записує data/rozklad.json у main; після цього сайт оновлюється сам (workflow «Оновлення розкладу»).
+ *
+ * Тут же — журнал замін уроків (сторінка /admin/zaminy/): зашифрований тим самим паролем файл у гілці варіантів
+ * і відкритий zaminy.json у main (лише те, що бачать учні на сайті).
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -19,6 +22,7 @@
   const KEY_PATH = "key.json";
   const README_PATH = "README.md";
   const SITE_PATH = "data/rozklad.json";
+  const JOURNAL_PATH = "zaminy-zhurnal.json"; // журнал замін (зашифровано), у гілці варіантів
   const CHECK = "kushnytsia-planner:key-check";
   const ITER = 600000;
   const API = "https://api.github.com";
@@ -47,7 +51,8 @@
 лише кнопкою «Опублікувати на сайті» в планувальнику.
 
 - Не видаляйте цю гілку і не зливайте (merge) її в \`main\`: без неї збережені варіанти зникнуть.
-- \`key.json\` — сіль і перевірка пароля (самого пароля тут немає), \`v-….json\` — варіанти.
+- \`key.json\` — сіль і перевірка пароля (самого пароля тут немає), \`v-….json\` — варіанти,
+  \`zaminy-zhurnal.json\` — журнал замін уроків (сторінка \`/admin/zaminy/\`).
 `;
 
   class VariantsError extends Error {
@@ -302,6 +307,37 @@
       return { sha: r.sha, url: r.commit.html_url || "" };
     }
 
+    // ---------- журнал замін (сторінка «Заміни уроків») ----------
+    // → { sha, saved, by, data } ; data — null, якщо журналу ще немає
+    async function loadJournal() {
+      need();
+      const f = await getFile(JOURNAL_PATH, vbranch);
+      if (!f) return { sha: null, saved: "", by: "", data: null };
+      const v = JSON.parse(f.text);
+      return { sha: f.sha, saved: v.saved || "", by: v.by || "", data: await unseal(v.cipher) };
+    }
+    // sha — версія, від якої правили (null — журналу ще немає); конфлікт → помилка code "conflict"
+    async function saveJournal(data, sha) {
+      need();
+      const file = { format: "kushnytsia-zaminy-journal", version: 1, saved: new Date().toISOString(), by: login(), cipher: await seal(key, keySalt, data) };
+      try {
+        const r = await putFile(JOURNAL_PATH, JSON.stringify(file, null, 1) + "\n", "Заміни уроків: оновлено журнал", sha, vbranch);
+        return { sha: r.sha, saved: file.saved, by: file.by };
+      } catch (e) {
+        if (e.code === "conflict" || (e.code === "notfound" && sha)) throw new VariantsError("conflict", "Журнал замін тим часом змінив хтось інший.");
+        throw e;
+      }
+    }
+    // будь-який JSON-файл сайту в main: → { sha, json } (json — null, якщо файлу немає)
+    async function siteJson(p) {
+      const f = await getFile(p, branch);
+      return f ? { sha: f.sha, json: JSON.parse(f.text) } : { sha: null, json: null };
+    }
+    async function putSiteJson(p, json, sha, message) {
+      const r = await putFile(p, JSON.stringify(json, null, 2) + "\n", message, sha, branch);
+      return { sha: r.sha, url: r.commit.html_url || "" };
+    }
+
     // ---------- зміна пароля: усі варіанти перешифровуються одним комітом ----------
     async function changePassword(password, remember) {
       need();
@@ -319,6 +355,13 @@
           v.cipher = await seal(n.k, n.info.kdf.salt, s);
           files.push({ path: f.path, content: JSON.stringify(v, null, 1) + "\n" });
         }
+        const variants = files.length;
+        const jf = await getFile(JOURNAL_PATH, head);
+        if (jf) {
+          const v = JSON.parse(jf.text);
+          try { v.cipher = await seal(n.k, n.info.kdf.salt, await unseal(v.cipher)); files.push({ path: JOURNAL_PATH, content: JSON.stringify(v, null, 1) + "\n" }); }
+          catch (e) { if (e.code === "oldkey") skipped++; else throw e; }
+        }
         files.push({ path: KEY_PATH, content: n.text });
         const tree = await api("POST", `/repos/${repo}/git/trees`, { base_tree: base.tree.sha, tree: files.map((f) => ({ path: f.path, mode: "100644", type: "blob", content: f.content })) });
         const commit = await api("POST", `/repos/${repo}/git/commits`, { message: "Планувальник: змінено пароль варіантів розкладу", tree: tree.sha, parents: [head] });
@@ -326,7 +369,7 @@
         catch (e) { if (e.code === "conflict") continue; throw e; }
         keyInfo = n.info; key = n.k; keySalt = n.info.kdf.salt;
         if (remember) await rememberKey(); else store.del(K_KEY);
-        return { variants: files.length - 1, skipped };
+        return { variants, journal: !!jf, skipped };
       }
       throw new VariantsError("conflict", "Не вдалося змінити пароль: репозиторій саме змінювався. Спробуйте ще раз.");
     }
@@ -334,8 +377,9 @@
     return {
       repo, branch, variantsBranch: vbranch, status, unlock, createPassword, changePassword, forget, isOpen: () => !!key,
       list, save, remove, markPublished, siteFile, lastSiteCommit, publish,
+      loadJournal, saveJournal, siteJson, putSiteJson,
     };
   }
 
-  return { create, VariantsError, VBRANCH, SITE_PATH, KEY_PATH };
+  return { create, VariantsError, VBRANCH, SITE_PATH, KEY_PATH, JOURNAL_PATH };
 });

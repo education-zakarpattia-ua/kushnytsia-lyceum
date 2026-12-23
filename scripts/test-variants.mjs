@@ -94,10 +94,40 @@ const l2 = await A.list();
 assert.equal(l2.find((x) => x.id === s3.id).published, mk.published, "позначка «опубліковано»");
 console.log("Публікація data/rozklad.json — гаразд");
 
+// ---------- журнал замін (сторінка «Заміни уроків») ----------
+const j0 = await A.loadJournal();
+assert.equal(j0.data, null, "журналу спершу немає");
+const jdata = {
+  format: "kushnytsia-zaminy", version: 1,
+  absences: [{ id: "a-1", t: "Будул Мар'яна Іванівна", from: "2027-01-21", to: "2027-01-21" }],
+  items: [{ d: "2027-01-21", c: "5b", n: 2, was: "Будул Мар'яна Іванівна", t: "Гецко Марія Михайлівна", cn: "5-Б", s0: "Математика" }],
+};
+const mainJ = gh.history("main");
+const js1 = await A.saveJournal(jdata, null);
+const jtext = gh.file(V.JOURNAL_PATH, VB);
+for (const secret of ["Будул", "Гецко", "Математика", "5-Б"]) assert.ok(!jtext.includes(secret), `журнал замін зашифровано («${secret}»)`);
+assert.deepEqual((await B.loadJournal()).data, jdata, "колега з паролем читає журнал");
+assert.equal(gh.history("main"), mainJ, "журнал не змінює гілку сайту");
+await rejects(A.saveJournal(jdata, null), "conflict", "наявний журнал без версії не перезаписується");
+const js2 = await B.saveJournal(Object.assign({}, jdata, { items: [] }), js1.sha);
+await rejects(A.saveJournal(jdata, js1.sha), "conflict", "застаріла версія журналу");
+assert.equal((await A.loadJournal()).sha, js2.sha);
+assert.equal((await A.list()).length, 2, "журнал не показується серед варіантів");
+await rejects(make("admin-c", memStore()).loadJournal(), "locked", "без пароля журнал не читається");
+// відкритий файл для сайту
+assert.equal((await A.siteJson("zaminy.json")).json, null, "zaminy.json спершу немає");
+const zp = await A.putSiteJson("zaminy.json", { items: [{ d: "2027-01-21", c: "5b", n: 2 }] }, null, "Заміни уроків на сайті");
+assert.equal(gh.history("main"), mainJ + 1, "zaminy.json записано в main одним комітом");
+assert.deepEqual((await B.siteJson("zaminy.json")).json, { items: [{ d: "2027-01-21", c: "5b", n: 2 }] });
+await rejects(A.putSiteJson("zaminy.json", { items: [] }, null, "x"), "conflict", "zaminy.json без версії не перезаписується");
+await A.putSiteJson("zaminy.json", { items: [] }, zp.sha, "Заміни уроків на сайті");
+console.log("Журнал замін і zaminy.json для сайту — гаразд");
+
 // ---------- зміна пароля ----------
 const before = gh.history(VB), mainCommits = gh.history("main");
 const ch = await A.changePassword("новий-пароль-2028", false);
 assert.equal(ch.variants, 2);
+assert.equal(ch.journal, true, "журнал замін перешифровано разом із варіантами");
 assert.equal(gh.history(VB), before + 1, "усі варіанти перешифровано одним комітом");
 assert.equal(gh.history("main"), mainCommits, "гілку сайту не зачеплено");
 assert.equal((await A.list()).length, 2, "після зміни пароля варіанти відкриваються");
@@ -105,6 +135,7 @@ assert.equal(await B.status(), "locked", "у колеги старий паро�
 await rejects(B.unlock(PASS, false), "wrongpass", "старий пароль не підходить");
 await B.unlock("новий-пароль-2028", false);
 assert.equal((await B.list()).length, 2);
+assert.deepEqual((await B.loadJournal()).data.items, [], "журнал замін відкривається новим паролем");
 // зміна пароля, коли гілку саме змінили: запис не проходить (не fast-forward) і повторюється
 let injected = false;
 hook = async (url, init) => { if (!injected && init.method === "PATCH") { injected = true; gh.putDirect("README.md", "# змінено\n", "other", VB); } };

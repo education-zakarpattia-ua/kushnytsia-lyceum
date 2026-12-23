@@ -6,8 +6,9 @@
  * Проєкт (JSON-файл, який зберігає планувальник):
  * {
  *   format: "kushnytsia-planner", version: 1, name,
- *   settings: { days, periods, teacherMax, method (true/false), timeLimit (с), weights: { gap, method, bal, rep, hardSubj, single, undes, tmax, dbl } — множники 0…4 },
- *   site:     { bells: [{from,to}], terms, holidays, firstVariant } — переносяться в експорт для сайту,
+ *   settings: { days, periods, teacherMax, method (true/false), timeLimit (с), weights: { gap, method, bal, rep, hardSubj, single, undes, tmax, dbl } — множники 0…4,
+ *               print: { approve, school, position, director, title } — гриф «ЗАТВЕРДЖУЮ» на друкованому розкладі },
+ *   site:     { bells: [{from,to}], terms, holidays, firstVariant, director } — дзвінки тощо переносяться в експорт для сайту,
  *   classes:  [{ id, name, maxDay, start (номер першого уроку, 1), head (класний керівник) }],
  *   subjects: [{ id, name, short, hard (складний), room (id кабінету за замовчуванням),
  *                days: [день з нуля] — заброньовані дні: предмет ставиться лише в ці дні (порожньо — будь-який день),
@@ -112,6 +113,8 @@
     p.name = str(p.name) || d.name;
     p.settings = Object.assign({}, d.settings, p.settings || {});
     p.settings.weights = Object.assign({}, d.settings.weights, (p.settings && p.settings.weights) || {});
+    const pr = Object.assign({ approve: true, school: "", position: "Директор", director: "", title: "" }, p.settings.print || {});
+    p.settings.print = { approve: pr.approve !== false, school: str(pr.school), position: str(pr.position) || "Директор", director: str(pr.director), title: str(pr.title) };
     p.settings.days = Math.min(6, Math.max(1, Number(p.settings.days) || 5));
     p.settings.periods = Math.min(12, Math.max(1, Number(p.settings.periods) || 8));
     p.site = Object.assign({}, d.site, p.site || {});
@@ -199,6 +202,8 @@
       if (Array.isArray(x)) x.forEach(walk);
       else if (x && typeof x === "object") {
         if (x.name && (x.role || x.position)) roles.set(low(x.name), str(x.role || x.position) + (x.subjects ? ", " + str(x.subjects) : ""));
+        // директор — для грифа «ЗАТВЕРДЖУЮ» на друкованому розкладі
+        if (x.name && /^директор/i.test(str(x.role || x.position))) p.site.director = str(x.name);
         Object.values(x).forEach((v) => { if (v && typeof v === "object") walk(v); });
       }
     };

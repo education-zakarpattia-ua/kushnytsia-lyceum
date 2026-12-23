@@ -761,7 +761,7 @@
         eng = new Engine(m.problem);
         eng.init(m.init, m.seed);
       } catch (err) {
-        scope.postMessage({ type: "error", message: String((err && err.message) || err) });
+        scope.postMessage({ type: "error", id: m.id, message: String((err && err.message) || err) });
         return;
       }
       const st = eng.search({ timeLimit: m.timeLimit, seed: m.seed });
@@ -772,18 +772,18 @@
         const t = Date.now();
         if (st.done || t - lastPost > 200) {
           lastPost = t;
-          const info = { type: "progress", iter: st.iter, bestH: st.bestH, bestS: st.bestS, hard: eng.totH, soft: eng.totS };
+          const info = { type: "progress", id: m.id, iter: st.iter, bestH: st.bestH, bestS: st.bestS, hard: eng.totH, soft: eng.totS };
           if (t - lastBestPost > 1500 || st.done) { info.best = Array.from(st.best); lastBestPost = t; }
           scope.postMessage(info);
         }
         if (!st.done) setTimeout(tick, 0);
         else {
           eng.load(st.best);
-          scope.postMessage({ type: "done", slots: Array.from(eng.slot), report: eng.report(), iter: st.iter, stopped: my.stop });
+          scope.postMessage({ type: "done", id: m.id, slots: Array.from(eng.slot), report: eng.report(), iter: st.iter, stopped: my.stop });
           if (job === my) job = null;
         }
       };
-      scope.postMessage({ type: "start", hard: eng.totH, soft: eng.totS });
+      scope.postMessage({ type: "start", id: m.id, hard: eng.totH, soft: eng.totS });
       setTimeout(tick, 0);
     };
   }
