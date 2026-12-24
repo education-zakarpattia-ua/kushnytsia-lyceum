@@ -1,0 +1,113 @@
+/*
+ * Документ Word (.docx) без бібліотек: шапка з грифом «ЗАТВЕРДЖУЮ», заголовок, таблиці, підписи.
+ * .docx — це ZIP-архів із кількох XML-файлів; тут архів без стиснення, цього досить для Word, LibreOffice і Google Документів.
+ * Працює в браузері й у Node (для тестів).
+ *
+ * build({ landscape, blocks: [
+ *   { type: "head", left: [рядки], right: [рядки] }        — дві колонки без рамок (заклад | гриф «ЗАТВЕРДЖУЮ»)
+ *   { type: "p", text, bold, size (пт), align: "left|center|right", before, after (пт) }
+ *   { type: "table", widths: [частки], head: [клітинки], rows: [[клітинки]], size (пт), align: [вирівнювання колонок] }
+ *   { type: "sign", role, name }                            — «Посада ____________ Ім'я ПРІЗВИЩЕ»
+ * ] }) → Uint8Array
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.ZaminyDocx = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  const enc = new TextEncoder();
+  const x = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+
+  // ---------- ZIP (без стиснення) ----------
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  function zip(files, when) {
+    const d = when || new Date();
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const parts = [], central = [];
+    let offset = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+      const lh = new Uint8Array(30 + name.length), v = new DataView(lh.buffer);
+      v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
+      v.setUint16(10, time, true); v.setUint16(12, date, true); v.setUint32(14, crc, true); v.setUint32(18, data.length, true); v.setUint32(22, data.length, true);
+      v.setUint16(26, name.length, true); v.setUint16(28, 0, true); lh.set(name, 30);
+      const ch = new Uint8Array(46 + name.length), w = new DataView(ch.buffer);
+      w.setUint32(0, 0x02014b50, true); w.setUint16(4, 20, true); w.setUint16(6, 20, true); w.setUint16(8, 0x0800, true); w.setUint16(10, 0, true);
+      w.setUint16(12, time, true); w.setUint16(14, date, true); w.setUint32(16, crc, true); w.setUint32(20, data.length, true); w.setUint32(24, data.length, true);
+      w.setUint16(28, name.length, true); w.setUint32(42, offset, true); ch.set(name, 46);
+      parts.push(lh, data); central.push(ch);
+      offset += lh.length + data.length;
+    }
+    const cd = central.reduce((s, c) => s + c.length, 0), end = new Uint8Array(22), e = new DataView(end.buffer);
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cd, true); e.setUint32(16, offset, true);
+    const out = new Uint8Array(offset + cd + 22);
+    let p = 0;
+    for (const a of [...parts, ...central, end]) { out.set(a, p); p += a.length; }
+    return out;
+  }
+
+  // ---------- WordprocessingML ----------
+  const tw = (pt) => Math.round(pt * 20);
+  function runs(text, o) {
+    const pr = (o.bold ? "<w:b/><w:bCs/>" : "") + (o.italic ? "<w:i/>" : "") + (o.size ? `<w:sz w:val="${Math.round(o.size * 2)}"/><w:szCs w:val="${Math.round(o.size * 2)}"/>` : "");
+    return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}${String(text == null ? "" : text).split("\n").map((line, i) => (i ? "<w:br/>" : "") + `<w:t xml:space="preserve">${x(line)}</w:t>`).join("")}</w:r>`;
+  }
+  function para(text, o) {
+    o = o || {};
+    const ppr = (o.align && o.align !== "left" ? `<w:jc w:val="${o.align === "right" ? "right" : o.align === "center" ? "center" : "both"}"/>` : "") +
+      (o.before || o.after ? `<w:spacing w:before="${tw(o.before || 0)}" w:after="${tw(o.after || 0)}"/>` : "") + (o.keep ? "<w:keepNext/>" : "") + (o.tabs || "");
+    return `<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ""}${o.raw || runs(text, o)}</w:p>`;
+  }
+  const BORDERS = (sz) => `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((b) => `<w:${b} w:val="${sz ? "single" : "nil"}" w:sz="${sz || 0}" w:space="0" w:color="000000"/>`).join("")}</w:tblBorders>`;
+  function table(t, width) {
+    const sum = t.widths.reduce((a, b) => a + b, 0), cols = t.widths.map((w) => Math.floor((w / sum) * width));
+    const size = t.size || 10, al = t.align || [];
+    const cell = (v, i, head) => `<w:tc><w:tcPr><w:tcW w:w="${cols[i]}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="E7E7E7"/>' : ""}<w:vAlign w:val="${head ? "center" : "top"}"/></w:tcPr>${para(v, { size, bold: head, align: head ? "center" : al[i] })}</w:tc>`;
+    const row = (r, head) => `<w:tr><w:trPr><w:cantSplit/>${head ? "<w:tblHeader/>" : ""}</w:trPr>${r.map((v, i) => cell(v, i, head)).join("")}</w:tr>`;
+    return `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/>${BORDERS(t.borders === false ? 0 : 4)}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="57" w:type="dxa"/><w:right w:w="57" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+      `<w:tblGrid>${cols.map((c) => `<w:gridCol w:w="${c}"/>`).join("")}</w:tblGrid>${t.head ? row(t.head, true) : ""}${t.rows.map((r) => row(r, false)).join("")}</w:tbl>`;
+  }
+  function head(h, width) {
+    const left = Math.round(width * 0.55), right = width - left;
+    const col = (lines, w, al) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${(lines.length ? lines : [""]).map((l, i) => para(typeof l === "string" ? l : l.text, { bold: typeof l === "object" && l.bold, size: 12, align: al, after: i === lines.length - 1 ? 0 : 1 })).join("")}</w:tc>`;
+    return `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/>${BORDERS(0)}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="${left}"/><w:gridCol w:w="${right}"/></w:tblGrid>` +
+      `<w:tr>${col(h.left || [], left, "left")}${col(h.right || [], right, "left")}</w:tr></w:tbl>`;
+  }
+  function sign(sg, width) {
+    // посада зліва, риска для підпису й ім'я — на табуляціях праворуч
+    const p1 = Math.round(width * 0.62), p2 = Math.round(width * 0.8);
+    return para("", { before: 18, tabs: `<w:tabs><w:tab w:val="left" w:pos="${p1}"/><w:tab w:val="left" w:pos="${p2}"/></w:tabs>`,
+      raw: runs(sg.role || "", { size: 12 }) + "<w:r><w:tab/></w:r>" + runs("____________", { size: 12 }) + "<w:r><w:tab/></w:r>" + runs(sg.name || "", { size: 12 }) });
+  }
+
+  function build(doc) {
+    const land = !!doc.landscape;
+    const W = land ? 16838 : 11906, H = land ? 11906 : 16838, ML = 1134, MR = 567, MT = 850, MB = 850;
+    const width = W - ML - MR;
+    const body = (doc.blocks || []).map((b) => {
+      if (b.type === "head") return head(b, width) + para("", { after: 4 });
+      if (b.type === "table") return table(b, width) + para("", {});
+      if (b.type === "sign") return sign(b, width);
+      return para(b.text, b);
+    }).join("");
+    const sect = `<w:sectPr><w:pgSz w:w="${W}" w:h="${H}"${land ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${MT}" w:right="${MR}" w:bottom="${MB}" w:left="${ML}" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr>`;
+    const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="uk-UA" w:eastAsia="uk-UA" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
+      `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
+    const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(doc.title || "")}</dc:title><dc:language>uk-UA</dc:language><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`;
+    return zip([
+      { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>` },
+      { name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>` },
+      { name: "word/_rels/document.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+      { name: "word/document.xml", data: document },
+      { name: "word/styles.xml", data: styles },
+      { name: "docProps/core.xml", data: core },
+    ]);
+  }
+
+  return { build, zip, crc32 };
+});

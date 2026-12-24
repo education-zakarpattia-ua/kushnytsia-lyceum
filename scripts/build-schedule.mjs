@@ -13,6 +13,7 @@
 //   terms:    [{ from: "2026-09-01", to: "2026-12-25" }]   навчальні періоди (для календарів)
 //   holidays: [{ name, from, to }]   канікули й вихідні
 //   firstVariant: 1 або 2 — з якого тижня починається перший навчальний тиждень
+//   bellsShort: [{ from, to }]   дзвінки скорочених уроків; shortDays: [{ date, note }] — дні зі скороченими уроками
 //
 // Якщо в паралелі один клас, він називається номером: «7» (адреса розкладу #rozklad-7, календар calendar/7.ics);
 // якщо кілька — «7-А», «7-Б» (#rozklad-7a, calendar/7a.ics).
@@ -78,8 +79,16 @@ for (const p of parsed) {
 classes.sort((a, b) => a.grade - b.grade || a.letter.localeCompare(b.letter, "uk"));
 classes.forEach((c) => { delete c.grade; delete c.letter; });
 
-const bells = (src.bells || []).map((b) => [str(b.from), str(b.to)]).filter((b) => /^\d{1,2}:\d{2}$/.test(b[0]) && /^\d{1,2}:\d{2}$/.test(b[1]))
+const bellList = (list) => (list || []).map((b) => [str(b.from), str(b.to)]).filter((b) => /^\d{1,2}:\d{2}$/.test(b[0]) && /^\d{1,2}:\d{2}$/.test(b[1]))
   .map((b) => b.map((t) => t.padStart(5, "0")));
+const bells = bellList(src.bells);
+// скорочені уроки: якщо дзвінків для них не задано — уроки по 35 хв з тими самими перервами
+const hm = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; }, fmt = (x) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+let bellsShort = bellList(src.bellsShort);
+if (!bellsShort.length && bells.length) {
+  let t = hm(bells[0][0]);
+  bellsShort = bells.map((b, i) => { const r = [fmt(t), fmt(t + 35)]; if (i + 1 < bells.length) t += 35 + hm(bells[i + 1][0]) - hm(b[1]); return r; });
+}
 const maxLessons = Math.max(0, ...classes.flatMap((c) => Object.values(c.days).map((d) => d.length)));
 if (maxLessons > bells.length) problems.push(`у розкладі є ${maxLessons}-й урок, а дзвінків задано лише ${bells.length}`);
 const date = (x) => str(x).slice(0, 10);
@@ -106,6 +115,9 @@ const out = {
   terms: (src.terms || []).map((t) => ({ from: date(t.from), to: date(t.to) })).filter((t) => t.from && t.to),
   holidays: (src.holidays || []).map((h) => ({ from: date(h.from), to: date(h.to || h.from), ...(str(h.name) && { name: str(h.name) }) })).filter((h) => h.from),
   firstVariant: Number(src.firstVariant) === 2 ? 2 : 1,
+  bellsShort,
+  shortDays: (src.shortDays || []).map((x) => ({ date: date(x.date), ...(str(x.note) && { note: str(x.note) }) })).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.date))
+    .sort((a, b) => a.date.localeCompare(b.date)).filter((x, i, a) => !i || a[i - 1].date !== x.date),
   calendars: true,
   classes,
   teachers,

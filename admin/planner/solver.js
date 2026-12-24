@@ -38,13 +38,17 @@
     bal: 4,         // нерівномірність днів класу (квадрат відхилення від середнього)
     rep: 60,        // предмет двічі на день (коли годин не більше, ніж днів)
     hardSubj: 1.5,  // складний предмет першим чи пізніми уроками
+    shape: 3,       // найбільше навантаження класу — у вівторок і середу (санітарний регламент, додаток 7)
     single: 4,      // у вчителя лише один урок за день
     undes: 8,       // небажаний для вчителя час
     tmax: 10,       // понад бажаний максимум уроків вчителя на день (за кожен урок)
     dbl: 12,        // спарений урок розірвано
   };
-  // Наскільки поганий складний предмет на кожному уроці (з нуля): 1-й урок, 2–4-й — добре, далі гірше.
+  // Наскільки поганий складний предмет на кожному уроці (з нуля): 5–11 класи — 2–4-й урок добре, далі гірше;
+  // 1–4 класи — 2–3-й урок (санітарний регламент, додаток 7).
   const POS_HARD = [1, 0, 0, 0, 0.3, 0.7, 1.2, 2, 3, 4, 5, 6, 7, 8];
+  const POS_HARD_PRIMARY = [1, 0, 0, 0.4, 0.8, 1.2, 2, 3, 4, 5, 6, 7, 8, 9];
+  const posHard = (h, p) => ((h === 2 ? POS_HARD_PRIMARY : POS_HARD)[p] || 0);
   const H_HI = 1000;   // вага жорсткого порушення наприкінці пошуку
   const H_LO = 40;     // на початку: дозволяє тимчасово «проходити крізь» накладки
   const CLOSURE_LIMIT = 10;
@@ -110,7 +114,7 @@
     this.aMax = new Int16Array(A); this.aDbl = new Uint8Array(A); this.aHard = new Uint8Array(A);
     for (let a = 0; a < A; a++) {
       const x = prob.acts[a];
-      this.aMax[a] = x.maxDay > 0 ? x.maxDay : 1; this.aDbl[a] = x.double ? 1 : 0; this.aHard[a] = x.hard ? 1 : 0;
+      this.aMax[a] = x.maxDay > 0 ? x.maxDay : 1; this.aDbl[a] = x.double ? 1 : 0; this.aHard[a] = x.hard ? (x.primary ? 2 : 1) : 0;
     }
 
     // уроки
@@ -159,7 +163,7 @@
               if (v === 2) h++; else if (v === 1) sc += wt.undes * this.invW;
             }
           }
-          if (this.aHard[pt.a]) sc += wt.hardSubj * (POS_HARD[p] || 0) * this.invW;
+          if (this.aHard[pt.a]) sc += wt.hardSubj * posHard(this.aHard[pt.a], p) * this.invW;
         }
         this.uH[u * S + s] = h; this.uS[u * S + s] = sc;
       }
@@ -169,6 +173,7 @@
     this.slot = new Int32Array(U).fill(-1);
     this.cnt = new Int16Array(R * W * S);
     this.dayN = new Int16Array(R * W * D);
+    this.dayH = new Int16Array(R * W * D); // складні уроки за день (для навантаження класу за днями)
     this.aCnt = new Int16Array(A * W * D);
     this.at = new Array(C * S); for (let i = 0; i < C * S; i++) this.at[i] = [];
     // кеш вартостей
@@ -201,6 +206,7 @@
       for (let j = 0; j < res.length; j++) {
         const rw = res[j] * W + w;
         this.cnt[rw * S + s]--; this.dayN[rw * D + d]--;
+        if (this.aHard[pt.a]) this.dayH[rw * D + d]--;
       }
       this.aCnt[(pt.a * W + w) * D + d]--;
     }
@@ -223,6 +229,7 @@
       for (let j = 0; j < res.length; j++) {
         const rw = res[j] * W + w;
         this.cnt[rw * S + s]++; this.dayN[rw * D + d]++;
+        if (this.aHard[pt.a]) this.dayH[rw * D + d]++;
       }
       this.aCnt[(pt.a * W + w) * D + d]++;
     }
@@ -271,7 +278,9 @@
         for (let d = 0; d < D; d++) { const x = this.dayN[b + d] - mean; s += x * x; }
       }
       s *= wt.bal * this.invW;
-    } else if (kind === TEACHER) {
+    }
+    if (kind === CLASS && wt.shape) s += this.shapeOf(r) * wt.shape * this.invW;
+    if (kind === TEACHER) {
       const m = this.method[r];
       if (m !== -2 && wt.method) {
         let minL = 1e9, load = 0;
@@ -285,6 +294,20 @@
       }
     }
     this.c2H[r] = 0; this.c2S[r] = s;
+  };
+
+  // навантаження класу за днями (урок — 1, складний — 2): найбільше має бути у вівторок і середу, у понеділок
+  // і п'ятницю — не більше, ніж у ці дні, у четвер — не більше за найважчий з них (санітарний регламент, додаток 7)
+  E.dayLoad = function (r, w, d) { const k = (r * this.W + w) * this.D + d; return this.dayN[k] + this.dayH[k]; };
+  E.shapeOf = function (r) {
+    if (this.D < 5) return 0;
+    let s = 0;
+    for (let w = 0; w < this.W; w++) {
+      const L = (d) => this.dayLoad(r, w, d), tue = L(1), wed = L(2), lo = Math.min(tue, wed), hi = Math.max(tue, wed);
+      s += Math.max(0, L(0) - lo) + Math.max(0, L(4) - lo) + Math.max(0, L(3) - hi);
+      if (this.D > 5) s += Math.max(0, L(5) - lo);
+    }
+    return s;
   };
 
   // дисципліна a, тиждень w, день d: не частіше, ніж треба; спарені — поруч
@@ -627,9 +650,9 @@
     const out = {
       hard: this.totH, soft: this.totS,
       conflicts: { class: 0, teacher: 0, room: 0 }, classGaps: 0, classOver: 0, forbidden: 0, offBooked: 0,
-      parts: { gaps: 0, method: 0, balance: 0, repeat: 0, hardSubj: 0, single: 0, undesirable: 0, teacherMax: 0, double: 0 },
+      parts: { gaps: 0, method: 0, balance: 0, shape: 0, repeat: 0, hardSubj: 0, single: 0, undesirable: 0, teacherMax: 0, double: 0 },
       windows: 0, teachersWithWindows: 0, maxWindow: 0, methodWanted: 0, methodOk: 0,
-      repeats: 0, hardSubjBad: 0, brokenDoubles: 0,
+      repeats: 0, hardSubjBad: 0, brokenDoubles: 0, shapeBad: 0,
       teachers: [], classes: [],
     };
     const mask = (r, w, d) => {
@@ -662,8 +685,15 @@
           days.push(W === 1 ? row[0] : row);
         }
         this.evalRes(r);
-        out.parts.balance += this.c2S[r];
-        out.classes.push({ r, days, gaps });
+        const shape = this.shapeOf(r) * wt.shape * this.invW;
+        out.parts.shape += shape;
+        out.parts.balance += this.c2S[r] - shape;
+        // навантаження за днями (урок — 1, складний — 2) і чи найбільше воно у вівторок і середу
+        const load = [];
+        for (let d = 0; d < D; d++) { let l = 0; for (let w = 0; w < W; w++) l += this.dayLoad(r, w, d); load.push(l / W); }
+        const off = this.shapeOf(r) / W;
+        if (off > 0) out.shapeBad++;
+        out.classes.push({ r, days, gaps, load, shapeOff: off });
       } else if (kind === TEACHER) {
         const days = [], win = [];
         let windows = 0, maxRun = 0, single = 0, overMax = 0, total = 0;
@@ -717,8 +747,8 @@
       for (let w = 0; w < W; w++) {
         const pt = this.parts[u][w];
         if (!pt) continue;
-        if (this.aHard[pt.a] && (POS_HARD[p] || 0) >= 1) out.hardSubjBad += 1 / W;
-        out.parts.hardSubj += this.aHard[pt.a] ? wt.hardSubj * (POS_HARD[p] || 0) * this.invW : 0;
+        if (this.aHard[pt.a] && posHard(this.aHard[pt.a], p) >= 1) out.hardSubjBad += 1 / W;
+        out.parts.hardSubj += this.aHard[pt.a] ? wt.hardSubj * posHard(this.aHard[pt.a], p) * this.invW : 0;
       }
       // небажаний час = стала вартість мінус складність
     }
@@ -761,7 +791,7 @@
         eng = new Engine(m.problem);
         eng.init(m.init, m.seed);
       } catch (err) {
-        scope.postMessage({ type: "error", message: String((err && err.message) || err) });
+        scope.postMessage({ type: "error", id: m.id, message: String((err && err.message) || err) });
         return;
       }
       const st = eng.search({ timeLimit: m.timeLimit, seed: m.seed });
@@ -772,18 +802,18 @@
         const t = Date.now();
         if (st.done || t - lastPost > 200) {
           lastPost = t;
-          const info = { type: "progress", iter: st.iter, bestH: st.bestH, bestS: st.bestS, hard: eng.totH, soft: eng.totS };
+          const info = { type: "progress", id: m.id, iter: st.iter, bestH: st.bestH, bestS: st.bestS, hard: eng.totH, soft: eng.totS };
           if (t - lastBestPost > 1500 || st.done) { info.best = Array.from(st.best); lastBestPost = t; }
           scope.postMessage(info);
         }
         if (!st.done) setTimeout(tick, 0);
         else {
           eng.load(st.best);
-          scope.postMessage({ type: "done", slots: Array.from(eng.slot), report: eng.report(), iter: st.iter, stopped: my.stop });
+          scope.postMessage({ type: "done", id: m.id, slots: Array.from(eng.slot), report: eng.report(), iter: st.iter, stopped: my.stop });
           if (job === my) job = null;
         }
       };
-      scope.postMessage({ type: "start", hard: eng.totH, soft: eng.totS });
+      scope.postMessage({ type: "start", id: m.id, hard: eng.totH, soft: eng.totS });
       setTimeout(tick, 0);
     };
   }

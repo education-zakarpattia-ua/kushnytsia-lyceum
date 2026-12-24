@@ -1,5 +1,6 @@
-// Доступ до планувальника: лише для тих, хто увійшов в адмін-панель сайту (вхід через GitHub)
-// і має право змінювати репозиторій сайту. Решта бачить лише запрошення увійти.
+// Доступ до планувальника (і до сторінки «Заміни уроків»): лише для тих, хто увійшов в адмін-панель сайту
+// (вхід через GitHub) і має право змінювати репозиторій сайту. Решта бачить лише запрошення увійти.
+// Інша сторінка підключає цей файл з атрибутами data-title (назва) і data-scripts (які скрипти завантажити).
 // Сам планувальник даних не містить: він бере відкриті дані сайту. Проєкт, з яким працюють,
 // зберігається в браузері, а «Зберегти» кладе варіант у репозиторій зашифрованим спільним паролем
 // (окрема гілка, див. variants.js); на сайт розклад потрапляє лише після «Опублікувати на сайті».
@@ -8,7 +9,9 @@
   const FALLBACK_REPO = "education-zakarpattia-ua/kushnytsia-lyceum";
   // де адмін-панель (Sveltia CMS, сумісна з Decap CMS) зберігає вхід
   const USER_KEYS = ["sveltia-cms.user", "decap-cms-user", "netlify-cms-user"];
-  const SCRIPTS = ["model.js", "solver.js", "variants.js", "app.js"];
+  const me = document.currentScript;
+  const SCRIPTS = me && me.dataset.scripts ? me.dataset.scripts.split(/\s+/).filter(Boolean) : ["model.js", "solver.js", "variants.js", "clubs.js", "curriculum.js", "app.js"];
+  const TITLE = (me && me.dataset.title) || "Планувальник розкладу";
   const main = document.getElementById("main");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -61,14 +64,14 @@
     const retry = (cls, text) => `<button class="btn ${cls}" type="button" data-gate="retry">${text}</button>`;
     const v = {
       checking: ["Перевірка доступу…", "", ""],
-      signin: ["Планувальник розкладу — для адміністраторів сайту",
+      signin: [`${esc(TITLE)} — для адміністраторів сайту`,
         "Увійдіть в адмін-панель сайту (той самий вхід через GitHub, що й для новин і розкладу). Щойно вхід виконано, ця сторінка відкриється сама.",
         admin("primary", "Увійти в адмін-панель") + retry("", "Я вже увійшов(-ла)")],
       expired: ["Вхід застарів",
         "Увійдіть в адмін-панель ще раз — після цього ця сторінка відкриється сама.",
         admin("primary", "Увійти в адмін-панель") + retry("", "Перевірити ще раз")],
       noperm: ["Немає доступу",
-        `Обліковий запис GitHub${who} не має права змінювати сайт ліцею, тому планувальник для нього закритий. Попросіть адміністратора сайту додати вас до репозиторію або увійдіть іншим обліковим записом.`,
+        `Обліковий запис GitHub${who} не має права змінювати сайт ліцею, тому цей розділ для нього закритий. Попросіть адміністратора сайту додати вас до репозиторію або увійдіть іншим обліковим записом.`,
         admin("", "Адмін-панель") + retry("primary", "Перевірити ще раз")],
       network: ["Не вдалося перевірити доступ",
         "GitHub не відповідає або немає інтернету. Спробуйте ще раз за хвилину.",
@@ -98,7 +101,8 @@
     if (res.state === "ok") {
       opened = true;
       window.removeEventListener("storage", onStorage);
-      document.querySelector(".top .actions").hidden = false; // вкладки й назву проєкту показує app.js
+      const acts = document.querySelector(".top .actions");
+      if (acts) acts.hidden = false; // вкладки й назву проєкту показує app.js
       // для збереження варіантів і публікації (variants.js): той самий вхід, що й в адмін-панелі
       window.PlannerGH = { repo: res.repo, branch: res.branch, login: () => res.login || "", token: () => (account() || {}).token || "" };
       load(0);

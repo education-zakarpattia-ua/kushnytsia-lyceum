@@ -535,6 +535,21 @@ ul.honor-ach { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .res a span { color: var(--muted); font-size: 14px; display: block; }
 .res .none { color: var(--muted); }
 .calbox { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); display: grid; gap: 12px; }
+/* гуртки, секції та ГПД під розкладом (адмін-панель → «Гуртки, секції та ГПД») */
+.clubsbox { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.clubsbox h2 { font: 700 20px/1.2 var(--f-display); margin: 0 0 12px; letter-spacing: 0; text-transform: none; }
+.clubsbox .cweek { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.clubsbox .cday h3 { font: 600 14px/1.3 var(--f-body); margin: 0 0 6px; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.clubsbox .cday.today h3 { color: var(--accent); }
+.clubsbox .cday.empty { display: block; }
+.clubsbox ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.clubsbox li { border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); border-radius: 8px; padding: 6px 9px; font-size: 14px; line-height: 1.35; }
+.clubsbox li.gpd { border-left-color: var(--sun); background: color-mix(in srgb, var(--sun) 14%, var(--surface)); }
+.clubsbox li b { display: block; font-variant-numeric: tabular-nums; }
+.clubsbox li small { display: block; color: var(--muted); font-size: 13px; }
+.clubsbox .none { color: var(--muted); font-size: 14px; }
+.clubsbox .cfoot { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+@media (max-width: 820px) { .clubsbox .cweek { grid-template-columns: 1fr; } .clubsbox .cday.empty { display: none; } }
 .calbox p { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
 .calbox h3 { font-size: 17px; }
 .calbox .btns .btn { min-height: 42px; padding: 0 18px; font-size: 14px; }
@@ -672,6 +687,23 @@ footer .fbottom a:hover { color: var(--accent); }
 .varnote button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0 0 0 6px; text-decoration: underline; cursor: pointer; }
 .sched td.col-today, .sched th.col-today { background: color-mix(in srgb, var(--sun) 16%, var(--surface)); }
 .sched td.now { background: color-mix(in srgb, var(--sun) 42%, var(--surface)); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+/* заміни уроків (сторінка «Заміни уроків» в адмін-панелі → zaminy.json) */
+.sched td.sub:not(.now) { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.sched td.cancel:not(.now) { background: color-mix(in srgb, var(--alert) 7%, var(--surface)); }
+.sched td.cancel s, .sched td .tl.out s { color: var(--muted); }
+.sched td small.subnote { color: var(--accent); font-weight: 600; }
+.sched td.cancel small.subnote, .sched td .tl.out small.subnote { color: var(--alert); }
+.subsbox { margin: 0 0 18px; padding: 14px 18px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.subsbox h2 { font: 700 20px/1.2 var(--f-display); margin: 0 0 4px; letter-spacing: 0; text-transform: none; }
+.subsbox h3 { font: 600 15px/1.3 var(--f-body); margin: 10px 0 4px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.subsbox ul { margin: 0; padding-left: 18px; }
+.subsbox li { margin: 3px 0; }
+.legend .c { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border: 1px solid var(--line); }
+/* скорочені уроки (адмін-панель → «Розклад уроків» → «Дні зі скороченими уроками») */
+.subsbox.shortbox { border-color: color-mix(in srgb, var(--sun) 65%, var(--line)); background: color-mix(in srgb, var(--sun) 16%, var(--surface)); }
+.shortbox p { margin: 2px 0; }
+.sched th small.shortmark { display: block; font-weight: 600; color: var(--sun-ink); background: color-mix(in srgb, var(--sun) 45%, transparent); border-radius: 6px; padding: 0 6px; margin-top: 3px; width: fit-content; }
+#schedule .note.shortnote { background: color-mix(in srgb, var(--sun) 22%, var(--surface)); border-radius: 10px; padding: 8px 12px; color: var(--ink); }
 .general td, .general th { min-width: 118px; }
 .byclass td, .byclass th { min-width: 130px; }
 .empty { padding: 28px; color: var(--muted); }
@@ -1652,7 +1684,7 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-23T02:00:38.152Z",
+  "updated": "2026-12-23T22:00:27.592Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
@@ -3822,7 +3854,7 @@ footer .fbottom a:hover { color: var(--accent); }
 <script type="application/json" id="data-streets.json">["Шкільна", "Гірська", "Перемоги", "Раковий", "Центральна", "Набережна", "Пушкіна", "Вовчий", "Лесі Українки", "Українська", "Молодіжна", "Зелена", "Садова", "Шевченка", "Лужок", "Лісова", "Фізкультурна", "Першотравнева"]</script>
 <script type="application/json" id="data-schedule.json">{
  "sample": false,
- "updated": "2026-12-18",
+ "updated": "2026-12-24",
  "days": [
   "Понеділок",
   "Вівторок",
@@ -3892,6 +3924,49 @@ footer .fbottom a:hover { color: var(--accent); }
   }
  ],
  "firstVariant": 1,
+ "bellsShort": [
+  [
+   "08:00",
+   "08:35"
+  ],
+  [
+   "08:40",
+   "09:15"
+  ],
+  [
+   "09:20",
+   "09:55"
+  ],
+  [
+   "10:20",
+   "10:55"
+  ],
+  [
+   "11:00",
+   "11:35"
+  ],
+  [
+   "11:40",
+   "12:15"
+  ],
+  [
+   "12:20",
+   "12:55"
+  ],
+  [
+   "13:00",
+   "13:35"
+  ]
+ ],
+ "shortDays": [
+  {
+   "date": "2026-12-24"
+  },
+  {
+   "date": "2026-12-25",
+   "note": "Різдво"
+  }
+ ],
  "calendars": true,
  "classes": [
   {
@@ -8455,7 +8530,33 @@ footer .fbottom a:hover { color: var(--accent); }
  "Випуск {y} року": "Class of {y}",
  "Дивитися {n} фото →": "View {n} photos →",
  "Детальніше →": "Details →",
- "Усі випускники ({n}) →": "All alumni ({n}) →"
+ "Усі випускники ({n}) →": "All alumni ({n}) →",
+ "Заміна": "Substitution",
+ "Заміни уроків": "Lesson substitutions",
+ "Завтра": "Tomorrow",
+ "Урок не проводиться": "No lesson",
+ "урок не проводиться": "no lesson",
+ "Група {w}: урок не проводиться": "Group of {w}: no lesson",
+ "Заміна замість {w}": "Substitute for {w}",
+ "за розкладом: {s}": "scheduled: {s}",
+ "Замінює {t}": "Substitute: {t}",
+ "замінює {t}": "substitute: {t}",
+ "заміна замість {w}": "substituting for {w}",
+ "замість {w}": "instead of {w}",
+ "заміна": "substitution",
+ "Сьогодні скорочені уроки": "Shortened lessons today",
+ "Скорочені уроки: {d}": "Shortened lessons: {d}",
+ "У таблиці — скорочені дзвінки.": "The table shows the shortened bell times.",
+ "скорочені уроки": "shortened lessons",
+ "Скорочені уроки": "Shortened lessons",
+ "Завтра скорочені уроки": "Shortened lessons tomorrow",
+ "Дзвінки: {b}": "Bell times: {b}",
+ "Гуртки, секції та ГПД": "Clubs, sections and after-school care",
+ "Гуртки, секції та ГПД для {c}": "Clubs, sections and after-school care for {c}",
+ "Гуртки й ГПД: {t}": "Clubs and after-school care: {t}",
+ "ГПД ({c})": "After-school group ({c})",
+ "ГПД починається одразу після уроків.": "After-school care starts right after lessons.",
+ "Усі гуртки та секції": "All clubs and sections"
 }</script>
 <!--/I18N-->
 <script>
@@ -8748,6 +8849,7 @@ window.__sheetOr = function (name, fallback) {
           <tbody id="schedBody"></tbody>
         </table>
       </div>
+      <p class="note shortnote" id="bellsShortNote" hidden></p>
       <!-- УВАГА: час дзвінків орієнтовний. Сторінка зі старого сайту не завантажилася; внесіть актуальні дані в масив BELLS у скрипті нижче. -->
       <p class="note">Уточнюйте розклад дзвінків у приймальні: (031-44) 73-393.</p>
     </div>
@@ -8887,9 +8989,12 @@ window.__sheetOr = function (name, fallback) {
       </div>
     </div>
 
+    <section class="subsbox shortbox" id="shortBox" aria-live="polite" hidden></section>
+    <section class="subsbox" id="subsBox" aria-live="polite" hidden></section>
     <p class="clsinfo" id="clsInfo" hidden></p>
     <div class="sched" id="sched" tabindex="0" aria-live="polite"></div>
-    <div class="legend"><span><i class="a"></i>Урок зараз</span><span><i class="b"></i>Сьогодні</span><span id="upd"></span></div>
+    <div class="legend"><span><i class="a"></i>Урок зараз</span><span><i class="b"></i>Сьогодні</span><span id="lgSub" hidden><i class="c"></i>Заміна</span><span id="upd"></span></div>
+    <section class="clubsbox" id="clubsBox" aria-labelledby="clubsTitle" hidden></section>
     <div class="calbox" id="calBox" hidden>
       <h3 id="calTitle">Розклад у вашому календарі</h3>
       <p id="calText">Підпишіться на календар класу, і розклад з'явиться в телефоні та сам оновлюватиметься, коли ліцей його змінить. Google Календар може оновлювати підписки з затримкою до доби.</p>
@@ -9057,24 +9162,40 @@ window.__sheetOr = function (name, fallback) {
   ];
   function mins(s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; }
 
+  // скорочені уроки: дзвінки й дні з розкладу (адмін-панель → «Розклад уроків»)
+  var SHORT = { bells: null, days: {} }, shownBells = null;
+  function bellsOn(ymd) { return SHORT.bells && ymd && Object.prototype.hasOwnProperty.call(SHORT.days, ymd) ? SHORT.bells : BELLS; }
   // таблиця розкладу
   var tb = document.getElementById("schedBody");
   function buildBells() {
   tb.textContent = "";
-  BELLS.forEach(function (b, i) {
+  var today = ymdKyiv(new Date()), B = bellsOn(today), note = document.getElementById("bellsShortNote");
+  shownBells = B;
+  if (note) {
+    var soon = Object.keys(SHORT.days).sort().filter(function (x) { return x >= today && x <= dayAdd(today, 7); })[0];
+    note.hidden = !SHORT.bells || !soon;
+    if (!note.hidden) {
+      var label = soon === today ? _t("Сьогодні скорочені уроки") : _tf("Скорочені уроки: {d}", { d: new Date(soon + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }) });
+      note.textContent = label + (SHORT.days[soon] ? " — " + SHORT.days[soon] : "") + (soon === today ? ". " + _t("У таблиці — скорочені дзвінки.") : ": " + SHORT.bells.map(function (b, i) { return (i + 1) + ") " + b[0] + "–" + b[1]; }).join(", "));
+    }
+  }
+  B.forEach(function (b, i) {
     var tr = document.createElement("tr");
     tr.id = "lesson" + i;
-    var gap = i < BELLS.length - 1 ? _tf("{n} хв", { n: mins(BELLS[i + 1][0]) - mins(b[1]) }) : "—";
+    var gap = i < B.length - 1 ? _tf("{n} хв", { n: mins(B[i + 1][0]) - mins(b[1]) }) : "—";
     [String(i + 1), b[0], b[1], gap].forEach(function (v, k) {
       var td = document.createElement("td"); if (k) td.className = "t"; td.textContent = v; tr.appendChild(td);
     });
     tb.appendChild(tr);
   });
   }
-  buildBells();
   loadData("schedule.json").then(function (d) {
     if (d) CAL = { terms: d.terms || [], holidays: d.holidays || [] };
-    if (d && d.bells && d.bells.length) { BELLS = d.bells; buildBells(); }
+    if (d && d.bells && d.bells.length) BELLS = d.bells;
+    SHORT.bells = d && d.bellsShort && d.bellsShort.length ? d.bellsShort : null;
+    SHORT.days = {};
+    ((d && d.shortDays) || []).forEach(function (x) { if (x && x.date) SHORT.days[x.date] = x.note || ""; });
+    buildBells();
     tick();
   }).catch(function () {});
 
@@ -9115,6 +9236,8 @@ window.__sheetOr = function (name, fallback) {
   }
   function tick() {
     var n = nowKyiv(), el = function (id) { return document.getElementById(id); };
+    var B = bellsOn(ymdKyiv(new Date()));
+    if (B !== shownBells) buildBells();
     el("clock").textContent = n.label;
     window.__hush(document.querySelector("a.bell"), n.t);
     var weekend = /сб|нд/i.test(n.wd), today = ymdKyiv(new Date());
@@ -9125,31 +9248,31 @@ window.__sheetOr = function (name, fallback) {
       var hol = within(today, CAL && CAL.holidays), nd = today, k = 0;
       do { nd = dayAdd(nd, 1); k++; } while (!schoolDay(nd) && k < 120);
       setBig("—", ""); fill.style.width = "0"; bar.removeAttribute("aria-valuenow"); next.textContent = "";
-      if (weekend && !hol && k <= 2) { state.textContent = _tf("Сьогодні вихідний. Уроки у понеділок о {t}.", { t: BELLS[0][0] }); return; }
+      if (weekend && !hol && k <= 2) { state.textContent = _tf("Сьогодні вихідний. Уроки у понеділок о {t}.", { t: bellsOn(nd)[0][0] }); return; }
       state.textContent = hol ? _t(hol.name || "Канікули") : weekend ? _t("Сьогодні вихідний.") : _t("Сьогодні уроків немає.");
-      if (k < 120) next.textContent = _tf("Наступні уроки: {d}, о {t}", { d: new Date(nd + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }), t: BELLS[0][0] });
+      if (k < 120) next.textContent = _tf("Наступні уроки: {d}, о {t}", { d: new Date(nd + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }), t: bellsOn(nd)[0][0] });
       return;
     }
     var cur = -1, brk = -1;
-    BELLS.forEach(function (b, i) {
+    B.forEach(function (b, i) {
       if (n.t >= mins(b[0]) && n.t < mins(b[1])) cur = i;
-      else if (i < BELLS.length - 1 && n.t >= mins(b[1]) && n.t < mins(BELLS[i + 1][0])) brk = i;
+      else if (i < B.length - 1 && n.t >= mins(b[1]) && n.t < mins(B[i + 1][0])) brk = i;
     });
     if (cur >= 0) {
-      var s = mins(BELLS[cur][0]), e = mins(BELLS[cur][1]), left = e - n.t, pct = Math.round((n.t - s) / (e - s) * 100);
+      var s = mins(B[cur][0]), e = mins(B[cur][1]), left = e - n.t, pct = Math.round((n.t - s) / (e - s) * 100);
       setBig(String(cur + 1), _t("урок"));
       state.textContent = _tf("До дзвінка {n} хв", { n: left });
       fill.style.width = pct + "%"; bar.setAttribute("aria-valuenow", pct);
-      next.textContent = BELLS[cur][0] + " → " + BELLS[cur][1];
+      next.textContent = B[cur][0] + " → " + B[cur][1];
       document.getElementById("lesson" + cur).classList.add("now");
     } else if (brk >= 0) {
-      var nx = mins(BELLS[brk + 1][0]) - n.t, bl = mins(BELLS[brk + 1][0]) - mins(BELLS[brk][1]);
+      var nx = mins(B[brk + 1][0]) - n.t, bl = mins(B[brk + 1][0]) - mins(B[brk][1]);
       setBig(String(nx), _t("хв"));
       state.textContent = _tf("Перерва. Далі {n} урок", { n: brk + 2 });
       fill.style.width = Math.round((bl - nx) / bl * 100) + "%";
-      next.textContent = _tf("Початок о {t}", { t: BELLS[brk + 1][0] });
-    } else if (n.t < mins(BELLS[0][0])) {
-      setBig(BELLS[0][0], ""); state.textContent = _t("Уроки ще не почалися"); fill.style.width = "0"; next.textContent = "";
+      next.textContent = _tf("Початок о {t}", { t: B[brk + 1][0] });
+    } else if (n.t < mins(B[0][0])) {
+      setBig(B[0][0], ""); state.textContent = SHORT.days[ymdKyiv(new Date())] !== undefined && SHORT.bells ? _t("Сьогодні скорочені уроки") : _t("Уроки ще не почалися"); fill.style.width = "0"; next.textContent = "";
     } else {
       setBig("—", ""); state.textContent = _t("Уроки на сьогодні завершено"); fill.style.width = "100%"; next.textContent = "";
     }
@@ -9810,6 +9933,60 @@ window.__sheetOr = function (name, fallback) {
     return { s: s1 === "—" ? "" : s1, alt: s2 === "—" ? _t("немає уроку") : s2, t: whoOf(l, variant), r: (variant === 2 && l.r2) || l.r };
   }
 
+  // ---- заміни уроків (zaminy.json — з адмін-панелі, сторінка «Заміни уроків»): накладаються на дати показаного тижня
+  var SUBS = [], SUBIX = {}, subsAt0 = 0;
+  function loadSubs() {
+    subsAt0 = Date.now();
+    loadData("zaminy.json").then(function (d) {
+      SUBS = ((d && d.items) || []).filter(function (x) { return x && x.d && x.c && +x.n > 0 && x.was && (x.x || x.t); });
+      SUBIX = {};
+      SUBS.forEach(function (x) { var k = x.d + "|" + x.c + "|" + (+x.n); (SUBIX[k] = SUBIX[k] || []).push(x); });
+      if (data && active) render();
+    }).catch(function () {});
+  }
+  loadSubs();
+  function shortN(full) { var w = String(full || "").trim().split(/\s+/); return w.length < 2 ? String(full || "") : w[0] + " " + w.slice(1).map(function (x) { return x.charAt(0) + "."; }).join(" "); }
+  function subsAt(ymd, cid, n) { return (ymd && SUBIX[ymd + "|" + cid + "|" + n]) || []; }
+  // урок із замінами: вчителів, яких замінюють, — на тих, хто замінює; cancel — урок не проводиться зовсім
+  function withSubs(l, subs) {
+    if (!l || !l.s || !subs.length) return l;
+    var out = { s: l.s, alt: l.alt, t: l.t.slice(), r: l.r, subs: [], cancel: false };
+    subs.forEach(function (x) {
+      var i = out.t.indexOf(x.was);
+      if (i < 0) return; // розклад змінився — ця заміна вже не про цей урок
+      if (x.x) out.t.splice(i, 1);
+      else { out.t[i] = x.t; if (l.t.length === 1) { if (x.s) out.s = x.s; if (x.r) out.r = x.r; } }
+      out.subs.push(x);
+    });
+    if (!out.subs.length) return l;
+    // групи об'єднано (замінює вчитель іншої групи) — без повтору імені
+    out.t = out.t.filter(function (x, i) { return out.t.indexOf(x) === i; });
+    out.cancel = !out.t.length;
+    return out;
+  }
+  function subNote(x, orig, partial) {
+    if (x.x) return (partial ? _tf("Група {w}: урок не проводиться", { w: _tn(shortN(x.was)) }) : _t("Урок не проводиться")) + (x.note ? " · " + x.note : "");
+    return _tf("Заміна замість {w}", { w: _tn(shortN(x.was)) }) + (x.s && orig && x.s !== orig ? " · " + _tf("за розкладом: {s}", { s: _t(orig) }) : "") + (x.note ? " · " + x.note : "");
+  }
+  // дата дня тижня (1 — понеділок) у тижні, який зараз показано
+  function dateOfDay(k) {
+    var w = weeks[wsel] || weeks[0], t = ymdKyiv(new Date()), wd = new Date(t + "T12:00:00Z").getUTCDay();
+    var mon = w ? w.mon : monday(wd === 6 ? addDays(t, 2) : wd === 0 ? addDays(t, 1) : t);
+    return addDays(mon, k - 1);
+  }
+  // урок у блоці «Зараз» із замінами (null — урок не проводиться)
+  function liveSub(x, subs) {
+    if (!x || !subs.length) return x;
+    var t = x.t.slice(), hit = null;
+    subs.forEach(function (y) { var i = t.indexOf(y.was); if (i < 0) return; hit = y; if (y.x) t.splice(i, 1); else t[i] = y.t; });
+    if (!hit) return x;
+    t = t.filter(function (y, i) { return t.indexOf(y) === i; });
+    if (!t.length) return null;
+    var o = { s: x.s, t: t, r: x.r, l: x.l, v: x.v, sub: true };
+    if (x.t.length === 1 && !hit.x) { if (hit.s) o.s = hit.s; if (hit.r) o.r = hit.r; }
+    return o;
+  }
+
   function nowKyiv() {
     var p = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" }).formatToParts(new Date());
     var h = 0, m = 0, wd = "";
@@ -9817,9 +9994,13 @@ window.__sheetOr = function (name, fallback) {
     return { t: h * 60 + m, d: ["Mon", "Tue", "Wed", "Thu", "Fri"].indexOf(wd) + 1 };
   }
   function mins(s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; }
+  // дзвінки дня: у дні зі скороченими уроками — скорочені
+  function shortNote(ymd) { var x = ymd && data.bellsShort && data.bellsShort.length ? (data.shortDays || []).filter(function (s) { return s.date === ymd; })[0] : null; return x ? x.note || "" : null; }
+  function bellsOn(ymd) { return shortNote(ymd) !== null ? data.bellsShort : data.bells; }
   function currentLesson(n) {
     if (!n.d) return -1;
-    for (var i = 0; i < data.bells.length; i++) if (n.t >= mins(data.bells[i][0]) && n.t < mins(data.bells[i][1])) return i + 1;
+    var B = bellsOn(ymdKyiv(new Date()));
+    for (var i = 0; i < B.length; i++) if (n.t >= mins(B[i][0]) && n.t < mins(B[i][1])) return i + 1;
     return -1;
   }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -9832,16 +10013,25 @@ window.__sheetOr = function (name, fallback) {
     return { s: s, t: whoOf(l, vv), r: (vv === 2 && l.r2) || l.r || "", l: l, v: vv };
   }
   // уроки дня для поточного вигляду: масив за номером уроку (null — немає уроку / вікно)
-  function dayLessons(dk, v) {
+  function dayLessons(dk, v, ymd) {
     var out = [], n = data.bells.length;
     if (view === "class") {
       var c = data.classes.filter(function (x) { return x.id === clsId; })[0];
-      for (var i = 0; i < n; i++) out.push(c ? pickV((c.days[dk] || [])[i], v) : null);
+      for (var i = 0; i < n; i++) out.push(c ? liveSub(pickV((c.days[dk] || [])[i], v), subsAt(ymd, c.id, i + 1)) : null);
     } else if (view === "teacher") {
       var t = (data.teachers || []).filter(function (x) { return x.id === tchId; })[0];
       for (var j = 0; j < n; j++) {
         var hit = null;
-        if (t) data.classes.forEach(function (c) { var x = pickV((c.days[dk] || [])[j], v); if (!hit && x && x.t.indexOf(t.name) >= 0) hit = { s: x.s, c: c.name, r: roomOf(x.l, x.v, t.name), grp: x.t.length > 1 }; });
+        if (t) data.classes.forEach(function (c) {
+          var x = pickV((c.days[dk] || [])[j], v);
+          if (!hit && x && x.t.indexOf(t.name) >= 0 && !subsAt(ymd, c.id, j + 1).some(function (y) { return y.was === t.name; })) hit = { s: x.s, c: c.name, r: roomOf(x.l, x.v, t.name), grp: x.t.length > 1 };
+        });
+        // уроки, які вчитель веде замість колег
+        if (t && !hit) SUBS.forEach(function (y) {
+          if (hit || y.d !== ymd || +y.n !== j + 1 || y.x || y.t !== t.name) return;
+          var c2 = data.classes.filter(function (z) { return z.id === y.c; })[0];
+          if (c2) hit = { s: y.s || "", c: c2.name, r: y.r || "", grp: false, sub: true };
+        });
         out.push(hit);
       }
     }
@@ -9849,8 +10039,8 @@ window.__sheetOr = function (name, fallback) {
   }
   function lessonText(x) {
     if (!x) return "";
-    if (view === "teacher") return [x.c, _t(x.s) + (x.grp ? " (" + _t("група") + ")" : ""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ");
-    return [_t(x.s), x.t.length > 1 ? _tf("за групами: {t}", { t: x.t.map(_tn).join(", ") }) : x.t.map(_tn).join(""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ");
+    if (view === "teacher") return [x.c, _t(x.s) + (x.grp ? " (" + _t("група") + ")" : ""), x.r ? cab(x.r) : "", x.sub ? _t("заміна") : ""].filter(Boolean).join(" · ");
+    return [_t(x.s), x.t.length > 1 ? _tf("за групами: {t}", { t: x.t.map(_tn).join(", ") }) : x.t.map(_tn).join(""), x.r ? cab(x.r) : "", x.sub ? _t("заміна") : ""].filter(Boolean).join(" · ");
   }
   function isSchoolDay(ymd) {
     var w = new Date(ymd + "T12:00:00Z").getUTCDay();
@@ -9861,7 +10051,7 @@ window.__sheetOr = function (name, fallback) {
     var box = $("live");
     if (!data || !data.bells || !data.bells.length || !data.classes || !data.classes.length) { box.hidden = true; return; }
     box.hidden = false;
-    var B = data.bells, n = nowKyiv(), today = ymdKyiv(new Date());
+    var n = nowKyiv(), today = ymdKyiv(new Date()), B = bellsOn(today);
     if (window.__hush && window.__hush(box, n.t)) return;
     var pad = function (x) { return (x < 10 ? "0" : "") + x; };
     $("lvClock").textContent = pad(Math.floor(n.t / 60)) + ":" + pad(n.t % 60);
@@ -9882,18 +10072,18 @@ window.__sheetOr = function (name, fallback) {
       for (var k = 0; k < 120; k++) {
         d = addDays(d, 1);
         if (!isSchoolDay(d)) continue;
-        var wd = new Date(d + "T12:00:00Z").getUTCDay(), L = view === "general" ? [] : dayLessons(String(wd), variantOf(d) || 1), f = -1;
+        var wd = new Date(d + "T12:00:00Z").getUTCDay(), L = view === "general" ? [] : dayLessons(String(wd), variantOf(d) || 1, d), f = -1;
         for (var q = 0; q < L.length; q++) if (L[q]) { f = q; break; }
         if (view !== "general" && f < 0) continue;
         var date = new Date(d + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
-        return _tf("Наступні уроки: {d}, о {t}", { d: date, t: B[Math.max(f, 0)][0] }) + (f >= 0 ? " — " + lessonText(L[f]) : "");
+        return _tf("Наступні уроки: {d}, о {t}", { d: date, t: bellsOn(d)[Math.max(f, 0)][0] }) + (f >= 0 ? " — " + lessonText(L[f]) : "");
       }
       return "";
     };
     if (!n.d || !isSchoolDay(today)) {
       setBig("—", ""); state.textContent = n.d ? _t("Сьогодні уроків немає (канікули чи вихідний).") : _t("Сьогодні вихідний."); nxt.textContent = nextDay(); return;
     }
-    var L = view === "general" ? [] : dayLessons(String(n.d), variantOf(today) || 1);
+    var L = view === "general" ? [] : dayLessons(String(n.d), variantOf(today) || 1, today);
     var first = 0, last = B.length - 1;
     if (view !== "general") {
       first = -1; last = -1;
@@ -9931,20 +10121,52 @@ window.__sheetOr = function (name, fallback) {
   }
 
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  function lessonCell(raw, extra) {
-    var td = el("td", extra || ""), l = pick(raw);
+  function lessonCell(raw, extra, subs) {
+    var td = el("td", extra || ""), l0 = pick(raw), l = withSubs(l0, subs || []);
     if (!l || !l.s) { td.className = (td.className + " free").replace(" now", ""); td.textContent = "—"; if (l && l.alt) td.appendChild(el("small", "alt", _tf("інший тиждень: {s}", { s: _t(l.alt) }))); return td; }
+    if (l.cancel) {
+      td.className = (td.className + " cancel").trim();
+      td.appendChild(el("s", "", _t(l0.s)));
+      l.subs.forEach(function (x) { td.appendChild(el("small", "subnote", subNote(x, l0.s, false))); });
+      return td;
+    }
     td.appendChild(document.createTextNode(_t(l.s)));
     if (l.alt) td.appendChild(el("small", "alt", _tf("інший тиждень: {s}", { s: _t(l.alt) })));
     var meta = [l.t.length > 1 ? _tf("за групами: {t}", { t: l.t.map(_tn).join(", ") }) : l.t.map(_tn).join(""), l.r ? cab(l.r) : ""].filter(Boolean).join(" · ");
     if (meta) td.appendChild(el("small", "", meta));
+    if (l.subs) {
+      td.className = (td.className + " sub").trim();
+      l.subs.forEach(function (x) { td.appendChild(el("small", "subnote", subNote(x, l0.s, true))); });
+    }
     return td;
   }
-  function numCell(i, th) {
+  function numCell(i, th, bells) {
     var c = el(th ? "th" : "td", "num"); if (th) { c.scope = "row"; }
     c.appendChild(el("b", "", String(i)));
-    var b = data.bells[i - 1]; if (b) c.appendChild(el("span", "", b[0] + "–" + b[1]));
+    var b = (bells || data.bells)[i - 1]; if (b) c.appendChild(el("span", "", b[0] + "–" + b[1]));
     return c;
+  }
+  // заголовок дня в розкладі на тиждень: день зі скороченими уроками позначено
+  function dayHead(d, k, n) {
+    var th = el("th", n.d === k + 1 ? "col-today" : "", _t(d)), sn = shortNote(dateOfDay(k + 1));
+    th.scope = "col";
+    if (sn !== null) { var m = el("small", "shortmark", _t("скорочені уроки")); m.title = data.bellsShort.map(function (b, i) { return (i + 1) + ") " + b[0] + "–" + b[1]; }).join("\n"); th.appendChild(m); }
+    return th;
+  }
+  // «Скорочені уроки» над розкладом: від сьогодні, найближчі дні
+  function renderShort() {
+    var box = $("shortBox"); if (!box) return;
+    box.textContent = "";
+    var today = ymdKyiv(new Date()), list = (data.bellsShort && data.bellsShort.length ? data.shortDays || [] : []).filter(function (x) { return x.date >= today && x.date <= addDays(today, 14); }).slice(0, 3);
+    box.hidden = !list.length;
+    if (!list.length) return;
+    box.appendChild(el("h2", "", _t("Скорочені уроки")));
+    list.forEach(function (x) {
+      var dt = new Date(x.date + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+      var head = (x.date === today ? _t("Сьогодні") + ", " : x.date === addDays(today, 1) ? _t("Завтра") + ", " : "") + dt;
+      box.appendChild(el("h3", "", head.charAt(0).toUpperCase() + head.slice(1) + (x.note ? " — " + x.note : "")));
+    });
+    box.appendChild(el("p", "", data.bellsShort.map(function (b, i) { return _tf("{n} урок", { n: i + 1 }) + " " + b[0] + "–" + b[1]; }).join(" · ")));
   }
   function maxLessons(classes, dayKey) {
     var m = 0;
@@ -9959,12 +10181,12 @@ window.__sheetOr = function (name, fallback) {
     var corner = el("th", "num", _t("Урок")); corner.scope = "col"; hr.appendChild(corner);
     data.classes.forEach(function (c) { var th = el("th", "", c.name); th.scope = "col"; hr.appendChild(th); });
     thead.appendChild(hr); t.appendChild(thead);
-    var tb = el("tbody");
+    var tb = el("tbody"), dd = dateOfDay(day), dbells = bellsOn(dd);
     for (var i = 1; i <= rows; i++) {
-      var tr = el("tr"); tr.appendChild(numCell(i, true));
+      var tr = el("tr"); tr.appendChild(numCell(i, true, dbells));
       data.classes.forEach(function (c) {
         var l = (c.days[String(day)] || [])[i - 1];
-        tr.appendChild(lessonCell(l, i === cur && l ? "now" : ""));
+        tr.appendChild(lessonCell(l, i === cur && l ? "now" : "", subsAt(dd, c.id, i)));
       });
       tb.appendChild(tr);
     }
@@ -9991,7 +10213,7 @@ window.__sheetOr = function (name, fallback) {
     var rows = Math.max(maxLessons([c]), 1);
     var t = el("table", "byclass"), thead = el("thead"), hr = el("tr");
     var corner = el("th", "num", _t("Урок")); corner.scope = "col"; hr.appendChild(corner);
-    data.days.forEach(function (d, k) { var th = el("th", n.d === k + 1 ? "col-today" : "", _t(d)); th.scope = "col"; hr.appendChild(th); });
+    data.days.forEach(function (d, k) { hr.appendChild(dayHead(d, k, n)); });
     thead.appendChild(hr); t.appendChild(thead);
     var tb = el("tbody");
     for (var i = 1; i <= rows; i++) {
@@ -9999,7 +10221,7 @@ window.__sheetOr = function (name, fallback) {
       data.days.forEach(function (d, k) {
         var l = (c.days[String(k + 1)] || [])[i - 1];
         var cls = (n.d === k + 1 ? "col-today" : "") + (n.d === k + 1 && i === cur && l ? " now" : "");
-        tr.appendChild(lessonCell(l, cls.trim()));
+        tr.appendChild(lessonCell(l, cls.trim(), subsAt(dateOfDay(k + 1), c.id, i)));
       });
       tb.appendChild(tr);
     }
@@ -10020,6 +10242,20 @@ window.__sheetOr = function (name, fallback) {
         });
       });
     });
+    // заміни показаного тижня: уроки, де вчителя замінюють, і уроки, які він веде замість колег
+    Object.keys(g).forEach(function (dk) {
+      Object.keys(g[dk]).forEach(function (i) {
+        g[dk][i].forEach(function (x) { x.subOut = subsAt(dateOfDay(+dk), x.c.id, +i + 1).filter(function (y) { return y.was === name; })[0] || null; });
+      });
+    });
+    for (var k = 1; k <= 5; k++) {
+      var dd = dateOfDay(k), dk2 = String(k);
+      SUBS.forEach(function (y) {
+        if (y.d !== dd || y.x || y.t !== name) return;
+        var c = data.classes.filter(function (z) { return z.id === y.c; })[0];
+        if (c) ((g[dk2] = g[dk2] || {})[y.n - 1] = g[dk2][y.n - 1] || []).push({ c: c, s: y.s || "", r: y.r || "", grp: false, subIn: y });
+      });
+    }
     return g;
   }
   function renderTeacher() {
@@ -10030,7 +10266,7 @@ window.__sheetOr = function (name, fallback) {
     if (!rows) return el("div", "empty", _t("На цьому тижні уроків у розкладі немає."));
     var t = el("table", "byclass"), thead = el("thead"), hr = el("tr");
     var corner = el("th", "num", _t("Урок")); corner.scope = "col"; hr.appendChild(corner);
-    data.days.forEach(function (d, k) { var th = el("th", n.d === k + 1 ? "col-today" : "", _t(d)); th.scope = "col"; hr.appendChild(th); });
+    data.days.forEach(function (d, k) { hr.appendChild(dayHead(d, k, n)); });
     thead.appendChild(hr); t.appendChild(thead);
     var tb = el("tbody");
     for (var i = 1; i <= rows; i++) {
@@ -10040,8 +10276,11 @@ window.__sheetOr = function (name, fallback) {
         var td = el("td", ((n.d === k + 1 ? "col-today" : "") + (n.d === k + 1 && i === cur && ls.length ? " now" : "")).trim());
         if (!ls.length) { td.className = (td.className + " free").trim(); td.textContent = "—"; }
         ls.forEach(function (x) {
-          var b = el("div", "tl"); b.appendChild(document.createTextNode(_t(x.s)));
+          var b = el("div", "tl" + (x.subOut ? " out" : x.subIn ? " in" : ""));
+          if (x.subOut) b.appendChild(el("s", "", _t(x.s))); else b.appendChild(document.createTextNode(_t(x.s)));
           b.appendChild(el("small", "", [_tf("клас {c}", { c: x.c.name }) + (x.grp ? " " + _t("(група)") : ""), x.r ? cab(x.r) : ""].filter(Boolean).join(" · ")));
+          if (x.subOut) b.appendChild(el("small", "subnote", x.subOut.x ? _t("Урок не проводиться") : _tf("Замінює {t}", { t: _tn(shortN(x.subOut.t)) })));
+          if (x.subIn) { td.className = (td.className + " sub").trim(); b.appendChild(el("small", "subnote", subNote(x.subIn))); }
           td.appendChild(b);
         });
         tr.appendChild(td);
@@ -10081,8 +10320,8 @@ window.__sheetOr = function (name, fallback) {
     $("dayBox").hidden = view !== "general"; $("clsBox").hidden = view !== "class"; $("tchBox").hidden = view !== "teacher";
     if (view === "teacher") $("tchSel").value = tchId || "";
     $("varBox").hidden = !hasVariants;
+    weeks = data.terms && data.terms.length ? schoolWeeks() : [];
     if (hasVariants) {
-      weeks = schoolWeeks();
       var w = weeks[wsel] || weeks[0];
       variant = (w && w.v) || 1;
       $("var1").textContent = weeks[0] && !weeks[0].now ? _t("Найближчий") : _t("Цей тиждень");
@@ -10102,9 +10341,155 @@ window.__sheetOr = function (name, fallback) {
     chips($("clsChips"), data.classes.map(function (c) { return { label: c.name, value: c.id }; }), clsId, function (v) { clsId = v; store("lyceum-class", v); setHash(); render(); });
     var host = $("sched"); host.textContent = "";
     host.appendChild(view === "general" ? renderGeneral() : view === "teacher" ? renderTeacher() : renderClass());
+    renderShort();
+    renderSubs();
+    renderClubs();
     classInfo();
     liveTick();
     updateCal();
+  }
+
+  // ---------- гуртки, секції та ГПД під розкладом (адмін-панель → «Гуртки, секції та ГПД»; блок можна вимкнути там же)
+  var CLUBS = null;
+  loadData("clubs.json").then(function (d) { CLUBS = d || null; if (active && data && data.classes) renderClubs(); }).catch(function () {});
+  function cmin(t) { var m = /^(\d{1,2})[:.](\d{2})$/.exec(String(t == null ? "" : t).trim()); return m ? +m[1] * 60 + +m[2] : null; }
+  function chm(x) { var h = Math.floor(x / 60), m = x % 60; return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m; }
+  function ccls(s) { return String(s || "").toLowerCase().replace(/\s+/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/^(\d+)([^\d-])/, "$1-$2"); }
+  function cnorm(s) { return String(s || "").toLowerCase().replace(/[\u2019`\u02bc]/g, "'").replace(/\s+/g, " ").trim(); }
+  // «5–9» → {5: 1, …}; порожньо чи «усі» → null (для всіх класів)
+  function cgrades(s) {
+    var t = String(s || "").toLowerCase(), out = {}, any = false;
+    if (!t.trim() || /(^|\s)(ус[іi]|всі|all)/.test(t)) return null;
+    t.split(/[,;\/]+/).forEach(function (part) {
+      var m = /(\d{1,2})\s*(?:[\u2010-\u2015\u2212-]|до)\s*(\d{1,2})/.exec(part), g;
+      if (m) { for (g = Math.min(+m[1], +m[2]); g <= Math.max(+m[1], +m[2]); g++) { out[g] = 1; any = true; } return; }
+      (part.match(/\d{1,2}/g) || []).forEach(function (x) { out[+x] = 1; any = true; });
+    });
+    return any ? out : null;
+  }
+  function cgrade(name) { var m = /^\s*(\d{1,2})/.exec(String(name || "")); return m ? +m[1] : 0; }
+  function cshort(n) { var p = _tn(n).split(/\s+/); return p.length > 1 ? p[0] + " " + p.slice(1).map(function (x) { return x.charAt(0) + "."; }).join(" ") : p[0] || ""; }
+  // коли в класу закінчуються уроки цього дня (тиждень, що показано; у скорочений день — за скороченими дзвінками)
+  function classEnd(c, dayN) {
+    var B = bellsOn(dateOfDay(dayN)), end = null;
+    (c.days[String(dayN)] || []).forEach(function (l, i) {
+      if (!l || !B[i]) return;
+      var p = String(l.s).split(" / "), s = String((p.length === 2 ? p[variant - 1] : p[0]) || "").trim();
+      if (s && s.charAt(0) !== "\u2014") end = Math.max(end || 0, cmin(B[i][1]));
+    });
+    return end;
+  }
+  function clubEntries() {
+    var d = CLUBS, out = [];
+    if (!d || d.inSchedule === false) return out;
+    (d.items || []).forEach(function (c) {
+      if (!c || !c.title || c.show === false) return;
+      (c.sessions || []).forEach(function (s) {
+        var dd = +s.day, f = cmin(s.from), t = cmin(s.to);
+        if (!(dd >= 1 && dd <= 5) || f == null) return;
+        out.push({ kind: "club", day: dd, from: f, to: t != null && t > f ? t : f + 45, title: _tx(c, "title"), teacher: c.teacher || "", place: s.place || c.place || "", grades: c.grades || "" });
+      });
+    });
+    (d.gpd || []).forEach(function (g) {
+      if (!g || g.show === false) return;
+      var cls = (g.classes || []).map(String), days = g.days && g.days.length ? g.days : [1, 2, 3, 4, 5];
+      days.forEach(function (dd) {
+        dd = +dd; if (!(dd >= 1 && dd <= 5)) return;
+        var f = cmin(g.from), auto = f == null, t = cmin(g.to);
+        if (auto) {
+          var ends = data.classes.filter(function (c) { return cls.some(function (n) { return ccls(n) === ccls(c.orig || c.name); }); }).map(function (c) { return classEnd(c, dd); }).filter(function (x) { return x != null; });
+          f = ends.length ? Math.max.apply(null, ends) : null;
+        }
+        if (f == null || t == null || t <= f) return;
+        out.push({ kind: "gpd", day: dd, from: f, to: t, auto: auto, title: g.name || _tf("ГПД ({c})", { c: cls.map(_tn).join(", ") }), teacher: g.teacher || "", place: g.place || "", classes: cls });
+      });
+    });
+    return out.sort(function (a, b) { return a.day - b.day || a.from - b.from || a.title.localeCompare(b.title, "uk"); });
+  }
+  function renderClubs() {
+    var box = $("clubsBox"); if (!box) return;
+    box.textContent = ""; box.hidden = true;
+    if (!data || !data.classes) return;
+    var list = clubEntries(), c0 = null, t0 = null;
+    if (view === "class") {
+      c0 = data.classes.filter(function (x) { return x.id === clsId; })[0];
+      if (!c0) return;
+      list = list.filter(function (a) { if (a.kind === "gpd") return a.classes.some(function (n) { return ccls(n) === ccls(c0.orig || c0.name); }); var g = cgrades(a.grades); return !g || !!g[cgrade(c0.orig || c0.name)]; });
+    } else if (view === "teacher") {
+      t0 = (data.teachers || []).filter(function (x) { return x.id === tchId; })[0];
+      list = t0 ? list.filter(function (a) { return a.teacher && cnorm(a.teacher) === cnorm(t0.name); }) : [];
+    }
+    if (!list.length) return;
+    var h = el("h2", "", view === "class" ? _tf("Гуртки, секції та ГПД для {c}", { c: c0.name }) : view === "teacher" ? _tf("Гуртки й ГПД: {t}", { t: _tn(t0.name) }) : _t("Гуртки, секції та ГПД"));
+    h.id = "clubsTitle"; box.appendChild(h);
+    var wk = el("div", "cweek"), n = nowKyiv(), anyAuto = false;
+    data.days.forEach(function (dn, k) {
+      if (k > 4) return;
+      var items = list.filter(function (a) { return a.day === k + 1; });
+      var col = el("div", "cday" + (n.d === k + 1 && wsel === 0 ? " today" : "") + (items.length ? "" : " empty"));
+      col.appendChild(el("h3", "", _t(dn)));
+      if (!items.length) col.appendChild(el("p", "none", "—"));
+      else {
+        var ul = el("ul");
+        items.forEach(function (a) {
+          var li = el("li", a.kind);
+          li.appendChild(el("b", "", chm(a.from) + "–" + chm(a.to)));
+          li.appendChild(document.createTextNode(a.title));
+          var meta = [a.teacher && view !== "teacher" ? cshort(a.teacher) : "", a.kind === "gpd" ? (view === "class" ? "" : a.classes.map(_tn).join(", ")) : a.grades && view !== "class" ? _tf("{g} кл.", { g: a.grades }) : "", a.place].filter(Boolean).join(" · ");
+          if (meta) li.appendChild(el("small", "", meta));
+          if (a.auto) anyAuto = true;
+          ul.appendChild(li);
+        });
+        col.appendChild(ul);
+      }
+      wk.appendChild(col);
+    });
+    box.appendChild(wk);
+    var foot = el("p", "cfoot");
+    if (anyAuto) foot.appendChild(document.createTextNode(_t("ГПД починається одразу після уроків.") + " "));
+    var a = el("a", "", _t("Усі гуртки та секції")); a.href = "#clubs"; foot.appendChild(a);
+    box.appendChild(foot);
+    box.hidden = false;
+  }
+
+  // «Заміни уроків» над розкладом: від сьогодні, для вибраного класу чи вчителя (у загальному вигляді — усі)
+  function renderSubs() {
+    var box = $("subsBox"); if (!box) return;
+    box.textContent = "";
+    var today = ymdKyiv(new Date()), t0 = view === "teacher" ? (data.teachers || []).filter(function (x) { return x.id === tchId; })[0] : null;
+    var lg = $("lgSub"), d1 = dateOfDay(1), d5 = dateOfDay(5);
+    if (lg) lg.hidden = !SUBS.some(function (x) { return x.d >= d1 && x.d <= d5; });
+    var list = SUBS.filter(function (x) {
+      if (x.d < today) return false;
+      if (view === "class") return x.c === clsId;
+      if (view === "teacher") return !!t0 && (x.was === t0.name || x.t === t0.name);
+      return true;
+    });
+    var dates = [];
+    list.forEach(function (x) { if (dates.indexOf(x.d) < 0) dates.push(x.d); });
+    dates.sort(); dates = dates.slice(0, 3);
+    box.hidden = !dates.length;
+    if (!dates.length) return;
+    box.appendChild(el("h2", "", _t("Заміни уроків")));
+    dates.forEach(function (d) {
+      var dt = new Date(d + "T12:00:00Z").toLocaleDateString(window.__lang === "en" ? "en-GB" : "uk-UA", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+      var head = (d === today ? _t("Сьогодні") + ", " : d === addDays(today, 1) ? _t("Завтра") + ", " : "") + dt;
+      box.appendChild(el("h3", "", head.charAt(0).toUpperCase() + head.slice(1)));
+      var ul = el("ul");
+      list.filter(function (x) { return x.d === d; }).sort(function (a, b) { return a.n - b.n || String(a.c).localeCompare(String(b.c)); }).forEach(function (x) {
+        var c = data.classes.filter(function (z) { return z.id === x.c; })[0], li = el("li"), parts = [];
+        li.appendChild(el("b", "", _tf("{n} урок", { n: x.n })));
+        if (view !== "class" && c) parts.push(c.name);
+        if (x.s) parts.push(_t(x.s));
+        var what = x.x ? _t("урок не проводиться")
+          : t0 && x.was === t0.name ? _tf("замінює {t}", { t: _tn(shortN(x.t)) })
+          : t0 ? _tf("заміна замість {w}", { w: _tn(shortN(x.was)) })
+          : _tn(shortN(x.t)) + " (" + _tf("замість {w}", { w: _tn(shortN(x.was)) }) + ")";
+        li.appendChild(document.createTextNode(" · " + parts.join(" · ") + " — " + what + (x.r ? " · " + cab(x.r) : "") + (x.note ? " · " + x.note : "")));
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
   }
 
   function setHash() {
@@ -10149,7 +10534,7 @@ window.__sheetOr = function (name, fallback) {
     setInterval(function () { if (!document.hidden && active) render(); }, 60000);
     setInterval(function () { if (!document.hidden && active) liveTick(); }, 5000);
     // після повернення на вкладку — одразу свіжий стан (таблиця з підсвіткою поточного уроку теж)
-    var wake = function () { if (!document.hidden && active) render(); };
+    var wake = function () { if (!document.hidden && active) { if (Date.now() - subsAt0 > 300000) loadSubs(); render(); } };
     document.addEventListener("visibilitychange", wake); window.addEventListener("pageshow", wake); window.addEventListener("focus", wake);
   }).catch(function () { $("sched").appendChild(el("div", "empty", _t("Не вдалося завантажити розклад. Спробуйте оновити сторінку."))); });
 })();
@@ -10283,8 +10668,17 @@ window.__sheetOr = function (name, fallback) {
   function safeUrl(u) { return /^(https?:\/\/|#|mailto:|tel:|viber:)/i.test(String(u || "").trim()) ? String(u).trim() : ""; }
 
   // ---------- оголошення (кілька банерів, терміновий першим)
-  window.loadData("announcement.json").then(function (a) {
-    var list = a && a.items ? a.items : (a && a.active ? [a] : []), today = kyivNow().iso, rank = { urgent: 0, warning: 1 };
+  // скорочені уроки (розклад → «Дні зі скороченими уроками»): окремий банер у сам день і напередодні
+  function shortBanner(sc, today) {
+    if (!sc || !sc.bellsShort || !sc.bellsShort.length) return null;
+    var x = (sc.shortDays || []).filter(function (s) { return s && (s.date === today || s.date === addDays(today, 1)); })[0];
+    if (!x) return null;
+    return { level: "warning", title: (x.date === today ? _t("Сьогодні скорочені уроки") : _t("Завтра скорочені уроки")) + (x.note ? " — " + x.note : ""),
+      text: _tf("Дзвінки: {b}", { b: sc.bellsShort.map(function (b, i) { return (i + 1) + ") " + b[0] + "–" + b[1]; }).join(", ") }), link: "#rozklad", linkText: _t("Розклад уроків") };
+  }
+  Promise.all([window.loadData("announcement.json").catch(function () { return null; }), window.loadData("schedule.json").catch(function () { return null; })]).then(function (res) {
+    var a = res[0], list = a && a.items ? a.items : (a && a.active ? [a] : []), today = kyivNow().iso, rank = { urgent: 0, warning: 1 };
+    var sb = shortBanner(res[1], today); if (sb) list = [sb].concat(list);
     list = list.filter(function (x) {
       return x && (x.title || x.text) && x.active !== false && !(x.until && String(x.until).slice(0, 10) < today) && !(x.from && String(x.from).slice(0, 10) > today);
     }).sort(function (p, q) { return (rank[p.level] != null ? rank[p.level] : 2) - (rank[q.level] != null ? rank[q.level] : 2); }).slice(0, 12);
@@ -10636,6 +11030,21 @@ window.__sheetOr = function (name, fallback) {
   }).catch(function () {});
 
   // ---------- гуртки та секції
+  // «Пн, Ср · 14:30–15:15» з розкладу занять гуртка (адмін-панель → «Гуртки, секції та ГПД» → «Розклад занять»)
+  function clubWhen(c, full) {
+    var S = (c.sessions || []).filter(function (s) { return s && +s.day >= 1 && +s.day <= 5 && /^\d{1,2}:\d{2}$/.test(String(s.from || "")); })
+      .map(function (s) { return { day: +s.day, from: String(s.from), to: /^\d{1,2}:\d{2}$/.test(String(s.to || "")) ? String(s.to) : "" }; })
+      .sort(function (a, b) { return a.day - b.day || a.from.localeCompare(b.from); });
+    if (!S.length) return "";
+    var names = full ? DAYS : ["Пн", "Вт", "Ср", "Чт", "Пт"], t = function (s) { return s.from + (s.to ? "–" + s.to : ""); };
+    if (S.every(function (s) { return t(s) === t(S[0]); })) return S.map(function (s) { return _t(names[s.day - 1]); }).join(", ") + " · " + t(S[0]);
+    return S.map(function (s) { return _t(names[s.day - 1]) + " " + t(s); }).join(", ");
+  }
+  function clubWhere(c) {
+    var ps = [];
+    (c.sessions || []).forEach(function (s) { var p = String((s && s.place) || c.place || "").trim(); if (p && ps.indexOf(p) < 0) ps.push(p); });
+    return ps.length ? ps.join(", ") : _tx(c, "place");
+  }
   Promise.all([window.loadData("clubs.json"), window.loadData("staff.json").catch(function () { return { groups: [] }; })]).then(function (r) {
     var items = ((r[0] && r[0].items) || []).filter(function (c) { return c && c.title && c.show !== false; });
     if (!items.length) return;
@@ -10645,14 +11054,14 @@ window.__sheetOr = function (name, fallback) {
       group: function (c) { return c.area; },
       card: function (c) {
         var photos = [c.photo].concat(c.gallery || []).filter(function (x, n, a) { return x && a.indexOf(x) === n; });
-        var lines = [c.teacher ? _tn(c.teacher) : _tx(c, "short"), [c.grades ? _tf("{g} кл.", { g: c.grades }) : "", _tx(c, "when")].filter(Boolean).join(" · ")];
+        var lines = [c.teacher ? _tn(c.teacher) : _tx(c, "short"), [c.grades ? _tf("{g} кл.", { g: c.grades }) : "", clubWhen(c, false) || _tx(c, "when")].filter(Boolean).join(" · ")];
         return albumCard(photos[0], false, _tx(c, "title"), lines, c.sample, function () {
           var h = el("h3", "", _tx(c, "title")); h.id = "mTitle"; var nodes = [h];
           if (_tx(c, "short")) nodes.push(el("p", "honor-caption", _tx(c, "short")));
           if (photos.length) nodes.push(ui.carousel(photos));
           var role = c.teacher ? roles[norm(c.teacher)] : "";
           var kv = kvRows([["Керівник", c.teacher ? _tn(c.teacher) + (role ? " (" + _t(role) + ")" : "") : ""], ["Напрям", c.area ? _t(c.area) : ""],
-            ["Для кого", c.grades ? _tf("{g} класи", { g: c.grades }) : ""], ["Коли", _tx(c, "when")], ["Де", _tx(c, "place")]]);
+            ["Для кого", c.grades ? _tf("{g} класи", { g: c.grades }) : ""], ["Коли", clubWhen(c, true) || _tx(c, "when")], ["Де", clubWhere(c)]]);
           if (kv.childNodes.length) nodes.push(kv);
           if (_tx(c, "description")) nodes.push(el("p", "mtext", _tx(c, "description")));
           var ach = (EN && c.achievements_en && c.achievements_en.length) ? c.achievements_en : (c.achievements || []);

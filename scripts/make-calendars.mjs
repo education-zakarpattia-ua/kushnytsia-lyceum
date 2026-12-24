@@ -59,6 +59,9 @@ if ((data.terms || []).length) {
   for (let m = start; m <= end; m = new Date(m.getTime() + 7 * DAY)) if (isSchoolWeek(m)) { weekVariant.set(ymd(m), (n % 2) + 1); n++; }
 }
 const variantsOf = (s) => { const p = String(s).split(" / "); return p.length === 2 ? p.map((x) => x.trim()) : null; };
+// дні зі скороченими уроками: у ці дати — скорочені дзвінки (у щотижневій події ці дати виключено й додано окремо)
+const shortDays = new Set((data.shortDays || []).map((x) => x.date.replace(/-/g, "")));
+const bellOn = (d, i) => (shortDays.has(ymd(d)) && (data.bellsShort || [])[i]) || data.bells[i];
 
 const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
 const BYDAY = ["", "MO", "TU", "WE", "TH", "FR"];
@@ -107,21 +110,31 @@ async function writeCalendar(file, title, uidPrefix, slots, who) {
           const subj = vs ? vs[v - 1] : l.s;
           if (!subj || subj === "—") continue;
           if (who && !teachersOf(l, v).includes(who)) continue;
+          const b = bellOn(d, i);
           L.push("BEGIN:VEVENT", `UID:${uid}-${ymd(d)}@kushnytsia-lyceum`, `DTSTAMP:${stamp}`,
-            `DTSTART;TZID=${TZ}:${ymd(d)}T${hm(bell[0])}`, `DTEND;TZID=${TZ}:${ymd(d)}T${hm(bell[1])}`,
+            `DTSTART;TZID=${TZ}:${ymd(d)}T${hm(b[0])}`, `DTEND;TZID=${TZ}:${ymd(d)}T${hm(b[1])}`,
             `SUMMARY:${esc(summary(i, subj, cls, l, v))}`, ...extra(l, v, cls), "END:VEVENT");
         }
         continue;
       }
       if (who && !teachersOf(l, 1).includes(who)) continue;
-      // виключаємо дні канікул та святкові
-      const ex = [];
-      for (let d = new Date(first); d <= to; d = new Date(d.getTime() + 7 * DAY)) if (holidayDays.has(ymd(d))) ex.push(ymd(d));
+      // виключаємо дні канікул та святкові, а дні зі скороченими уроками — окремими подіями зі скороченими дзвінками
+      const ex = [], short = [];
+      for (let d = new Date(first); d <= to; d = new Date(d.getTime() + 7 * DAY)) {
+        if (holidayDays.has(ymd(d))) ex.push(ymd(d));
+        else if (shortDays.has(ymd(d)) && (data.bellsShort || [])[i]) { ex.push(ymd(d)); short.push(new Date(d)); }
+      }
       L.push("BEGIN:VEVENT", `UID:${uid}@kushnytsia-lyceum`, `DTSTAMP:${stamp}`,
         `DTSTART;TZID=${TZ}:${ymd(first)}T${hm(bell[0])}`, `DTEND;TZID=${TZ}:${ymd(first)}T${hm(bell[1])}`,
         `RRULE:FREQ=WEEKLY;UNTIL=${ymd(to)}T215959Z;BYDAY=${BYDAY[day]}`);
       ex.forEach((e) => L.push(`EXDATE;TZID=${TZ}:${e}T${hm(bell[0])}`));
       L.push(`SUMMARY:${esc(summary(i, l.s, cls, l, 1))}`, ...extra(l, 1, cls), "END:VEVENT");
+      for (const d of short) {
+        const b = bellOn(d, i);
+        L.push("BEGIN:VEVENT", `UID:${uid}-${ymd(d)}-short@kushnytsia-lyceum`, `DTSTAMP:${stamp}`,
+          `DTSTART;TZID=${TZ}:${ymd(d)}T${hm(b[0])}`, `DTEND;TZID=${TZ}:${ymd(d)}T${hm(b[1])}`,
+          `SUMMARY:${esc(summary(i, l.s, cls, l, 1))}`, ...extra(l, 1, cls), "END:VEVENT");
+      }
     }
   });
   L.push("END:VCALENDAR");
