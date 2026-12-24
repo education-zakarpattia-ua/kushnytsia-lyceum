@@ -2,16 +2,20 @@
 """Синхронізація новин зі старого сайту ліцею (kyshnica-soh.ucoz.ua) у news-archive.json.
 
 Читає стрічку новин (RSS, 10 останніх), додає нові новини й оновлює змінені.
-Фото зменшує до 800 px і зберігає в archive/news/. Токени не потрібні.
+Фото зменшує до 800 px і зберігає в archive/news/. Якщо фото немає, а є посилання на відео у Facebook,
+бере кадр із нього (scripts/ucoz_covers.py). Токени не потрібні.
 
 Запуск: python3 scripts/sync-ucoz.py
 Потрібен Pillow (pip install pillow). Необов'язкові змінні:
   UCOZ_SITE    адреса старого сайту (https://kyshnica-soh.ucoz.ua)
   UCOZ_PHOTOS  скільки фото зберігати з однієї новини (3)
+  UCOZ_COVERS  для скількох новин за запуск шукати кадр із відео у Facebook (6; 0 — вимкнути)
 """
 import email.utils, html, io, json, os, re, sys, time, urllib.request
 from zoneinfo import ZoneInfo
 from pathlib import Path
+
+import ucoz_covers
 
 SITE = os.environ.get("UCOZ_SITE", "https://kyshnica-soh.ucoz.ua").rstrip("/")
 PHOTOS = max(0, int(os.environ.get("UCOZ_PHOTOS") or 3))
@@ -135,21 +139,35 @@ def main():
         if prev and prev.get("text") == text and prev.get("title") == title:
             prev["rss"] = clean(rss_body)
             continue
+        srcs, links = photo_paths(body), video_links(body)
+        # кадр із відео поступається справжнім фото, а якщо замінили саме відео — шукаємо новий
+        if prev and prev.get("cover") and (srcs or ucoz_covers.fb_link(prev) != ucoz_covers.fb_link({"links": links})):
+            ucoz_covers.drop(ROOT, prev)
         images = list(prev.get("images", [])) if prev else []
         if not images and PHOTOS:
-            for k, src in enumerate(photo_paths(body)[:PHOTOS]):
+            for k, src in enumerate(srcs[:PHOTOS]):
                 name = f"{pid}-{k + 1}.jpg"
                 if save_photo(src, name):
                     images.append(f"archive/news/{name}")
-        srcs = photo_paths(body)
         if images and srcs:
             remote["old:" + pid] = SITE + srcs[0]
         posts[pid] = {"id": pid, "date": prev["date"] if prev else date, "title": title, "text": text,
-                      "images": images, "links": video_links(body), "rss": clean(rss_body)}
+                      "images": images, "links": links, "rss": clean(rss_body)}
+        if prev and prev.get("cover"):
+            posts[pid].update({k: prev[k] for k in ("cover", "focus") if k in prev})
+        elif prev and prev.get("coverTry") and ucoz_covers.fb_link(prev) == ucoz_covers.fb_link({"links": links}):
+            posts[pid]["coverTry"] = prev["coverTry"]
         if prev:
             updated += 1
         else:
             added += 1
+
+    try:
+        note = ucoz_covers.run(ROOT, posts, remote)
+    except Exception as e:  # noqa: BLE001 — обкладинки не повинні зупиняти синхронізацію
+        note = f"Обкладинки не оновлено: {e}"
+    if note:
+        print(note)
 
     data["posts"] = sorted(posts.values(), key=lambda p: p["date"], reverse=True)
     data["source"] = SITE.split("//")[-1]

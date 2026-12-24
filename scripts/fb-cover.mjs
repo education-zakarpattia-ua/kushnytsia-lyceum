@@ -31,3 +31,15 @@ export async function findCover(url) {
   if (image === null) throw new Error(`Facebook не показав сторінку допису (${res.status})`);
   return image;
 }
+
+// Порожній кадр: чорний чи однотонний, бо відео починається з темного екрана. JPEG стискає таке майже до нуля:
+// у чорного кадру близько 0,09 біта на піксель, а в найпростішої справжньої картинки (логотип на білому) — 0,39
+export function isBlank(buf) {
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) return false;
+  for (let i = 2; i + 9 < buf.length && buf[i] === 0xff;) {
+    const m = buf[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return (buf.length * 8) / (buf.readUInt16BE(i + 5) * buf.readUInt16BE(i + 7)) < 0.15;
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return false;
+}
