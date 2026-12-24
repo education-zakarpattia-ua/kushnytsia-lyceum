@@ -147,6 +147,8 @@ table.tt { border-collapse: separate; border-spacing: 0; font-size: 14px; }
 table.tt th, table.tt td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; }
 table.tt thead th { position: sticky; top: 0; z-index: 3; background: var(--surface2); padding: 8px 6px; font-size: 15px; white-space: nowrap; }
 table.tt thead th button { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+table.data.cmp td.better { color: var(--good); font-weight: 700; }
+table.tt thead th.heavy { background: var(--warn-bg); color: var(--warn); }
 table.tt th.day { width: 30px; min-width: 30px; max-width: 30px; position: sticky; left: 0; z-index: 2; background: var(--surface2); writing-mode: vertical-rl; transform: rotate(180deg); padding: 6px 4px; font-size: 14px; letter-spacing: .02em; }
 table.tt thead th.corner { left: 0; z-index: 4; }
 table.tt td.n { position: sticky; left: 30px; z-index: 1; background: var(--surface2); width: 30px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -169,6 +171,13 @@ table.tt tbody tr:first-child > * { border-top: 0; }
 .cell.h-ok { box-shadow: inset 0 0 0 3px var(--warn); }
 .cell.h-bad { box-shadow: inset 0 0 0 2px var(--bad); opacity: .75; }
 .cell.dim { opacity: .4; }
+/* перетягування уроку */
+#ttgrid td.cell[data-u] { cursor: grab; }
+body.dragging, body.dragging #ttgrid td.cell { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.cell.drop .in { outline: 3px dashed var(--accent); outline-offset: -3px; }
+.dnd-ghost { position: fixed; z-index: 80; pointer-events: none; padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); white-space: nowrap; }
+.dnd-ghost[data-h="good"] { background: var(--good); color: #fff; }
+.dnd-ghost[data-h="bad"] { background: var(--bad); color: #fff; }
 .cell.big { min-width: 150px; max-width: 220px; height: 64px; }
 .cell.big .in { min-height: 62px; font-size: 15px; }
 .cell.big .t { font-size: 13.5px; }
@@ -310,3 +319,36 @@ code { font-family: ui-monospace, 'IBM Plex Mono', Consolas, monospace; font-siz
   .pp.small th, .pp.small td { font-size: 8.5px; padding: 1px 2px; }
   .pp td.w { background: repeating-linear-gradient(135deg, #ddd 0 4px, #fff 4px 8px); }
 }
+/* гуртки й ГПД */
+table.cltable td.sess { min-width: 220px; }
+table.cltable .chip { display: inline-flex; align-items: center; gap: 2px; background: var(--surface2); border-radius: 999px; padding: 2px 4px 2px 10px; margin: 2px 4px 2px 0; font-size: 14px; white-space: nowrap; }
+table.cltable .chip .lnk { all: unset; cursor: pointer; }
+table.cltable .chip .lnk:hover { text-decoration: underline; }
+table.data tr.bad-row td { background: var(--bad-bg); }
+table.data tr.warn-row td { background: var(--warn-bg); }
+table.gptable td.gcls, table.gptable td.gdays { max-width: 340px; }
+label.tog { display: inline-flex; margin: 2px; cursor: pointer; }
+label.tog input { position: absolute; opacity: 0; pointer-events: none; }
+label.tog span { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: 14px; background: var(--surface); }
+label.tog input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+label.tog input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.clweek { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.clweek h4 { font-size: 14px; text-transform: capitalize; color: var(--muted); margin-bottom: 6px; }
+.clact { border-left: 4px solid var(--accent); background: var(--surface2); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; font-size: 14px; }
+.clact.gpd { border-left-color: var(--good); }
+.clact.bad { border-left-color: var(--bad); background: var(--bad-bg); }
+@media (max-width: 900px) { .clweek { grid-template-columns: 1fr; } }
+.tablewrap { overflow-x: auto; }
+/* звірка з типовою програмою */
+table.cutable th[scope="row"] { font-size: 14px; color: var(--ink); white-space: normal; min-width: 180px; }
+table.cutable td.cu { text-align: center; min-width: 58px; }
+table.cutable thead th + th { text-align: center; }
+table.cutable td.cu b { display: block; font-variant-numeric: tabular-nums; }
+table.cutable td.cu small { display: block; color: var(--muted); font-size: 12px; }
+table.cutable td.cu.bad { background: var(--bad-bg); color: var(--bad); }
+table.cutable td.cu.warn { background: var(--warn-bg); color: var(--warn); }
+table.cutable tr.sum th, table.cutable tr.sum td { border-top: 2px solid var(--line); }
+ol.hints { padding-left: 1.3em; display: grid; gap: 8px; font-size: 15px; max-width: 95ch; }
+ol.hints li.error::marker, ol.hints li.error b { color: var(--bad); }
+ol.hints li.warn::marker, ol.hints li.warn b { color: var(--warn); }
+details.srcs summary { cursor: pointer; color: var(--accent); }

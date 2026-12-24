@@ -20,7 +20,7 @@ const seconds = Number(process.argv[2]) || 12;
 
 const site = {
   rozklad: await json("data/rozklad.json"), subjects: await json("data/subjects.json"), teachers: await json("data/teachers.json"),
-  rooms: await json("data/rooms.json"), staff: await json("staff.json"), classesInfo: await json("classes.json"),
+  rooms: await json("data/rooms.json"), staff: await json("staff.json"), classesInfo: await json("classes.json"), cabinets: await json("cabinets.json"),
 };
 
 // Незалежна перевірка розкладу: накладки, вікна в класах, години кожного рядка навантаження.
@@ -41,7 +41,9 @@ function check(p, comp, slots) {
       for (const r of A.rooms) inc(`r:${r}|${w}|${s}`);
     }
   });
-  for (const [k, n] of busy) if (n > 1) problems.push(`накладка ${k} ×${n}`);
+  // кабінет може приймати кілька класів чи груп одночасно (місткість), решта ресурсів — по одному
+  const roomCap = new Map(p.rooms.map((r) => [r.id, r.cap || 1]));
+  for (const [k, n] of busy) { const cap = k.startsWith("r:") ? roomCap.get(k.slice(2).split("|")[0]) || 1 : 1; if (n > cap) problems.push(`накладка ${k} ×${n} (можна ${cap})`); }
   // вікна в класах і перевищення максимуму
   for (const c of p.classes) {
     for (let w = 0; w < W; w++) for (let d = 0; d < D; d++) {
@@ -149,6 +151,89 @@ const comp2 = M.compile(p);
 assert.ok(comp2.init.every((s) => s >= 0), "збережені слоти знаходяться за ключами");
 console.log(`Експорт у rozklad.json: ${rz.classes.length} класів, ок. CSV: ${M.toCSVClasses(p, comp, slots).length} байт, вчителі: ${M.toCSVTeachers(p, comp, slots).length} байт`);
 
+// ---------- кабінети ----------
+// з розкладу сайту взято кабінети груп, місткість і відповідальних; у новому розкладі кабінети не губляться
+const roomLessons = (r) => { let n = 0; for (const c of r.classes) for (const k of M.DAY_KEYS.slice(0, 5)) for (const l of c[k] || []) if (l && ((l.room || []).length || (l.room2 || []).length)) n++; return n; };
+const roomsBefore = roomLessons(site.rozklad), roomsAfter = roomLessons(rz);
+assert.ok(roomsAfter >= roomsBefore, `уроків із кабінетом не поменшало: ${roomsBefore} → ${roomsAfter}`);
+for (const c of rz.classes) for (const k of M.DAY_KEYS.slice(0, 5)) for (const l of c[k] || []) {
+  if (l.teacher.length > 1 && l.room.length) assert.equal(l.room.length, l.teacher.length, `кабінети груп — по одному на вчителя: ${c.class} ${l.subject}`);
+}
+const autoR = M.autoRooms(p, comp, slots), roomUse = new Map(), capOf = new Map(p.rooms.map((r) => [r.id, r.cap || 1]));
+comp.units.forEach((U, u) => {
+  for (const w of [0, 1]) {
+    const A = comp.acts[U.acts[w]];
+    if (!A) continue;
+    A.groups.forEach((g, gi) => {
+      const ar = autoR.get(`${u}|${w}|${gi}`);
+      if (ar) { assert.ok(!g.room, "автоматично — лише там, де кабінет не вказано"); assert.equal(p.rooms.find((x) => x.id === ar).owner, g.teacher, "автоматично — кабінет самого вчителя"); }
+      const r = g.room || ar;
+      if (r) { const k = `${r}|${w}|${slots[u]}`; roomUse.set(k, (roomUse.get(k) || 0) + 1); }
+    });
+  }
+});
+for (const [k, n] of roomUse) assert.ok(n <= capOf.get(k.split("|")[0]), `кабінет не понад місткість: ${k} ×${n}`);
+const owners = p.rooms.filter((r) => r.owner).length;
+assert.ok(owners >= 10, "відповідальні за кабінети — з розділу «Кабінети й напрями»");
+assert.equal(p.rooms.find((r) => /спортзал/i.test(r.name)).cap >= 2, true, "спортзал — кілька класів одночасно, як у теперішньому розкладі");
+// повторний імпорт експортованого розкладу дає ті самі кабінети в рядках навантаження
+const back = M.fromSite(Object.assign({}, site, { rozklad: rz }));
+const roomsOf = (pp) => new Set(pp.load.filter((l) => l.rooms.length).map((l) => `${pp.classes.find((c) => c.id === l.classes[0]).name}|${pp.subjects.find((x) => x.id === l.subject).name}|${l.rooms.map((r) => pp.rooms.find((x) => x.id === r).name).join("+")}`));
+const r1 = roomsOf(p), r2 = roomsOf(back);
+assert.ok([...r1].every((x) => r2.has(x)), "кабінети рядків зберігаються після публікації й повторного імпорту");
+console.log(`Кабінети: уроків з кабінетом на сайті ${roomsBefore} → у новому розкладі ${roomsAfter}; у кабінеті відповідального вчителя автоматично — ${autoR.size}; відповідальних — ${owners}`);
+
+// ---------- навантаження за днями (санітарний регламент) і тижневе навантаження ----------
+// тижневе навантаження без фізичної культури — як у додатку 8; у ліцеї рівно за нормою, крім 6-х класів (31,5 з 31)
+for (const c of p.classes) { const wl = M.weekLoad(p, c); assert.ok(wl.limit > 0, `є норма для ${c.name}`); }
+const wlWarn = M.validate(p).filter((v) => /додаток 8/.test(v.text)).map((v) => v.text.split(":")[0]);
+assert.deepEqual(wlWarn.sort(), p.classes.filter((c) => { const w = M.weekLoad(p, c); return w.hours > w.limit; }).map((c) => c.name).sort(), "попередження про тижневе навантаження — для тих класів, де його перевищено");
+// форма тижня: маленька задача — 1 клас, 5 днів; складні уроки в понеділок дають штраф, у середу — ні
+{
+  const mk = (days) => {
+    const prob = { D: 5, P: 6, W: 1, weights: { shape: 1, bal: 0, hardSubj: 0, gap: 0, method: 0, rep: 0, single: 0, undes: 0, tmax: 0, dbl: 0 },
+      res: [{ kind: 0, cap: 1, maxDay: 6, name: "5-А" }], acts: [{ maxDay: 6, hard: true }, { maxDay: 6, hard: false }],
+      units: days.map(([d, p, hard]) => ({ parts: [{ a: hard ? 0 : 1, res: [0] }], fixed: d * 6 + p })) };
+    const e = new Solver.Engine(prob);
+    e.load(prob.units.map((u) => u.fixed));
+    return e;
+  };
+  // по 4 уроки щодня; два складні — у понеділок → понеділок важчий за вівторок і середу
+  const base = [];
+  for (let d = 0; d < 5; d++) for (let q = 0; q < 4; q++) base.push([d, q, false]);
+  const heavyMon = base.map(([d, q], i) => [d, q, d === 0 && q < 2]);
+  const heavyWed = base.map(([d, q]) => [d, q, d === 2 && q < 2]);
+  const eMon = mk(heavyMon), eWed = mk(heavyWed), eEven = mk(base);
+  assert.ok(eMon.shapeOf(0) > 0, "складний понеділок порушує правило «найбільше — вт і ср»");
+  assert.equal(eWed.shapeOf(0), 0, "складна середа — за правилом");
+  assert.equal(eEven.shapeOf(0), 0, "рівні дні — за правилом");
+  const rMon = eMon.report();
+  assert.equal(rMon.shapeBad, 1);
+  assert.deepEqual(rMon.classes[0].load, [6, 4, 4, 4, 4], "навантаження дня: урок — 1, складний — 2");
+  // складний предмет у 1–4 класах: 4-й урок гірший, ніж у 5–11 класах
+  const pos = (primary, p) => { const e = new Solver.Engine({ D: 5, P: 6, W: 1, weights: { hardSubj: 1, bal: 0, shape: 0, gap: 0, method: 0, rep: 0, single: 0, undes: 0, tmax: 0, dbl: 0 }, res: [{ kind: 0, cap: 1, maxDay: 6 }], acts: [{ maxDay: 6, hard: true, primary }], units: [{ parts: [{ a: 0, res: [0] }], fixed: p }] }); e.load([p]); return e.report().parts.hardSubj; };
+  assert.equal(pos(false, 3), 0, "5–11 класи: складний на 4-му уроці — добре");
+  assert.ok(pos(true, 3) > 0, "1–4 класи: складний на 4-му уроці — гірше, ніж на 2–3-му");
+  assert.equal(pos(true, 2), 0, "1–4 класи: 3-й урок — добре");
+}
+console.log(`Навантаження: класів з найважчим днем не у вт/ср — ${rep.shapeBad}; тижневе навантаження понад норму (додаток 8): ${wlWarn.join(", ") || "немає"}`);
+
+// ---------- порівняння варіантів ----------
+{
+  const same = M.diffRozklad(rz, rz);
+  assert.equal(same.total, 0, "однаковий розклад — без змін");
+  const rz2 = JSON.parse(JSON.stringify(rz));
+  const c0 = rz2.classes[5], dk = M.DAY_KEYS[0];
+  const i0 = c0[dk].findIndex((l) => l.subject && !l.subject2), i1 = c0[dk].findIndex((l, i) => i > i0 && l.subject && !l.subject2 && l.subject !== c0[dk][i0].subject);
+  [c0[dk][i0], c0[dk][i1]] = [c0[dk][i1], c0[dk][i0]];
+  const df = M.diffRozklad(rz, rz2);
+  assert.equal(df.total, 2, "переставлені два уроки — дві змінені клітинки");
+  assert.equal(df.classes.length, 1);
+  assert.equal(df.classes[0].name, c0.class);
+  assert.ok(df.teachers.length >= 1 && df.teachers.every((t) => t.changed >= 1), "видно вчителів, у яких змінився розклад");
+}
+console.log("Порівняння варіантів: зміни клітинок і вчителів — гаразд");
+
 // ---------- 4. профільні групи і наступний рік ----------
 const promoted = M.promote(p, { lastGrade: 12 });
 const q = promoted.project;
@@ -205,6 +290,8 @@ const compQ = M.compile(q);
 const engQ = new Solver.Engine(compQ.problem);
 engQ.init(compQ.init, 3);
 engQ.runSync({ timeLimit: Math.max(3, seconds / 2) * 1000, seed: 3 });
+// як «Покращити» в планувальнику: якщо за короткий пошук лишилися порушення — шукати далі від того самого розкладу
+for (let k = 0; k < 3 && engQ.report().hard > 0; k++) engQ.runSync({ timeLimit: Math.max(3, seconds / 2) * 1000, seed: 11 + k });
 const repQ = engQ.report();
 console.log(`Наступний рік з профільним блоком: ${summary(repQ)}`);
 const slotsQ = Array.from(engQ.slot);

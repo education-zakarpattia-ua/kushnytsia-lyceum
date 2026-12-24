@@ -67,6 +67,19 @@
     return ((n + (T.firstVariant === 2 ? 1 : 0)) % 2) + 1;
   }
   const hasVariants = (T) => (T.classes || []).some((c) => Object.keys(c.days || {}).some((k) => (c.days[k] || []).some((l) => l && String(l.s).split(" / ").length === 2)));
+  // ---------- скорочені уроки (адмін-панель → «Розклад уроків» → «Дні зі скороченими уроками») ----------
+  const hmMin = (t) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; };
+  const minHm = (x) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+  // дзвінки скорочених уроків; якщо не задано — уроки по 35 хв з тими самими перервами (як у збиранні розкладу)
+  function shortBells(T) {
+    if (T.bellsShort && T.bellsShort.length) return T.bellsShort;
+    const B = T.bells || [];
+    if (!B.length) return [];
+    let t = hmMin(B[0][0]);
+    return B.map((b, i) => { const r = [minHm(t), minHm(t + 35)]; if (i + 1 < B.length) t += 35 + hmMin(B[i + 1][0]) - hmMin(b[1]); return r; });
+  }
+  const shortDay = (T, ymd) => (T.shortDays || []).find((x) => x && x.date === ymd) || null;
+  const bellsOn = (T, ymd) => (shortDay(T, ymd) && shortBells(T).length ? shortBells(T) : T.bells || []);
   function nextSchoolDay(T, ymd, dir) { let d = ymd; for (let i = 0; i < 400; i++) { d = addDays(d, dir || 1); if (isSchoolDay(T, d)) return d; } return null; }
   // з якого дня почати: сьогодні до 14:00 (якщо навчальний), інакше — наступний навчальний день
   function defaultDate(T, now) {
@@ -130,7 +143,8 @@
 
   // ---------- хто є в ліцеї ----------
   // ПІБ → { name, role, staffSubj, staffKeys, subjects (ключі предметів за розкладом), classes, teaches, primary, support, left }
-  function prepare(T, staff, classesInfo) {
+  // extra: { acts } — заняття гуртків і ГПД (Clubs.activities з clubs.json): хто веде їх у цей час, той не вільний
+  function prepare(T, staff, classesInfo, extra) {
     const people = new Map();
     const person = (name) => {
       name = str(name);
@@ -172,7 +186,7 @@
     }
     const heads = new Map(), ids = new Map((T.classes || []).map((c) => [c.name, c.id]));
     for (const it of (classesInfo && classesInfo.items) || []) { const id = ids.get(str(it.name)); if (id && it.teacher) heads.set(id, str(it.teacher)); }
-    return { T, people, heads };
+    return { T, people, heads, acts: (extra && extra.acts) || [] };
   }
   // чи може вчитель вести предмет у класі grade: "same" — веде за розкладом, "fach" — має фах,
   // "family" — веде суміжний предмет, "primary" — веде цей предмет лише в 1–4 класах (а клас старший), "" — ні
@@ -278,6 +292,16 @@
     return J.items.filter((i) => i.d === ymd && !keys.has(keyOf(i)));
   }
 
+  // гурток чи ГПД, які людина веде під час уроку n цього дня (за дзвінками дня)
+  const nameKey = (s) => str(s).toLowerCase().replace(/\s+/g, " ");
+  function clubAt(ctx, name, ymd, n) {
+    if (!ctx.acts || !ctx.acts.length) return null;
+    const b = bellsOn(ctx.T, ymd)[n - 1];
+    if (!b) return null;
+    const f = hmMin(b[0]), t = hmMin(b[1]), wd = weekday(ymd), k = nameKey(name);
+    return ctx.acts.find((a) => a.day === wd && a.teacher && nameKey(a.teacher) === k && a.from < t && f < a.to) || null;
+  }
+
   // ---------- кандидати ----------
   // хто й на яких уроках зайнятий у цей день: власні уроки (крім часу відсутності) і вже призначені заміни
   function busyMap(plan, J, abs, skip) {
@@ -303,6 +327,7 @@
       const mine = busy.get(p.name) || new Set();
       const merge = (row.grp || []).includes(p.name); // веде іншу групу цього ж уроку
       if (mine.has(row.n) && !merge) continue;
+      if (!merge && clubAt(ctx, p.name, row.d, row.n)) continue; // у цей час веде гурток чи ГПД
       let score = 0;
       const why = [];
       const good = (t, w) => { score += w; why.push({ t, ok: true }); };
@@ -471,7 +496,7 @@
     for (const p of ctx.people.values()) {
       if (p.left || !p.teaches || isAbsent(abs, p.name, n)) continue;
       const mine = busy.get(p.name) || new Set();
-      if (mine.has(n)) continue;
+      if (mine.has(n) || clubAt(ctx, p.name, ymd, n)) continue;
       const ns = [...mine].sort((a, b) => a - b);
       out.push({ t: p.name, here: ns.length > 0, win: ns.length > 1 && n > ns[0] && n < ns[ns.length - 1], lessons: ns, subjects: [...new Set(p.subjNames.values())] });
     }
@@ -494,7 +519,7 @@
   }
   function docDay(ctx, J, ymd, o) {
     o = o || {};
-    const rows = rowsFor(ctx, J, ymd), bells = ctx.T.bells || [];
+    const rows = rowsFor(ctx, J, ymd), bells = bellsOn(ctx.T, ymd), sd = shortDay(ctx.T, ymd);
     const head = ["Урок", "Клас", "Предмет за розкладом", "Відсутній вчитель", "Хто замінює", "Що проводить", "Примітка"];
     const widths = [8, 7, 17, 16, 16, 15, 14];
     if (o.sigCol) { head.push("Підпис"); widths.push(11); }
@@ -508,7 +533,7 @@
     return {
       title: `Заміни уроків ${ymd}`, landscape: false,
       blocks: [headBlock(o), { type: "p", text: "Заміни уроків", bold: true, size: 14, align: "center", before: 6 },
-        { type: "p", text: `на ${dateLong(ymd, true)}`, align: "center", after: 8 },
+        { type: "p", text: `на ${dateLong(ymd, true)}${sd ? " (скорочені уроки)" : ""}`, align: "center", after: 8 },
         body.length ? { type: "table", widths, head, rows: body, size: 11, align: ["center", "center"] } : { type: "p", text: "Замін немає.", after: 8 },
         ...(o.signName || o.signPos ? [{ type: "sign", role: o.signPos || "", name: o.signName || "" }] : [])],
     };
@@ -558,9 +583,9 @@
   }
 
   return {
-    KEEP_DAYS, addDays, weekday, monday, todayKyiv, minutesKyiv, isSchoolDay, holidayName, variantOf, hasVariants, nextSchoolDay, defaultDate,
+    KEEP_DAYS, addDays, weekday, monday, todayKyiv, minutesKyiv, isSchoolDay, holidayName, variantOf, hasVariants, nextSchoolDay, defaultDate, shortBells, shortDay, bellsOn,
     dateLong, dateShort, monthName, pick, roomOf, gradeOf, classSort, shortName, subjKey, partsOf, prepare, qualified, dayPlan,
     keyOf, newId, normalize, empty, absentOn, isAbsent, rowsFor, orphans, candidates, makeItem, setItem, autoAssign, check,
-    publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural,
+    publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural, clubAt,
   };
 });

@@ -372,6 +372,28 @@ collections:
             fields:
               - { label: Початок, name: from, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:00"] }
               - { label: Кінець, name: to, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:45"] }
+          - label: Скорочені уроки — дзвінки
+            name: bellsShort
+            widget: list
+            collapsed: true
+            required: false
+            label_singular: урок
+            summary: "{{from}}–{{to}}"
+            hint: "Дзвінки для днів зі скороченими уроками (заздалегідь заповнено: уроки по 35 хв, перерви ті самі). По порядку: перший рядок — 1-й урок."
+            fields:
+              - { label: Початок, name: from, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:00"] }
+              - { label: Кінець, name: to, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 08:35"] }
+          - label: Дні зі скороченими уроками
+            name: shortDays
+            widget: list
+            collapsed: true
+            required: false
+            label_singular: день
+            summary: "{{date}} {{note}}"
+            hint: "У ці дні сайт показує скорочені дзвінки й попередження над розкладом, календарі класів — уроки за скороченими дзвінками. Позначити день можна й одним натиском на сторінці «Журнал замін» (кнопка «Скорочені уроки»). Сайт оновиться за 1–2 хвилини."
+            fields:
+              - { label: Дата, name: date, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+              - { label: Примітка, name: note, widget: string, required: false, hint: "Видно на сайті, напр. «педрада» чи «День знань»." }
           - label: Навчальні періоди
             name: terms
             widget: list
@@ -600,13 +622,14 @@ collections:
                 field: { label: Фото, name: photo, widget: image }
 
   - name: clubs
-    label: Гуртки та секції
+    label: Гуртки, секції та ГПД
     files:
       - name: list
-        label: Гуртки та секції
+        label: Гуртки, секції та ГПД
         file: clubs.json
         format: json
         fields:
+          - { label: "Показувати гуртки й ГПД у розділі «Розклад»", name: inSchedule, widget: boolean, default: true, required: false, hint: "Блок «Гуртки, секції та ГПД» під розкладом уроків на сайті: розклад занять на тиждень (у розкладі класу — лише заняття для цього класу). Вимкніть, щоб приховати блок; картки в розділі «Гуртки та секції» лишаються. Розставити заняття без накладок з уроками допомагає [Планувальник розкладу](planner/) → «Гуртки й ГПД»." }
           - label: Гуртки
             name: items
             widget: list
@@ -623,8 +646,23 @@ collections:
               - { label: Коротко (під назвою), name: short, widget: string, required: false, hint: "Одне речення, напр. «Військово-патріотичне виховання»." }
               - { label: Керівник, name: teacher, widget: string, required: false, hint: "ПІБ, як у списку вчителів: тоді в картці з'явиться посада." }
               - { label: Для кого (класи), name: grades, widget: string, required: false, hint: "Напр. 5–9 або 1–4." }
-              - { label: Коли, name: when, widget: string, required: false, hint: "Напр. Вівторок і четвер, 14:30–15:15." }
+              - label: Розклад занять
+                name: sessions
+                widget: list
+                collapsed: true
+                required: false
+                label_singular: заняття
+                summary: "{{day}} · {{from}}–{{to}} {{place}}"
+                hint: "День і час кожного заняття на тиждень. Тоді на сайті в картці гуртка й у розділі «Розклад» буде точний час."
+                fields:
+                  - { label: День, name: day, widget: select, options: [{ label: "Понеділок", value: 1 }, { label: "Вівторок", value: 2 }, { label: "Середа", value: 3 }, { label: "Четвер", value: 4 }, { label: "П'ятниця", value: 5 }] }
+                  - { label: Початок, name: from, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 14:30"] }
+                  - { label: Кінець, name: to, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 15:15"] }
+                  - { label: Де, name: place, widget: string, required: false, hint: "Якщо не так, як у полі «Де» гуртка." }
+              - { label: Коли (текстом), name: when, widget: string, required: false, hint: "Напр. «Вівторок і четвер, 14:30–15:15». Не потрібно, якщо заповнено «Розклад занять» — тоді на сайті показується він." }
               - { label: Де, name: place, widget: string, required: false, hint: "Напр. спортивна зала, кабінет 12." }
+              - { label: Занять на тиждень, name: perWeek, widget: number, value_type: int, min: 1, max: 5, required: false, hint: "Для планувальника: скільки занять поставити автоматично." }
+              - { label: "Тривалість заняття, хв", name: minutes, widget: number, value_type: int, min: 20, max: 180, required: false, hint: "Для планувальника; якщо порожньо — 45 хв." }
               - { label: Опис, name: description, widget: text, required: false, hint: "Чим займаються, як записатися." }
               - { label: Головне фото, name: photo, widget: image, required: false }
               - label: Додаткові фото (карусель)
@@ -638,6 +676,23 @@ collections:
                 widget: list
                 required: false
                 field: { label: Досягнення, name: item, widget: string }
+              - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
+          - label: Групи продовженого дня (ГПД)
+            name: gpd
+            widget: list
+            collapsed: true
+            required: false
+            label_singular: група ГПД
+            summary: "{{name}} · {{teacher}}"
+            hint: "Показуються лише в розділі «Розклад»: у розкладі класу — його група, у розкладі вихователя — його групи."
+            fields:
+              - { label: Назва, name: name, widget: string, required: false, hint: "Напр. «ГПД 1–2 класів». Якщо порожньо — «ГПД (1, 2-А)»." }
+              - { label: Класи, name: classes, widget: relation, multiple: true, collection: schedule, file: lessons, value_field: "classes.*.class", search_fields: ["classes.*.class"], required: false, hint: "Класи з розкладу уроків." }
+              - { label: Вихователь, name: teacher, widget: string, required: false, hint: "ПІБ повністю, як у списку працівників." }
+              - { label: Дні, name: days, widget: select, multiple: true, required: false, default: [1, 2, 3, 4, 5], options: [{ label: "Понеділок", value: 1 }, { label: "Вівторок", value: 2 }, { label: "Середа", value: 3 }, { label: "Четвер", value: 4 }, { label: "П'ятниця", value: 5 }], hint: "Порожньо — усі дні." }
+              - { label: З, name: from, widget: string, required: false, pattern: ['^(\d{1,2}:\d{2})?$', "Формат 12:45 або порожньо"], hint: "Порожньо — одразу після останнього уроку класів групи (щодня свій час за розкладом)." }
+              - { label: До, name: to, widget: string, pattern: ['^\d{1,2}:\d{2}$', "Формат 16:00"], default: "16:00" }
+              - { label: Де, name: place, widget: string, required: false }
               - { label: Показувати на сайті, name: show, widget: boolean, default: true, required: false }
 
   - name: links
