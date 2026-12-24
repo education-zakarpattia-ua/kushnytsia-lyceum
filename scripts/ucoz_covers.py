@@ -22,6 +22,7 @@ COVERS = int(os.environ.get("UCOZ_COVERS") or 6)  # для скількох но
 DAYS = int(os.environ.get("UCOZ_COVER_DAYS") or 120)  # давніші новини лишаються з тематичною обкладинкою
 PAUSE = 3  # секунд між запитами до Facebook
 RETRY = [0, 1, 12, 48]  # через скільки годин після попередньої невдачі пробувати знову
+FOCUS = 20  # високий кадр на картці новини видно не весь: показуємо частину ближче до верху, де зазвичай обличчя (%)
 UA = {"User-Agent": "link-preview/1.0"}
 
 # посилання саме на допис чи відео, а не на сторінку, групу або хештег
@@ -41,6 +42,7 @@ def drop(root, post):
             (root / f).unlink(missing_ok=True)
     post["images"] = []
     post.pop("cover", None)
+    post.pop("focus", None)
 
 
 def preview_of(page):
@@ -79,15 +81,66 @@ def is_blank(im):
     return ImageStat.Stat(im.convert("L").resize((64, 64))).stddev[0] < 15
 
 
+def band(im):
+    """Де в кадрі стоїть фото: (верх, низ, чи смуги чорні) або None, якщо воно на весь кадр.
+
+    Шукаємо два рядки, на яких яскравість стрибає щонайменше на пів ширини кадру: вони однаково далеко
+    від середини, а поза ними немає чітких деталей (смуга чорна або розмита).
+    """
+    from PIL import Image, ImageFilter
+    n, h, grey = 48, im.height, im.convert("L")
+    if h < 200:
+        return None
+    light = grey.resize((n, h), Image.BOX).tobytes()
+    edges = grey.filter(ImageFilter.FIND_EDGES).resize((n, h), Image.BOX).tobytes()
+    lines = [y for y in range(2, h - 2) if sum(abs(light[(y + 1) * n + x] - light[(y - 1) * n + x]) >= 8 for x in range(n)) >= n * .45]
+    sharp = [0]  # сума чітких клітинок у рядках 0…y
+    for y in range(h):
+        sharp.append(sharp[-1] + sum(v >= 4 for v in edges[y * n:(y + 1) * n]))
+    best = None
+    for a in (y for y in lines if .04 * h <= y <= .46 * h):
+        for b in (y for y in lines if .54 * h <= y <= .96 * h and abs(a - (h - y)) <= .025 * h):
+            outside = (sharp[a - 3] + sharp[h] - sharp[b + 4]) / (a - 3 + h - b - 4)
+            inside = (sharp[b - 3] - sharp[a + 4]) / (b - a - 7)
+            if outside <= .4 * inside and (not best or outside / inside < best[0]):
+                best = (outside / inside, a, b)
+    if not best:
+        return None
+    a, b = best[1:]
+    bars = light[:(a - 2) * n] + light[(b + 3) * n:]
+    black = sum(bars) / len(bars) < 20
+    if black:  # тут межу видно точно: перший і останній рядок, де світиться хоча б третина ширини (напис програми — менше)
+        lit = [y for y in range(h) if sum(v > 24 for v in light[y * n:(y + 1) * n]) > n * .3]
+        a, b = min([a, *lit]), max([b, *lit])
+    return a, b, black
+
+
+def trim(im):
+    """Зрізає смуги навколо фото: відео з телефона вертикальне, а фото в ньому часто стоїть посередині."""
+    from PIL import Image
+    w, h = im.size
+    found = band(im)
+    if found:
+        a, b, black = found
+        a, b = (a + 2, b - 1) if black else (a - .03 * h, b + .03 * h)  # біля розмитої смуги межа неточна
+        extra = max(0, w * 9 / 16 - (b - a)) / 2  # не вужче за картку новини
+        im = im.crop((0, max(0, round(a - extra)), w, min(h, round(b + extra))))
+    sides = band(im.transpose(Image.Transpose.TRANSPOSE))
+    if sides and sides[2]:  # з боків — лише чорні: розмиті на широкій картці не заважають
+        im = im.crop((sides[0] + 2, 0, sides[1] - 1, im.height))
+    return im
+
+
 def save_cover(src, path):
-    """Зберігає зменшений кадр; False — кадр порожній."""
+    """Зберігає зменшений кадр і повертає його розмір; None — кадр порожній."""
     from PIL import Image, ImageOps
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(get(src, 20_000_000)))).convert("RGB")
     if is_blank(im):
-        return False
+        return None
+    im = trim(im)
     im.thumbnail((1200, 1280))
     im.save(path, "JPEG", quality=75, optimize=True, progressive=True)
-    return True
+    return im.size
 
 
 def read(root, name):
@@ -156,8 +209,11 @@ def run(root, posts, remote):
             refused = 0
             try:
                 name = f"archive/news/{p['id']}-cover.jpg"
-                if src and save_cover(src, root / name):
+                size = save_cover(src, root / name) if src else None
+                if size:
                     p["images"], p["cover"] = [name], True
+                    if size[1] > size[0]:
+                        p["focus"] = FOCUS
                     p.pop("coverTry", None)
                     remote["old:" + p["id"]] = src
                     found += 1

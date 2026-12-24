@@ -209,7 +209,7 @@ section > .wrap > h2 { font-size: clamp(24px, 3.4vw, 34px); margin: 12px 0 28px;
 .news { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
 .post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
 .post .ph { aspect-ratio: 16 / 9; background: var(--line); display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; overflow: hidden; }
-/* вертикальні фото й кадри з відео: люди зазвичай трохи вище середини */
+/* вертикальні фото й кадри з відео: люди зазвичай трохи вище середини (для обкладинок зі старого сайту — поле focus, scripts/ucoz_covers.py) */
 .post .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; display: block; }
 .post .ph.none { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--bg))); color: var(--accent-ink); font: 700 44px/1 var(--f-display); }
 /* обкладинка для новини без фото (напр. репост із групи Facebook): тема й значок підбираються за текстом */
@@ -9451,7 +9451,7 @@ window.__sheetOr = function (name, fallback) {
     if (!p.manual) { var hl = headline(title); title = hl.title; body = [hl.rest, body].filter(Boolean).join("\n"); }
     var d = new Date(p.date), a = document.createElement("article"); a.className = "post";
     var ph = document.createElement("div");
-    if (p.image) { ph.className = "ph"; var im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; im.src = p.image; im.onerror = function () { fillCover(ph, title, body); }; ph.appendChild(im); }
+    if (p.image) { ph.className = "ph"; var im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; im.src = p.image; if (p.focus) im.style.objectPosition = "50% " + p.focus + "%"; im.onerror = function () { fillCover(ph, title, body); }; ph.appendChild(im); }
     else fillCover(ph, title, body);
     var b = document.createElement("div"); b.className = "body";
     if (p.pinned) { var pn = document.createElement("span"); pn.className = "pin"; pn.textContent = _t("Закріплено"); b.appendChild(pn); }
@@ -9512,7 +9512,7 @@ window.__sheetOr = function (name, fallback) {
       if (ov.text) { p.body = String(ov.text).trim(); p.author = ""; withAuthor(p); } // автор — з виправленого тексту
       if (ov.title || ov.text) p.text = p.title + "\n" + (p.body || "");
       // «Без фото з Facebook»; а своє головне фото повністю заміняє обкладинку, яку сайт узяв з репосту сам
-      if (ov.nophoto || (ov.image && p.cover)) { p.image = ""; p.gallery = []; }
+      if (ov.nophoto || (ov.image && p.cover)) { p.image = ""; p.gallery = []; p.focus = 0; }
       if (ov.image) { p.image = ov.image; p.gallery = [ov.image].concat((p.gallery || []).filter(function (x) { return x !== ov.image; })); }
       // додаткові фото й документи, додані до новини з Facebook в адмін-панелі
       if (ov.gallery && ov.gallery.length) { p.gallery = (p.gallery || []).concat(ov.gallery); if (!p.image) p.image = p.gallery[0]; }
@@ -9553,7 +9553,7 @@ window.__sheetOr = function (name, fallback) {
       var lead = function (t) { t = String(t || "").toLowerCase().replace(/[^0-9a-zа-яіїєґ]+/g, ""); return t.length >= 30 ? "t|" + t.slice(0, 60) : ""; };
       var have = {}; POSTS.forEach(function (x) { have[x.id] = 1; have[key(x.date, x.title)] = 1; var l = lead(x.text); if (l) have[l] = 1; });
       var add = (arc.posts || []).filter(function (a) { var l = lead(a.text); var l2 = a && lead(a.title + "\n" + a.text); return a && a.title && !fbGone[a.id] && !have[a.id] && !have[key(a.date, a.title)] && !(l && have[l]) && !(l2 && have[l2]); }).map(function (a) {
-        return dropNames(applyEdit(withAuthor({ id: a.id, key: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], cover: !!a.cover, links: a.links || [], files: [], manual: true, legacy: true }),
+        return dropNames(applyEdit(withAuthor({ id: a.id, key: a.id, date: a.date, title: a.title, body: String(a.text || "").trim(), text: a.title + "\n" + (a.text || ""), image: (a.images || [])[0] || "", gallery: a.images || [], cover: !!a.cover, focus: a.focus, links: a.links || [], files: [], manual: true, legacy: true }),
           fbEd[a.id] || editFor(a.id, "", a.id)));
       }).filter(Boolean);
       if (!add.length) return;

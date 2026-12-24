@@ -154,7 +154,7 @@ def main():
         posts[pid] = {"id": pid, "date": prev["date"] if prev else date, "title": title, "text": text,
                       "images": images, "links": links, "rss": clean(rss_body)}
         if prev and prev.get("cover"):
-            posts[pid]["cover"] = True
+            posts[pid].update({k: prev[k] for k in ("cover", "focus") if k in prev})
         elif prev and prev.get("coverTry") and ucoz_covers.fb_link(prev) == ucoz_covers.fb_link({"links": links}):
             posts[pid]["coverTry"] = prev["coverTry"]
         if prev:
