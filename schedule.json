@@ -104,7 +104,11 @@
    "13:55"
   ]
  ],
- "shortDays": [],
+ "shortDays": [
+  {
+   "date": "2026-12-24"
+  }
+ ],
  "calendars": true,
  "classes": [
   {
