@@ -1,0 +1,48 @@
+name: Обкладинки для новин цього навчального року (разово)
+
+# Тимчасовий запуск на гілці: один раз отримати кадри для новин, що вже є на сайті, і переглянути їх до публікації.
+# Нічого не надсилає в месенджери. Після використання файл видаляється.
+on:
+  push:
+    branches: [claude/trusting-bardeen-2t65sw]
+    paths: [.github/workflows/tmp-covers.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  covers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow
+      - name: Кадри
+        env:
+          UCOZ_COVERS: "45"
+          PYTHONPATH: scripts
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          import ucoz_covers as c
+          c.PAUSE = 5
+          root = pathlib.Path(".").resolve()
+          (root / "archive/news").mkdir(parents=True, exist_ok=True)
+          path = root / "news-archive.json"
+          data = json.loads(path.read_text(encoding="utf-8"))
+          print(c.run(root, {p["id"]: p for p in data["posts"]}, {}))
+          path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+          PY
+          ls -l archive/news | grep cover || true
+      - name: Зберегти в гілці
+        run: |
+          git config user.name "lyceum-bot"
+          git config user.email "lyceum-bot@users.noreply.github.com"
+          git add -A news-archive.json archive/news
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Обкладинки новин старого сайту за цей навчальний рік"
+          for i in 1 2 3; do git pull --rebase --quiet && git push && break; sleep 5; done
