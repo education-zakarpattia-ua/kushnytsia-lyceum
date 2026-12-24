@@ -18,12 +18,8 @@ button { font: inherit; color: inherit; }
 a { color: var(--accent); }
 h1, h2 { line-height: 1.15; margin: 0; text-wrap: balance; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.top { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; padding: 12px max(16px, 3vw); background: var(--surface); border-bottom: 1px solid var(--line); }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 700; line-height: 1.1; }
+.top { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; padding: 12px calc(max(0px, (100% - 1240px) / 2) + max(16px, 3vw)); background: var(--surface); border-bottom: 1px solid var(--line); }
 .top h1 { font-size: 24px; margin-right: auto; }
-.top nav { display: flex; gap: 6px; }
-.top nav a { text-decoration: none; padding: 9px 12px; border-radius: 10px; }
-.top nav a:hover { background: var(--bg); }
 main { max-width: 1240px; margin: 0 auto; padding: 20px max(16px, 3vw) 48px; }
 .loading { color: var(--muted); padding: 10vh 0; text-align: center; }
 .gate { max-width: 600px; margin: 9vh auto 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
@@ -56,8 +52,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px max(16px, 3vw) 48px; }
   .colm .card:nth-child(1) { order: 1; } .colm .card:nth-child(2) { order: 2; } .colm .card:nth-child(3) { order: 3; } .colm .card:nth-child(4) { order: 4; }
 }
 @media (max-width: 560px) {
-  .brand span { display: none; }
-  .top nav { margin-left: -12px; width: 100%; }
+  .top { padding-block: 8px; }
+  .top h1 { font-size: 20px; }
   .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
   .kpi { padding: 14px; }
   .kpi > b { font-size: 29px; }

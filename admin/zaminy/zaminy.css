@@ -1,5 +1,5 @@
 /* Заміни уроків: доповнення до стилів планувальника (../planner/planner.css) */
-.top .status.warn { color: var(--sun); font-weight: 700; }
+.status.warn { color: var(--warn); font-weight: 700; }
 .daybar .row { gap: 12px; }
 .datepick { display: inline-flex; align-items: center; gap: 6px; }
 .datepick input[type="date"] { min-height: 40px; }
@@ -10,6 +10,9 @@
 
 .panel .ph2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .panel .ph2 h2, .panel .ph2 h3 { margin: 0; }
+.stepn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-style: normal; font-weight: 700; flex: none; }
+.later .stepn { background: var(--surface2); color: var(--muted); } /* крок, до якого ще не дійшла черга */
+.later h2 { color: var(--muted); }
 
 /* відсутні */
 .abslist { display: grid; gap: 8px; }
@@ -33,7 +36,9 @@
 .srow .subj select { min-height: 34px; }
 .why { display: flex; gap: 4px; flex-wrap: wrap; }
 .hint { color: var(--warn); }
+@media (max-width: 700px) { .title { flex-basis: 100%; } } /* стан журналу — у рядку назви, кнопки — під ним */
 @media (max-width: 760px) {
+  .panel .ph2 .spacer { display: none; } .panel .ph2 .spacer + .btn { margin-left: auto; } /* кнопка кроку завжди праворуч */
   .srow { grid-template-columns: 46px minmax(0, 1fr); }
   .srow .who { grid-column: 1 / -1; }
 }
@@ -63,17 +68,15 @@ table.dg td.c-x .s { text-decoration: line-through; }
 /* звіт */
 table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data.rep td { padding: 6px 6px; }
-.sitebox p { margin-bottom: 10px; }
-.sitebox .row .btn { flex: 1 1 auto; }
 textarea#shareTa { width: 100%; font: 15px/1.45 inherit; }
 
 button.lnk { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; }
 button.lnk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* хто вільний */
-.freeseg button { min-width: 36px; padding: 6px 8px; }
-ul.freelist { display: grid; gap: 4px; max-height: 360px; overflow: auto; margin: 0; padding: 0; list-style: none; }
-ul.freelist li { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
-ul.freelist .tag { margin-left: auto; }
+.seg.freeseg { display: flex; flex-wrap: nowrap; justify-self: stretch; }
+.seg.freeseg button { flex: 1 1 0; min-width: 0; padding: 6px 2px; }
+ul.freelist { display: grid; gap: 8px; max-height: 360px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+ul.freelist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline; line-height: 1.3; }
 
 /* друк: заміни на день і журнал за період (той самий вміст, що й у документі Word) */
 @media print {
@@ -91,5 +94,4 @@ ul.freelist .tag { margin-left: auto; }
   .zp .zs { display: grid; grid-template-columns: 62% 18% 20%; margin-top: 18pt; }
 }
 /* скорочені уроки */
-.tag.amber { background: var(--warn-bg); color: var(--warn); }
 .daybar .btn[data-act="short"][aria-pressed="true"] { background: var(--warn-bg); color: var(--warn); border-color: transparent; }

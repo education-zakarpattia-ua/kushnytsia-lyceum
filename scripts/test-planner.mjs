@@ -380,6 +380,13 @@ assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист
     M.normalize(q2);
     assert.deepEqual(sig(q2), want, "з таблиці виходять ті самі уроки, разом з парами через тиждень (" + order.join(", ") + ")");
   }
+  // назви колонок, як у планувальнику («Здвоєні», «Чергування»), і давніші («Спарені», «Пара»)
+  for (const [dbl, pair] of [["Здвоєні", "Чергування"], ["Спарені", "Пара"]]) {
+    const rows = [["Клас", "Предмет", "Годин на тиждень", dbl, pair], ["7", "Проба А", "0,5", "", "1"], ["7", "Проба Б", "0,5", "", "1"], ["7", "Проба В", "2", "так", ""]];
+    const r = M.parsePaste(M.fromSite(site), rows.map((x) => x.join("\t")).join("\n"));
+    assert.equal(r.errors.length, 0, `колонки «${dbl}» і «${pair}» без помилок`);
+    assert.deepEqual(r.rows.map((l) => [l.hours, l.pair, l.double]), [[0.5, "1", false], [0.5, "1", false], [2, "", true]], `колонки «${dbl}» і «${pair}» розпізнано`);
+  }
   const halves = p.load.filter((l) => l.pair).length;
   console.log(`Вставка з таблиці: ${p.load.length} рядків, ${want.length} уроків, міток пар: ${halves} — ті самі уроки`);
   // таблиця «вчитель + предмет × класи»: рядок на вчителя й предмет, групи — той самий предмет у класі з тими самими годинами

@@ -463,7 +463,7 @@
     const subj = byId(p.subjects), cls = byId(p.classes), tch = byId(p.teachers);
     const add = (level, text, ref) => out.push({ level, text, ref: ref || null });
     if (!p.classes.length) add("error", "Немає жодного класу.");
-    if (!p.load.length) add("error", "Немає навантаження: додайте предмети класам (вкладка «Навантаження»).");
+    if (!p.load.length) add("error", "Немає навантаження: додайте предмети класам у кроці «Навантаження».");
     for (const c of p.classes) {
       const s = classSlots(p, c.id);
       const max = c.maxDay || defaultMaxDay(p, c);
@@ -936,7 +936,7 @@
   }
 
   // ---------- вставка з Excel ----------
-  // Колонки (за заголовком або по порядку): Клас; Предмет; Вчитель; Години; Блок; Спарені; Кабінет.
+  // Колонки (за заголовком або по порядку): Клас; Предмет; Вчитель; Години; Блок; Здвоєні (або Спарені); Кабінет; Чергування (або Пара).
   function parsePaste(p, text) {
     const lines = String(text || "").replace(/\r/g, "").split("\n").filter((x) => x.trim());
     if (!lines.length) return { rows: [], errors: ["Порожньо."], created: { classes: 0, subjects: 0, teachers: 0 } };
@@ -958,7 +958,7 @@
     const h = split(lines[0]).map(low);
     if (h.some((x) => /клас/.test(x)) && h.some((x) => /предмет|дисципл/.test(x))) {
       const f = (re) => h.findIndex((x) => re.test(x));
-      cols = { cls: f(/клас/), subj: f(/предмет|дисципл/), teach: f(/вчител|педагог|викладач/), hours: f(/год/), block: f(/блок|груп|паралел/), dbl: f(/спарен/), room: f(/кабінет|аудитор/), pair: f(/^пара(?!лел)/) };
+      cols = { cls: f(/клас/), subj: f(/предмет|дисципл/), teach: f(/вчител|педагог|викладач/), hours: f(/год/), block: f(/блок|груп|паралел/), dbl: f(/спарен|здвоєн/), room: f(/кабінет|аудитор/), pair: f(/^пара(?!лел)|^чергуван/) };
       start = 1;
     }
     const before = { classes: p.classes.length, subjects: p.subjects.length, teachers: p.teachers.length };
@@ -976,7 +976,7 @@
       const roomsL = get("room").split(/[,;+]/).map(str).filter(Boolean).map((n) => addRoom(p, n).id);
       rows.push({
         id: newId("l"), classes: uniq(clsNames.map((n) => addClass(p, n).id)), subject: addSubject(p, sname).id,
-        teachers: uniq(teachers), hours, block: get("block"), double: /^(так|1|\+|x|х|yes|true|спарені)$/i.test(get("dbl")),
+        teachers: uniq(teachers), hours, block: get("block"), double: /^(так|1|\+|x|х|yes|true|спарені|здвоєні)$/i.test(get("dbl")),
         rooms: roomsL, pair: get("pair"), auto: false,
       });
     }
