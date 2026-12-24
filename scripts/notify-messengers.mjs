@@ -3,7 +3,7 @@
 // Перший запуск лише запам'ятовує наявні новини й нічого не надсилає.
 //
 // Змінні середовища (усі необов'язкові, без них відповідний месенджер пропускається):
-//   SITE_URL            адреса сайту, наприклад https://kushnytsia-lyceum.github.io/site
+//   SITE_URL            адреса сайту; зазвичай не потрібна: береться домен із файлу CNAME
 //   TELEGRAM_BOT_TOKEN  токен бота від @BotFather
 //   TELEGRAM_CHAT_ID    @назва_каналу або числовий id
 //   VIBER_AUTH_TOKEN, VIBER_FROM   Viber (не перевірено, див. README)
@@ -13,9 +13,10 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-// адреса сайту: змінна SITE_URL або, якщо її немає, адреса GitHub Pages цього репозиторію
+// адреса сайту: змінна SITE_URL, інакше домен із файлу CNAME, а без нього — адреса GitHub Pages цього репозиторію
 const repo = process.env.GITHUB_REPOSITORY || "";
-const SITE = (process.env.SITE_URL || (repo ? `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}` : "")).replace(/\/$/, "");
+const domain = existsSync(path.join(root, "CNAME")) ? (await readFile(path.join(root, "CNAME"), "utf8")).trim() : "";
+const SITE = (process.env.SITE_URL || (domain ? `https://${domain}` : repo ? `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}` : "")).trim().replace(/\/$/, "");
 const TG_TOKEN = process.env.TELEGRAM_BOT_TOKEN, TG_CHAT = process.env.TELEGRAM_CHAT_ID;
 const VB_TOKEN = (process.env.VIBER_AUTH_TOKEN || "").trim();
 let VB_FROM = (process.env.VIBER_FROM || "").trim(); // необов'язково: інакше береться суперадмін каналу
