@@ -446,6 +446,17 @@ assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист
   }
   const ps = M.normalize({ settings: { print: { kinds: { overview: { paper: "a1x8" }, matrix: { paper: "constructor" } } } } }).settings.print.kinds;
   assert.deepEqual([ps.overview.paper, ps.matrix.paper], ["a1x8", "a4"], "розмір плаката запам'ятовується, невідомий — A4");
+  // кольори друку: кожен предмет сайту має групу, а в planner.css є кольори всіх груп, паралелей і днів
+  const css = await readFile(path.join(root, "admin", "planner", "planner.css"), "utf8");
+  const gr = Object.fromEntries([...site.subjects.subjects, ...p.subjects.map((s) => s.name)].filter((n) => n !== M.NONE_SUBJECT).map((n) => [n, (M.subjectGroup(n) || {}).id || ""]));
+  assert.deepEqual(Object.entries(gr).filter(([, g]) => !g).map(([n]) => n), [], "предмети без групи кольору");
+  assert.deepEqual(["Українська мова", "Зарубіжна література", "Іноземна мова II", "Німецька мова", "Геометрія", "Я досліджую світ", "Фізика", "Фінансова грамотність", "Дизайн і технології", "Інформатика", "Музичне мистецтво", "Фізична культура", "Здоров’я, безпека та добробут", "Захист України"].map((n) => M.subjectGroup(n).id),
+    ["ukr", "ukr", "for", "for", "math", "nat", "nat", "soc", "tech", "tech", "art", "pe", "pe", "pe"], "групи предметів");
+  assert.equal(M.subjectGroup("Невідомий курс"), null, "невідомий предмет — без кольору");
+  for (const id of [...M.SUBJECT_GROUPS.map((g) => g.id), ...Array.from({ length: 12 }, (_, i) => `g${i + 1}`)]) assert.ok(new RegExp(`--${id}: #[0-9a-f]{6}; --${id}-t: #[0-9a-f]{6};`).test(css), `колір --${id} у planner.css`);
+  for (let d = 1; d <= 6; d++) assert.ok(css.includes(`#print .pp .d${d} { --dc: #`), `колір дня d${d}`);
+  assert.deepEqual([undefined, "days", "full", "rainbow"].map((c) => M.normalize({ settings: { print: { color: c } } }).settings.print.color), ["none", "days", "full", "none"], "колір друку: за замовчуванням вимкнено");
+  console.log(`Кольори друку: ${Object.keys(gr).length} предметів у ${new Set(Object.values(gr)).size} групах`);
   console.log(`Плакати з A4: ${Object.entries(M.POSTERS).map(([k, x]) => { const g = M.posterGrid(k, "land"); return `≈${x.name} — ${x.sheets} арк., ${g.W / 10} × ${g.H / 10} см`; }).join("; ")}`);
   console.log(`Ланки для друку: 1–4 — ${lv.primary}, 5–9 — ${lv.basic}, 10–12 — ${lv.senior} класів`);
 }

@@ -414,18 +414,52 @@ code { font-family: ui-monospace, 'IBM Plex Mono', Consolas, monospace; font-siz
 #print .pp table.mx td.w { background: repeating-linear-gradient(135deg, #c8c8c8 0 calc(3 * var(--u)), #fff calc(3 * var(--u)) calc(6 * var(--u))); }
 #print .pp table.mx td.off { background: #eee; }
 #print .pp table.mx .dsep { border-left: calc(2 * var(--u)) solid #000; }
+/* Кольори друку (перемикач у діалозі): .c-days — смуги дня, непарні уроки темніші; .c-full — клітинки за групою предметів чи паралеллю.
+   Палітру підібрано розрахунком: групи розрізняються між собою, чорний текст на блідому фоні має контраст понад 13, білий на назвах днів — понад 6.
+   У назвах: --ukr — смужка, --ukr-t — блідий фон; --g5 — паралель 5-х; --dc — фон назви дня, --dt і --dl — смуги непарних і парних уроків */
+#print .pp.color {
+  --ukr: #257de0; --ukr-t: #cae7fe; --for: #6a4ce2; --for-t: #e8d5ff; --math: #ec4647; --math-t: #ffd3d0; --nat: #008a17; --nat-t: #cbf2c8;
+  --soc: #f47230; --soc-t: #fedab0; --tech: #00b894; --tech-t: #afefe9; --art: #ee7fac; --art-t: #ffe1f6; --pe: #f2a600; --pe-t: #fdf4c4;
+  --g1: #25984d; --g1-t: #c9eed0; --g2: #8f68cb; --g2-t: #e8ddfd; --g3: #c09910; --g3-t: #f9e9c0; --g4: #0b89c8; --g4-t: #c9e8fe;
+  --g5: #ca5747; --g5-t: #ffd9d2; --g6: #149483; --g6-t: #baf0e5; --g7: #b05baa; --g7-t: #f9d6f5; --g8: #93ab2c; --g8-t: #dee9c0;
+  --g9: #5e78d9; --g9-t: #d9e3ff; --g10: #e18528; --g10-t: #fee5d0; --g11: #1590a1; --g11-t: #b7eef8; --g12: #c5547c; --g12-t: #fdd8e2;
+}
+#print .pp .d1 { --dc: #1e5ba1; --dt: #d2e5fe; --dl: #eef4fc; }
+#print .pp .d2 { --dc: #0a6d37; --dt: #ceecd5; --dl: #ebf7ee; }
+#print .pp .d3 { --dc: #8b5500; --dt: #f8dec4; --dl: #fcf2e7; }
+#print .pp .d4 { --dc: #6f4392; --dt: #ebdcfb; --dl: #f7f0fd; }
+#print .pp .d5 { --dc: #96353e; --dt: #fdd9d9; --dl: #fcf0f0; }
+#print .pp .d6 { --dc: #016770; --dt: #c1ecf1; --dl: #e6f7f9; }
+#print .pp.color th.day, #print .pp.color th.dh { background: var(--dc); color: #fff; }
+#print .pp.color th.dn, #print .pp.color.ov td.n { background: var(--dt); }
+#print .pp.c-days.ov td.n:not(.o), #print .pp.c-days td.dd { background: var(--dl); }
+#print .pp.c-days td.dd.o { background: var(--dt); }
+/* клітинки .g мають власний шар і затуляли б спільні лінії таблиці, тому тут у кожної клітинки лінії свої */
+#print .pp.c-full table { border-collapse: separate; border-spacing: 0; border: solid #444; border-width: var(--u) 0 0 var(--u); }
+#print .pp.c-full th, #print .pp.c-full td { border-width: 0 var(--u) var(--u) 0; }
+#print .pp.c-full tbody tr.d0 > * { border-top: var(--u) solid #000; }
+#print .pp.c-full table.mx .dsep { border-left: var(--u) solid #000; }
+#print .pp td.g { position: relative; padding-left: .52em; }
+#print .pp td.g > i { position: absolute; display: block; }
+#print .pp td.g > i.bar { left: 0; width: .26em; }
+#print .pp td.g > .u, #print .pp td.g > span { position: relative; }
+#print .pp table.mx td.g { padding-left: .08em; }
+#print .pp .subr { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 calc(14 * var(--u)); }
+#print .pp .lg { display: flex; flex-wrap: wrap; gap: calc(2 * var(--u)) calc(7 * var(--u)); margin-bottom: calc(5 * var(--u)); font-size: calc(9.6 * var(--u)); line-height: 1.2; color: #222; }
+#print .pp .lg span { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
+#print .pp .lg i { box-sizing: border-box; display: block; width: 1.3em; height: 1em; border-left: .4em solid; }
 /* плакат з аркушів A4 (tileSheets): .tv — частина малюнка (contain не дає браузеру ділити його на сторінки),
    .cut — лінія зрізу, .glue — край наступного аркуша, .tl — підпис на полі, яке відріжуть або заклеять */
 #print .tile { position: relative; overflow: hidden; box-sizing: border-box; background: #fff; }
 #print .tile .tv { position: absolute; overflow: hidden; contain: strict; }
 #print .tile .tv > .pp { position: absolute; margin: 0; }
-#print .tile i { position: absolute; display: block; }
-#print .tile i.v { top: 0; bottom: 0; }
-#print .tile i.h { left: 0; right: 0; }
-#print .tile i.cut.v { border-left: .3mm dashed #333; }
-#print .tile i.cut.h { border-top: .3mm dashed #333; }
-#print .tile i.glue.v { border-left: .2mm solid #999; }
-#print .tile i.glue.h { border-top: .2mm solid #999; }
+#print .tile > i { position: absolute; display: block; }
+#print .tile > i.v { top: 0; bottom: 0; }
+#print .tile > i.h { left: 0; right: 0; }
+#print .tile > i.cut.v { border-left: .3mm dashed #333; }
+#print .tile > i.cut.h { border-top: .3mm dashed #333; }
+#print .tile > i.glue.v { border-left: .2mm solid #999; }
+#print .tile > i.glue.h { border-top: .2mm solid #999; }
 #print .tile .tl { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font: 11px/1 'Arsenal', 'Segoe UI', Arial, sans-serif; color: #333; white-space: nowrap; }
 #print .tile .tl.l, #print .tile .tl.r { top: 0; bottom: 0; width: 10mm; writing-mode: vertical-rl; transform: rotate(180deg); }
 #print .tile .tl.t, #print .tile .tl.b { left: 0; right: 0; height: 10mm; }

@@ -9,6 +9,7 @@
  *   settings: { days, periods, teacherMax, method (true/false), timeLimit (с), weights: { gap, method, bal, shape, rep, hardSubj, single, undes, tmax, dbl } — множники 0…4,
  *               print: { approve, school, position, director, title — гриф «ЗАТВЕРДЖУЮ» на друкованому розкладі;
  *                        teacher, room — що писати в клітинках зведеного розкладу, крім предмета;
+ *                        color: "none" | "days" — кольорові дні | "full" — ще й клітинки: за групою предметів (SUBJECT_GROUPS), у вчителів — за паралеллю;
  *                        kinds: { overview | classes | teachers | matrix: — окремо для кожного виду друку
  *                          { levels: ["primary"|"basic"|"senior"|"other"] — які ланки (порожньо — усі), split — кожна ланка на окремих аркушах,
  *                            perPage — розкладів на аркуші (1, 2, 4), paper: "a4" | "a3" | плакат з аркушів A4 (ключ POSTERS),
@@ -100,6 +101,21 @@
     const l = LEVELS.find((x) => g >= x.from && g <= x.to);
     return l ? l.id : "";
   }
+  // ---------- групи предметів ----------
+  // Для кольорів у друці: понад 30 предметів око за кольором не розрізнить, а 8 груп — так. Порядок — як у поясненні кольорів;
+  // предмет потрапляє в першу групу, що підходить за назвою. Самі кольори — у planner.css (--ukr — смужка, --ukr-t — фон …).
+  const SUBJECT_GROUPS = [
+    { id: "ukr", name: "мова й література", re: /українська (мова|літ)|літератур|читання|навчання грамоти|письмо|риторик/i },
+    { id: "for", name: "іноземні мови", re: /іноземн|англійськ|німецьк|французьк|польськ|угорськ|словацьк|румунськ|іспанськ/i },
+    { id: "math", name: "математика", re: /математик|алгебр|геометр/i },
+    { id: "nat", name: "природничі", re: /досліджую світ|природ|біолог|екологі|географ|^фізика|хімі|астроном|довкілля/i },
+    { id: "soc", name: "історія, суспільство", re: /істор|громадянськ|суспільств|правознав|^право|фінансов|підприємниц|економік|етик|христ|філософ|психолог/i },
+    { id: "tech", name: "технології, інформатика", re: /інформатик|технолог|трудов|креслен|робототех|програмуван/i },
+    { id: "art", name: "мистецтво", re: /мистецтв|музичн|музика|образотвор|театр|драматург/i },
+    { id: "pe", name: "спорт, здоров'я", re: /фізична культура|фізкультур|здоров|безпек|захист (україни|вітчизни)|хореограф/i },
+  ];
+  const subjectGroup = (name) => { const n = str(name).replace(/[’ʼ`]/g, "'"); return SUBJECT_GROUPS.find((g) => g.re.test(n)) || null; };
+
   // ---------- плакат з аркушів A4 ----------
   // Принтера A3 немає — великий розклад друкують частинами на A4 і склеюють. На кожному аркуші білі поля edge (до краю принтер не друкує).
   // Наступний аркуш (праворуч чи нижче) обрізають по пунктиру зліва (зверху) й клеять на біле поле попереднього, тож поля не зменшують плаката.
@@ -172,7 +188,7 @@
     }
     p.settings.print = {
       approve: pr.approve !== false, school: str(pr.school), position: str(pr.position) || "Директор", director: str(pr.director), title: str(pr.title),
-      teacher: pr.teacher !== false, room: !!pr.room, kinds,
+      teacher: pr.teacher !== false, room: !!pr.room, color: ["days", "full"].includes(pr.color) ? pr.color : "none", kinds,
     };
     p.settings.days = Math.min(6, Math.max(1, Number(p.settings.days) || 5));
     p.settings.periods = Math.min(12, Math.max(1, Number(p.settings.periods) || 8));
@@ -1243,7 +1259,7 @@
     DAY_NAMES, DAY_SHORT, DAY_KEYS, NONE_SUBJECT, WEIGHT_KEYS, BASE_WEIGHTS,
     newProject, normalize, fromSite, suggestTeachers, validate, compile, storeSlots, grid, teacherGrid, diffRozklad,
     toRozklad, toCSVClasses, toCSVTeachers, parsePaste, promote, exampleProfileRows, lessonText,
-    parseClassName, normClassName, classSort, LEVELS, levelOf, POSTERS, TILE, posterGrid, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
+    parseClassName, normClassName, classSort, LEVELS, levelOf, POSTERS, TILE, posterGrid, SUBJECT_GROUPS, subjectGroup, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
     addSubject, addClass, addRoom, findTeacher, newId, blockKey, subjectAllow, bookedLabel, isBooked, autoRooms, unitRooms, GENERIC_ROOM, weekLoad, WEEK_LIMIT,
   };
 });

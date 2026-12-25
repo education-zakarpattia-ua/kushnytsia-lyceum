@@ -1696,7 +1696,7 @@
         ${bad ? `<div class="issue warn" style="margin-bottom:10px"><span class="dot"></span><span>У розкладі є нерозставлені уроки або накладки. Краще спершу виправити їх у кроці «Розклад».</span></div>` : ""}
         <div class="row"><button class="btn primary" type="button" data-act="publish" ${dis}>Опублікувати на сайті…</button></div></section>` : ""}
       <section class="panel"><h3>Роздрукувати</h3>
-        <p class="help">Початкову (1–4), середню (5–9) і старшу (10–12) школу можна друкувати окремо, для різних учительських. Шрифт підбирається сам, щоб аркуш уміщався на сторінку. Немає принтера A3 — великий плакат (≈A3, ≈A2 чи ≈A1) можна надрукувати частинами на A4 і склеїти. Можна додати гриф «ЗАТВЕРДЖУЮ» з іменем директора.</p>
+        <p class="help">Початкову (1–4), середню (5–9) і старшу (10–12) школу можна друкувати окремо, для різних учительських. Шрифт підбирається сам, щоб аркуш уміщався на сторінку. Немає принтера A3 — великий плакат (≈A3, ≈A2 чи ≈A1) можна надрукувати частинами на A4 і склеїти. Друкувати можна в кольорі або без, з грифом «ЗАТВЕРДЖУЮ» або без нього.</p>
         <div class="choice two">${act("print-overview", "Усі класи разом", "Зведений розклад для учительської")}${act("print-classes", "Кожен клас окремо", "Клас на аркуші, або по 2 чи 4")}${act("print-teachers", "Кожен вчитель окремо", "Вчитель на аркуші, або по 2 чи 4")}${act("print-matrix", "Усі вчителі разом", "Хто й коли має уроки, одна таблиця")}</div></section>
       <section class="panel"><h3>Excel і файли</h3>
         <p class="help">Таблиці для Excel (.csv).</p>
@@ -2336,11 +2336,12 @@
     const director = pr.director || signName(P.site.director);
     const groups = levelGroups(), k = pr.kinds[kind];
     const on = (id) => !k.levels.length || k.levels.includes(id);
+    const byClass = kind === "teachers" || kind === "matrix"; // у вчителів клітинки розрізняють за паралеллю, а не за предметом
+    const radio = (name, def) => { const x = $(`input[name="${name}"]:checked`, dlg); return x ? x.value : def; };
     // вибір у діалозі: ланки й аркуш (null — жодної ланки не вибрано)
     const picked = () => {
       const lv = $$(".prLevel", dlg).filter((x) => x.checked).map((x) => x.value);
       if (groups.length > 1 && !lv.length) return null;
-      const radio = (name, def) => { const x = $(`input[name="${name}"]:checked`, dlg); return x ? x.value : def; };
       return {
         levels: lv.length < groups.length ? lv : [], split: $("#prSplit") ? $("#prSplit").checked : k.split,
         perPage: Number(radio("prPer", k.perPage)), paper: radio("prPaper", k.paper), orient: radio("prOrient", k.orient),
@@ -2353,6 +2354,8 @@
       ${kind === "overview" ? `<fieldset class="pick"><legend>У клітинках, крім предмета</legend><div class="row">
         <label class="chk"><input type="checkbox" id="prTeacher" ${pr.teacher ? "checked" : ""}> вчитель</label>
         <label class="chk"><input type="checkbox" id="prRoom" ${pr.room ? "checked" : ""}> кабінет</label></div></fieldset>` : ""}
+      <fieldset class="pick"><legend>Кольори</legend><div class="row">${radios("prColor", [["none", "без кольору"], ["days", "кольорові дні"], ["full", `кольорові дні й ${byClass ? "класи" : "предмети"}`]], pr.color)}</div>
+        <p class="help" id="prColorNote" aria-live="polite" style="margin:0"></p></fieldset>
       <fieldset class="pick"><legend>Аркуш</legend>
         <div class="row"><span class="muted">Розмір:</span>${radios("prPaper", [["a4", "A4"], ["a3", "A3"]], k.paper)}</div>
         <div class="row"><span class="muted">Плакат, склеєний з аркушів A4:</span>${radios("prPaper", Object.entries(M.POSTERS).map(([id, x]) => [id, `≈${x.name}, ${count(x.sheets, "аркуш", "аркуші", "аркушів")}`]), k.paper)}</div>
@@ -2374,6 +2377,7 @@
         approve: $("#prApprove").checked, school: v("#prSchool"), position: v("#prPosition") || "Директор", director: v("#prDirector"), title: v("#prTitle") === P.name ? "" : v("#prTitle"),
         teacher: $("#prTeacher") ? $("#prTeacher").checked : pr.teacher,
         room: $("#prRoom") ? $("#prRoom").checked : pr.room,
+        color: radio("prColor", pr.color),
         // ланки, аркуш і скільки на аркуші — окремо для кожного виду друку
         kinds: Object.assign({}, pr.kinds, { [kind]: picked() }),
       };
@@ -2382,6 +2386,12 @@
     } }], (d) => {
       // скільки вийде аркушів, а для плаката — його розмір і як склеювати
       const note = () => {
+        $("#prColorNote").textContent = {
+          none: "Чорно-білий друк.",
+          days: "Кожен день має свій колір, непарні уроки темніші за парні.",
+          full: byClass ? "Дні кольорові, а клітинки мають колір паралелі: 5-А і 5-Б однакові, 6-А вже інша."
+            : `Дні кольорові, а клітинки мають колір групи предметів: мова, математика, природничі тощо.${kind === "overview" ? " Угорі друкується пояснення кольорів." : ""}`,
+        }[radio("prColor", pr.color)];
         const x = picked(), el = $("#prNote");
         if (!x) { el.textContent = ""; return; }
         const m = countSheets(kind, x), post = M.POSTERS[x.paper];
@@ -2411,13 +2421,28 @@
     // max — найбільший шрифт, px; group — аркуші з однаковим шрифтом (розклади класів чи вчителів однакові на вигляд)
     // alt — інший варіант розмітки, який fitSheets теж приміряє (inl: вчитель у рядок із предметом)
     // name — як підписати частини плаката на полях
-    const sheet = (cls, max, inner, { group, alt, name } = {}) => sheets.push(`<section class="pp ${cls}" data-max="${max}"${group ? ` data-group="${group}"` : ""}${alt ? ` data-alt="${alt}"` : ""}${name ? ` data-name="${esc(name)}"` : ""}>${head}${inner}</section>`);
-    const levelLine = (set, what) => `<div class="sub">${set.name ? `${esc(set.name)} · ` : ""}${what}</div>`;
+    const sheet = (cls, max, inner, { group, alt, name } = {}) => sheets.push(`<section class="pp ${cls}${pr.color === "none" ? "" : ` color c-${pr.color}`}" data-max="${max}"${group ? ` data-group="${group}"` : ""}${alt ? ` data-alt="${alt}"` : ""}${name ? ` data-name="${esc(name)}"` : ""}>${head}${inner}</section>`);
+    const levelLine = (set, what, legend) => `<div class="subr"><div class="sub">${set.name ? `${esc(set.name)} · ` : ""}${what}</div>${legend || ""}</div>`;
+    // Кольори. day — клас дня (d1…d6) для назв днів і смуг; cell — клітинка уроку: d, p — день і урок з нуля, ids — групи предметів (ukr, math…)
+    // чи паралелі (g5…) по порядку; "" — без кольору («через тиждень» без уроку). Кожна має свою частину фону й смужки ліворуч:
+    // поруч, коли текст у рядок («А / Б»), або одна під одною (down), коли й уроки в клітинці один під одним.
+    const day = (d) => `d${d + 1}`;
+    const cell = (d, p, ids, inner, { cls = "", bar = true, down = false } = {}) => {
+      const own = [cls, pr.color === "days" ? `dd ${day(d)}${p % 2 ? "" : " o"}` : "", pr.color === "full" && ids.some(Boolean) ? "g" : ""].filter(Boolean).join(" ");
+      if (pr.color !== "full" || !ids.some(Boolean)) return `<td${own ? ` class="${own}"` : ""}>${inner}</td>`;
+      const n = ids.length, pc = (x) => `${+(x * 100 / n).toFixed(2)}%`, bg = (id, t) => `background:${id ? `var(--${id}${t})` : "#fff"}`;
+      return `<td class="${own}" style="${bg(ids[0], "-t")}">${ids.slice(1).map((id, i) => `<i style="${down ? `left:0;top:${pc(i + 1)};width:100%;height:${pc(1)}` : `left:${pc(i + 1)};top:0;width:${pc(1)};height:100%`};${bg(id, "-t")}"></i>`).join("")}${bar ? ids.map((id, i) => (id ? `<i class="bar" style="top:${pc(i)};height:${pc(1)};${bg(id, "")}"></i>` : "")).join("") : ""}${inner}</td>`;
+    };
+    // групи предметів уроку: «Історія / Хр. етика» — дві, блок із кількох предметів — групи кожного
+    const groupId = (id) => (M.subjectGroup((L.s.get(id) || {}).name) || {}).id || "";
+    const unitGroups = (us) => uniq(us.flatMap((u) => { const v = unitView(u, L); return (v.alt ? [v.a, v.b] : [v.a]).flatMap((x) => (x ? x.act.groups.map((g) => groupId(g.subject)) : [""])); }));
+    const gradeId = (name) => { const g = M.parseClassName(name).grade; return g >= 1 && g <= 12 ? `g${g}` : ""; };
+    const legendOf = (used) => (pr.color === "full" ? `<div class="lg">${M.SUBJECT_GROUPS.filter((g) => used.has(g.id)).map((g) => `<span><i style="background:var(--${g.id}-t);border-color:var(--${g.id})"></i>${esc(g.name)}</span>`).join("")}</div>` : "");
     // кілька розкладів на аркуші: нова ланка — з нового аркуша
     const per = kind === "classes" || kind === "teachers" ? k.perPage : 1;
     const pages = (blocks, group) => { for (let i = 0; i < blocks.length; i += per) { const part = blocks.slice(i, i + per); sheet(`grid g${per}`, { 1: 20, 2: 15, 4: 12 }[per], `<div class="blks">${part.map((x) => x.html).join("")}</div>`, { group, name: part.map((x) => x.name).join(", ") }); } };
-    const lessonTd = (p, full) => `<td class="n">${p + 1}${bells[p] ? `<small>${esc(bells[p].from)}${full ? `–${esc(bells[p].to)}` : ""}</small>` : ""}</td>`;
-    const weekTable = (rows) => `<div class="tw"><table><colgroup><col class="cn2">${"<col>".repeat(D)}</colgroup><thead><tr><th>Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    const lessonTd = (p, full) => `<td class="n${p % 2 ? "" : " o"}">${p + 1}${bells[p] ? `<small>${esc(bells[p].from)}${full ? `–${esc(bells[p].to)}` : ""}</small>` : ""}</td>`;
+    const weekTable = (rows) => `<div class="tw"><table><colgroup><col class="cn2">${"<col>".repeat(D)}</colgroup><thead><tr><th>Урок</th>${Array.from({ length: D }, (_, d) => `<th class="dh ${day(d)}">${DAYS[d]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
     // кабінети коротко («каб. фізики»); «свій клас або вільний кабінет» не пишемо
     const roomsTxt = (arr) => uniq(String(arr.join ? arr.join("\n") : arr).split(/\n|,\s*/).filter((r) => r && !M.GENERIC_ROOM.test(r)).map(roomShort)).join(", ");
     const lines = (x) => { const r = roomsTxt(x.rooms); return `${x.teachers.length ? `<span class="t">${esc(x.teachers.map(M.shortName).join(", "))}</span>` : ""}${r ? `<span class="r">${esc(r)}</span>` : ""}`; };
@@ -2432,15 +2457,19 @@
         return `<div class="u"><b>${esc(line(subj))}</b>${t ? `<span class="t">${esc(t)}</span>` : ""}${r ? `<span class="r">${esc(r)}</span>` : ""}</div>`;
       };
       for (const set of sets) {
-        const cls = set.classes;
+        const cls = set.classes, used = new Set();
         let body = "";
         for (let d = 0; d < D; d++) {
           const ps = [];
           for (let p = 0; p < Pn; p++) if (cls.some(([, ci]) => G[ci * S + d * Pn + p].length)) ps.push(p);
           if (!ps.length) continue;
-          body += `<tbody>${ps.map((p, k) => `<tr${k ? "" : ' class="d0"'}>${k ? "" : `<th class="day" rowspan="${ps.length}">${ps.length >= 4 ? DAYS[d] : DSH[d]}</th>`}${lessonTd(p)}${cls.map(([, ci]) => `<td>${G[ci * S + d * Pn + p].map(unit).join("")}</td>`).join("")}</tr>`).join("")}</tbody>`;
+          body += `<tbody class="${day(d)}">${ps.map((p, k) => `<tr${k ? "" : ' class="d0"'}>${k ? "" : `<th class="day" rowspan="${ps.length}">${ps.length >= 4 ? DAYS[d] : DSH[d]}</th>`}${lessonTd(p)}${cls.map(([, ci]) => {
+            const us = G[ci * S + d * Pn + p], ids = unitGroups(us);
+            ids.forEach((x) => used.add(x));
+            return cell(d, p, ids, us.map(unit).join(""));
+          }).join("")}</tr>`).join("")}</tbody>`;
         }
-        sheet("ov", 16, `<h2>${title}${set.label ? `: ${esc(set.label)}` : ""}</h2>${levelLine(set, "зведений розклад")}
+        sheet("ov", 16, `<h2>${title}${set.label ? `: ${esc(set.label)}` : ""}</h2>${levelLine(set, "зведений розклад", legendOf(used))}
           <table><colgroup><col class="cday"><col class="cn">${"<col>".repeat(cls.length)}</colgroup><thead><tr><th></th><th>№</th>${cls.map(([c]) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead>${body}</table>`, { alt: "inl", name: set.label });
       }
     } else if (kind === "classes") {
@@ -2448,7 +2477,7 @@
       for (const set of sets) pages(set.classes.map(([c, ci]) => {
         const maxL = Math.max(...dayLens(G, ci), 1);
         let rows = "";
-        for (let p = 0; p < maxL; p++) rows += `<tr>${lessonTd(p, true)}${Array.from({ length: D }, (_, d) => `<td>${G[ci * S + d * Pn + p].map(unit).join("")}</td>`).join("")}</tr>`;
+        for (let p = 0; p < maxL; p++) rows += `<tr>${lessonTd(p, true)}${Array.from({ length: D }, (_, d) => cell(d, p, unitGroups(G[ci * S + d * Pn + p]), G[ci * S + d * Pn + p].map(unit).join(""), { down: true })).join("")}</tr>`;
         return { name: c.name, html: `<div class="blk"><h3>${esc(c.name)} клас</h3><div class="sub">${title}</div>${weekTable(rows)}</div>` };
       }), "cls");
     } else if (kind === "teachers") {
@@ -2461,15 +2490,16 @@
           let maxL = 1;
           for (let s = 0; s < S; s++) if (cells[s].length) maxL = Math.max(maxL, (s % Pn) + 1);
           let rows = "";
-          for (let p = 0; p < maxL; p++) rows += `<tr>${lessonTd(p, true)}${Array.from({ length: D }, (_, d) => `<td>${cells[d * Pn + p].map((e) => {
+          for (let p = 0; p < maxL; p++) rows += `<tr>${lessonTd(p, true)}${Array.from({ length: D }, (_, d) => { const ids = []; return cell(d, p, ids, cells[d * Pn + p].map((e) => {
             const v = unitView(e.unit, L), pp = e.week === 1 ? v.b : v.a, rm = roomsTxt(teacherRoom(e, t.id, L));
+            if (pp) for (const x of pp.classes.map(gradeId)) if (!ids.includes(x)) ids.push(x);
             return pp ? `<div class="u"><b>${esc(pp.classes.join("+"))}</b> ${esc(pp.name)}${e.week >= 0 ? ` <span class="wk">(${e.week + 1}-й тиж.)</span>` : ""}${rm ? `<span class="r">${esc(rm)}</span>` : ""}</div>` : "";
-          }).join("")}</td>`).join("")}</tr>`;
+          }).join(""), { down: true }); }).join("")}</tr>`;
           return { name: M.shortName(t.name), html: `<div class="blk"><h3>${esc(t.name)}</h3><div class="sub">${title}${set.name && sets.length > 1 ? ` · ${esc(set.name)}` : ""}</div>${weekTable(rows)}</div>` };
         }), "tch");
       }
     } else if (kind === "matrix") {
-      for (const set of sets) sheet("mx", 13, `<h2>${title}: вчителі${set.label ? ` · ${esc(set.label)}` : ""}</h2>${levelLine(set, "хто й коли має уроки")}${matrixPrintHTML(L, set.whole ? null : teachersOf(set.classes))}`, { name: `вчителі${set.label ? ` ${set.label}` : ""}` });
+      for (const set of sets) sheet("mx", 13, `<h2>${title}: вчителі${set.label ? ` · ${esc(set.label)}` : ""}</h2>${levelLine(set, "хто й коли має уроки")}${matrixPrintHTML(L, set.whole ? null : teachersOf(set.classes), { day, cell, gradeId })}`, { name: `вчителі${set.label ? ` ${set.label}` : ""}` });
     }
     if (!sheets.length) { toast("Нічого друкувати: у вибраних класах немає уроків"); return; }
     const root = $("#print"), post = M.POSTERS[k.paper];
@@ -2492,7 +2522,8 @@
   }
 
   // Таблиця «Усі вчителі разом» для друку: рядок — вчитель, колонка — урок дня; ids — лише ці вчителі (null — усі)
-  function matrixPrintHTML(L, ids) {
+  // day, cell, gradeId — кольори з printOut
+  function matrixPrintHTML(L, ids, { day, cell, gradeId }) {
     const TG = M.teacherGrid(P, C, slots);
     const D = C.D, Pn = C.P;
     const list = P.teachers.filter((t) => TG.has(t.id) && (!ids || ids.has(t.id))).sort((a, b) => a.name.localeCompare(b.name, "uk"));
@@ -2500,8 +2531,8 @@
     for (const t of list) TG.get(t.id).forEach((x, s) => { if (x.length) np = Math.max(np, (s % Pn) + 1); });
     const repBy = new Map((rep ? rep.teachers : []).map((x) => [C.res[x.r].id, x]));
     let h = `<table class="mx"><colgroup><col class="cname">${"<col>".repeat(D * np)}<col class="csum"><col class="csum"></colgroup>
-      <thead><tr><th rowspan="2">Вчитель</th>${Array.from({ length: D }, (_, d) => `<th colspan="${np}" class="dsep">${DAYS[d]}</th>`).join("")}<th rowspan="2">Год</th><th rowspan="2">Вікна</th></tr>
-      <tr>${Array.from({ length: D }, () => Array.from({ length: np }, (_, p) => `<th${p ? "" : ' class="dsep"'}>${p + 1}</th>`).join("")).join("")}</tr></thead><tbody>`;
+      <thead><tr><th rowspan="2">Вчитель</th>${Array.from({ length: D }, (_, d) => `<th colspan="${np}" class="dsep dh ${day(d)}">${DAYS[d]}</th>`).join("")}<th rowspan="2">Год</th><th rowspan="2">Вікна</th></tr>
+      <tr>${Array.from({ length: D }, (_, d) => Array.from({ length: np }, (_, p) => `<th class="${p ? "" : "dsep "}dn ${day(d)}">${p + 1}</th>`).join("")).join("")}</tr></thead><tbody>`;
     for (const t of list) {
       const cells = TG.get(t.id), r = repBy.get(t.id);
       h += `<tr><th class="nm">${esc(M.shortName(t.name))}</th>`;
@@ -2510,9 +2541,11 @@
         for (let p = 0; p < Pn; p++) if (cells[d * Pn + p].length) { if (f < 0) f = p; l = p; }
         for (let p = 0; p < np; p++) {
           const x = cells[d * Pn + p];
-          const cls = [p ? "" : "dsep", !x.length && f >= 0 && p > f && p < l ? "w" : "", f < 0 ? "off" : ""].filter(Boolean).join(" ");
-          const txt = x.length ? uniq(x.map((e) => { const v = unitView(e.unit, L), pp = e.week === 1 ? v.b : v.a; return pp ? pp.classes.map(clsShort).join("+") : "?"; })).join("/") : "";
-          h += `<td${cls ? ` class="${cls}"` : ""}>${esc(txt).replace(/[+/]/g, "$&<wbr>")}</td>`;
+          const sep = p ? "" : "dsep", win = !x.length && f >= 0 && p > f && p < l;
+          if (win || f < 0) { h += `<td class="${[sep, win ? "w" : "off"].filter(Boolean).join(" ")}"></td>`; continue; }
+          const parts = x.map((e) => { const v = unitView(e.unit, L); return e.week === 1 ? v.b : v.a; });
+          const txt = uniq(parts.map((pp) => (pp ? pp.classes.map(clsShort).join("+") : "?"))).join("/");
+          h += cell(d, p, uniq(parts.flatMap((pp) => (pp ? pp.classes.map(gradeId) : []))), `<span>${esc(txt).replace(/[+/]/g, "$&<wbr>")}</span>`, { cls: sep, bar: false });
         }
       }
       h += `<td class="num">${r ? fmt(r.lessons) : ""}</td><td class="num">${r && r.windows > 0.01 ? fmt(r.windows) : ""}</td></tr>`;
