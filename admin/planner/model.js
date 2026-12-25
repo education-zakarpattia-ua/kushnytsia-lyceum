@@ -7,7 +7,11 @@
  * {
  *   format: "kushnytsia-planner", version: 1, name,
  *   settings: { days, periods, teacherMax, method (true/false), timeLimit (с), weights: { gap, method, bal, shape, rep, hardSubj, single, undes, tmax, dbl } — множники 0…4,
- *               print: { approve, school, position, director, title } — гриф «ЗАТВЕРДЖУЮ» на друкованому розкладі },
+ *               print: { approve, school, position, director, title — гриф «ЗАТВЕРДЖУЮ» на друкованому розкладі;
+ *                        teacher, room — що писати в клітинках зведеного розкладу, крім предмета;
+ *                        kinds: { overview | classes | teachers | matrix: — окремо для кожного виду друку
+ *                          { levels: ["primary"|"basic"|"senior"|"other"] — які ланки (порожньо — усі), split — кожна ланка на окремих аркушах,
+ *                            perPage — розкладів на аркуші (1, 2, 4), paper: "a4" | "a3", orient: "auto" (як краще вміщується) | "land" | "port" } } } },
  *   site:     { bells: [{from,to}], terms, holidays, firstVariant, director } — дзвінки тощо переносяться в експорт для сайту,
  *   classes:  [{ id, name, maxDay, start (номер першого уроку, 1), head (класний керівник) }],
  *   subjects: [{ id, name, short, hard (складний), room (id кабінету за замовчуванням),
@@ -57,6 +61,9 @@
     "правознавство": "Правозн.", "історія": "Історія", "географія": "Географ.", "біологія": "Біологія",
     "фізика": "Фізика", "хімія": "Хімія", "астрономія": "Астрон.", "захист україни": "Захист Укр.",
     "технології": "Технол.", "історія україни": "Іст. Укр.", "всесвітня історія": "Всесв. іст.",
+    "літературне читання": "Літ. читання", "навчання грамоти": "Навч. грам.", "пізнаємо природу": "Пізн. прир.",
+    "досліджуємо історію і суспільство": "Іст. і сусп.", "вступ до історії україни та громадянської освіти": "Вступ до іст.",
+    "основи здоров'я": "Осн. здор.", "етика": "Етика",
   };
 
   const str = (x) => String(x == null ? "" : x).trim();
@@ -80,6 +87,18 @@
     if (!p.grade) return str(name);
     return p.letter ? `${p.grade}-${p.letter}${p.rest ? " " + p.rest : ""}` : `${p.grade}${p.rest ? " " + p.rest : ""}`;
   }
+  // Ланки школи: окремий друк для різних учительських. Клас без номера (не розпізнано) — "" (друкується як «Інші класи»).
+  const PRINT_KINDS = ["overview", "classes", "teachers", "matrix"];
+  const LEVELS = [
+    { id: "primary", name: "Початкова школа", from: 1, to: 4 },
+    { id: "basic", name: "Середня школа", from: 5, to: 9 },
+    { id: "senior", name: "Старша профільна школа", from: 10, to: 12 },
+  ];
+  function levelOf(name) {
+    const g = parseClassName(name).grade;
+    const l = LEVELS.find((x) => g >= x.from && g <= x.to);
+    return l ? l.id : "";
+  }
   function classSort(a, b) {
     const x = parseClassName(a.name), y = parseClassName(b.name);
     return x.grade - y.grade || x.letter.localeCompare(y.letter, "uk") || a.name.localeCompare(b.name, "uk");
@@ -95,7 +114,11 @@
     if (subj.short) return subj.short;
     const k = low(subj.name);
     if (SHORT[k]) return SHORT[k];
-    return subj.name.length > 14 ? subj.name.slice(0, 12) + "…" : subj.name;
+    if (subj.name.length <= 14) return subj.name;
+    // «Основи природничих наук» → «Осн. прир. наук»: слова, крім останнього, — до трьох літер
+    const w = subj.name.split(/\s+/);
+    if (w.length > 1) { const s = w.slice(0, -1).map((x) => (x.length > 4 ? x.slice(0, 3) + "." : x)).concat(w[w.length - 1]).join(" "); if (s.length <= 16) return s; }
+    return subj.name.slice(0, 12) + "…";
   }
 
   // ---------- проєкт ----------
@@ -117,7 +140,19 @@
     p.settings = Object.assign({}, d.settings, p.settings || {});
     p.settings.weights = Object.assign({}, d.settings.weights, (p.settings && p.settings.weights) || {});
     const pr = Object.assign({ approve: true, school: "", position: "Директор", director: "", title: "" }, p.settings.print || {});
-    p.settings.print = { approve: pr.approve !== false, school: str(pr.school), position: str(pr.position) || "Директор", director: str(pr.director), title: str(pr.title) };
+    const kinds = {};
+    for (const k of PRINT_KINDS) {
+      const x = (pr.kinds && pr.kinds[k]) || {};
+      kinds[k] = {
+        levels: (Array.isArray(x.levels) ? x.levels : []).filter((v, i, a) => (v === "other" || LEVELS.some((l) => l.id === v)) && a.indexOf(v) === i),
+        split: x.split !== false, perPage: [1, 2, 4].includes(Number(x.perPage)) ? Number(x.perPage) : 1,
+        paper: x.paper === "a3" ? "a3" : "a4", orient: ["land", "port"].includes(x.orient) ? x.orient : "auto",
+      };
+    }
+    p.settings.print = {
+      approve: pr.approve !== false, school: str(pr.school), position: str(pr.position) || "Директор", director: str(pr.director), title: str(pr.title),
+      teacher: pr.teacher !== false, room: !!pr.room, kinds,
+    };
     p.settings.days = Math.min(6, Math.max(1, Number(p.settings.days) || 5));
     p.settings.periods = Math.min(12, Math.max(1, Number(p.settings.periods) || 8));
     p.site = Object.assign({}, d.site, p.site || {});
@@ -1187,7 +1222,7 @@
     DAY_NAMES, DAY_SHORT, DAY_KEYS, NONE_SUBJECT, WEIGHT_KEYS, BASE_WEIGHTS,
     newProject, normalize, fromSite, suggestTeachers, validate, compile, storeSlots, grid, teacherGrid, diffRozklad,
     toRozklad, toCSVClasses, toCSVTeachers, parsePaste, promote, exampleProfileRows, lessonText,
-    parseClassName, normClassName, classSort, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
+    parseClassName, normClassName, classSort, LEVELS, levelOf, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
     addSubject, addClass, addRoom, findTeacher, newId, blockKey, subjectAllow, bookedLabel, isBooked, autoRooms, unitRooms, GENERIC_ROOM, weekLoad, WEEK_LIMIT,
   };
 });

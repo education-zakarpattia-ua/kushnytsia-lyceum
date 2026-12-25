@@ -394,12 +394,14 @@
   function kpisHTML() {
     if (!rep) return "";
     const placed = placedCount(), total = C.units.length;
-    const chip = (cls, v, t, title) => `<span class="kpi ${cls}" title="${esc(title || "")}"><b>${v}</b><span>${t}</span></span>`;
+    const chip = (cls, v, t, title, act) => act
+      ? `<button type="button" class="kpi ${cls}" data-act="${act}" title="${esc(title || "")}"><b>${v}</b><span>${t}</span></button>`
+      : `<span class="kpi ${cls}" title="${esc(title || "")}"><b>${v}</b><span>${t}</span></span>`;
     const out = [];
     if (total - placed) out.push(chip("bad", total - placed, plural(total - placed, "урок не розставлено", "уроки не розставлено", "уроків не розставлено")));
     const hv = rep.hard > 0 ? Math.max(1, Math.round(rep.hard)) : 0;
     out.push(chip(hv ? "bad" : "good", String(hv), hv ? plural(hv, "порушення", "порушення", "порушень") + " правил" : "накладок і вікон у класах", "Накладки класів, вчителів і кабінетів, вікна в класах, заборонений час"));
-    out.push(chip(rep.windows > 0.01 ? "warn" : "good", fmt(rep.windows), plural(rep.windows, "вікно", "вікна", "вікон") + " у вчителів", `Найдовше вікно: ${rep.maxWindow} ур.; вчителів з вікнами: ${rep.teachersWithWindows}`));
+    out.push(chip(rep.windows > 0.01 ? "warn" : "good", fmt(rep.windows), plural(rep.windows, "вікно", "вікна", "вікон") + " у вчителів", `Найдовше вікно: ${rep.maxWindow} ур.; вчителів з вікнами: ${rep.teachersWithWindows}${rep.windows > 0.01 ? ". Клацніть, щоб побачити, у кого саме й на яких уроках" : ""}`, rep.windows > 0.01 ? "goto-windows" : ""));
     if (P.settings.method) out.push(chip(rep.methodOk === rep.methodWanted ? "good" : "warn", `${rep.methodOk} з ${rep.methodWanted}`, plural(rep.methodOk, "має", "мають", "мають") + " методичний день", "Вчителі, яким потрібен методичний день (крок «Дані» → «Вчителі»), і скільки з них його отримали"));
     out.push(chip(rep.repeats > 0.01 ? "warn" : "good", fmt(rep.repeats), plural(rep.repeats, "повтор", "повтори", "повторів", "повтору") + " предмета за день", "Той самий предмет у класі більше разів на день, ніж дозволено (здвоєні уроки не рахуються)"));
     if (rep.shapeBad != null) out.push(chip(rep.shapeBad ? "warn" : "good", String(rep.shapeBad), plural(rep.shapeBad, "клас", "класи", "класів") + " з найважчим днем не у вт/ср", "Санітарний регламент: найбільше навантаження — у вівторок і середу, у понеділок і п'ятницю менше (складний урок рахується за два)"));
@@ -508,7 +510,7 @@
       const extra = big ? [tShort(x), x.rooms.filter(Boolean).map(roomShort).join(", ")].filter(Boolean).join(" · ") : x.teachers.map((t) => t.split(" ")[0]).join(", ");
       inner = `<span class="s">${esc(big ? x.name : x.short)}</span>${extra ? `<span class="t">${esc(extra)}</span>` : ""}`;
     }
-    const title = [v.a ? `${v.a.name}${v.a.teachers.length ? " — " + v.a.teachers.join(", ") : ""}${v.a.rooms.length ? " (" + v.a.rooms.join(", ") + ")" : ""}` : "", v.alt ? `через тиждень: ${v.b ? v.b.name + (v.b.teachers.length ? " — " + v.b.teachers.join(", ") : "") + (v.b.rooms.length ? " (" + v.b.rooms.join(", ") + ")" : "") : "немає уроку"}` : "", v.a && v.a.classes.length > 1 ? "Разом: " + v.a.classes.join(", ") : "", list.length > 1 ? `НАКЛАДКА: ще ${list.length - 1}` : ""].filter(Boolean).join("\n");
+    const title = [v.a ? `${v.a.name}${v.a.teachers.length ? " — " + v.a.teachers.join(", ") : ""}${v.a.rooms.length ? " (" + v.a.rooms.join(", ") + ")" : ""}` : "", v.alt ? `через тиждень: ${v.b ? v.b.name + (v.b.teachers.length ? " — " + v.b.teachers.join(", ") : "") + (v.b.rooms.length ? " (" + v.b.rooms.join(", ") + ")" : "") : "немає уроку"}` : "", v.a && v.a.classes.length > 1 ? "Разом: " + v.a.classes.join(", ") : "", list.length > 1 ? "НАКЛАДКА, у цей час також: " + list.slice(1).map((u) => { const w = unitView(u, L), x = w.a || w.b; return x ? `${x.name}${x.teachers.length ? " — " + x.teachers.join(", ") : ""}` : "?"; }).join("; ") : ""].filter(Boolean).join("\n");
     return `<td class="${cls.join(" ")}${hc}" data-ci="${ci}" data-s="${s}" data-u="${list[0]}" title="${esc(title)}" style="--h:${(v.a || v.b || { hue: 0 }).hue}"><div class="in">${inner}</div>${v.locked ? LOCK_SVG : ""}</td>`;
   }
 
@@ -643,6 +645,41 @@
       <li>Найбільше навантаження у вівторок і середу, як вимагає санітарний регламент.</li></ul>
       <p class="help">Що важливіше, а що менш важливо, можна змінити в кроці «Правила».</p>`;
   }
+  // Де саме вікна вчителя: «Пн 3-й; Ср 4–5-й; Чт 2-й (1-й тиж.)» — уроки без заняття між першим і останнім уроком дня.
+  // cells — рядок вчителя з M.teacherGrid; byDay — вікна за днями зі звіту (порожні дні пропускаються).
+  function windowSpots(cells, byDay) {
+    if (!cells) return "";
+    const D = C.D, Pn = C.P, W = C.W;
+    const nums = (a) => {
+      const out = [];
+      for (let i = 0; i < a.length; i++) {
+        let j = i;
+        while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++;
+        out.push(j > i ? `${a[i] + 1}–${a[j] + 1}-й` : `${a[i] + 1}-й`);
+        i = j;
+      }
+      return out.join(", ");
+    };
+    const parts = [];
+    for (let d = 0; d < D; d++) {
+      if (byDay && !(byDay[d] > 0.01)) continue;
+      const holes = [];
+      for (let w = 0; w < W; w++) {
+        const busy = [];
+        for (let p = 0; p < Pn; p++) busy.push(cells[d * Pn + p].some((e) => e.week < 0 || e.week === w));
+        const f = busy.indexOf(true), l = busy.lastIndexOf(true), h = [];
+        if (f >= 0) for (let p = f + 1; p < l; p++) if (!busy[p]) h.push(p);
+        holes.push(h);
+      }
+      const both = W === 1 ? holes[0] : holes[0].filter((p) => holes[1].includes(p));
+      if (both.length) parts.push(`${DSH[d]} ${nums(both)}`);
+      if (W === 2) holes.forEach((h, w) => {
+        const only = h.filter((p) => !holes[1 - w].includes(p));
+        if (only.length) parts.push(`${DSH[d]} ${nums(only)} (${w + 1}-й тиж.)`);
+      });
+    }
+    return parts.join("; ");
+  }
   // Деталі проблем для бічної панелі
   function issuesHTML(L) {
     if (!rep) return "";
@@ -679,16 +716,18 @@
     if (rep.forbidden - rep.offBooked > 0) hardList.push(`уроків у заборонений для вчителя час: ${rep.forbidden - rep.offBooked}`);
     if (rep.classOver) hardList.push(`понад максимум уроків класу на день: ${rep.classOver}`);
     if (rep.conflicts.room) hardList.push(`накладок кабінетів: ${rep.conflicts.room}`);
-    if (hardList.length) items.push(`<div class="issue error"><span class="dot"></span><span><b>Порушення</b><ul class="plain">${hardList.slice(0, 10).map((x) => `<li>${esc(x)}</li>`).join("")}${hardList.length > 10 ? `<li>ще ${hardList.length - 10}</li>` : ""}</ul>Натисніть «Покращити» або переставте вручну.</span></div>`);
+    if (hardList.length) items.push(`<div class="issue error"><span class="dot"></span><span><b>Порушення</b><ul class="plain">${hardList.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>Натисніть «Покращити» або переставте вручну.</span></div>`);
     else items.push(`<div class="issue ok"><span class="dot"></span><span>Накладок немає, у класів немає вікон.</span></div>`);
     // вікна вчителів
-    const tw = rep.teachers.filter((x) => x.windows > 0.01).sort((a, b) => b.windows - a.windows);
-    if (tw.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Вікна у вчителів</b><ul class="plain">${tw.slice(0, 8).map((x) => { const id = C.res[x.r].id; const days = x.windowsByDay.map((w, d) => (w > 0.01 ? DSH[d] : "")).filter(Boolean).join(", "); return `<li><button class="lnk" data-act="open-teacher" data-id="${id}">${esc(M.shortName((L.t.get(id) || {}).name))}</button> — ${fmt(x.windows)} (${days})${x.maxWindow > 1 ? `, найдовше ${x.maxWindow} ур.` : ""}</li>`; }).join("")}${tw.length > 8 ? `<li>ще ${tw.length - 8}</li>` : ""}</ul></span></div>`);
+    // усі вчителі з вікнами (більше вікон — вище) і де саме вікна: день і номери уроків
+    const tw = rep.teachers.filter((x) => x.windows > 0.01).map((x) => { const id = C.res[x.r].id; return { x, id, t: L.t.get(id) || {} }; })
+      .sort((a, b) => b.x.windows - a.x.windows || String(a.t.name || "").localeCompare(String(b.t.name || ""), "uk"));
+    if (tw.length) items.push(`<div class="issue warn" id="twList"><span class="dot"></span><span><b>Вікна у ${count(tw.length, "вчителя", "вчителів", "вчителів")}</b><ul class="plain tw">${tw.map(({ x, id, t }) => { const spots = windowSpots(TG.get(id), x.windowsByDay); return `<li><button class="lnk" data-act="open-teacher" data-id="${id}" title="${esc(t.name || "")}: відкрити розклад">${esc(M.shortName(t.name))}</button> — ${fmt(x.windows)} ${plural(x.windows, "вікно", "вікна", "вікон", "вікна")}${spots ? `: ${esc(spots)}` : ""}</li>`; }).join("")}</ul><span class="small">Після дня — номери уроків, на яких вікно. Клацніть прізвище, щоб відкрити розклад вчителя.</span></span></div>`);
     else items.push(`<div class="issue ok"><span class="dot"></span><span>У жодного вчителя немає вікон.</span></div>`);
     // методичний день
     if (P.settings.method) {
       const nm = rep.teachers.filter((x) => x.methodWanted && x.freeDay < 0);
-      if (nm.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Без методичного дня</b><ul class="plain">${nm.slice(0, 8).map((x) => { const id = C.res[x.r].id; const t = L.t.get(id) || {}; return `<li><button class="lnk" data-act="open-teacher" data-id="${id}">${esc(M.shortName(t.name))}</button> — ${fmt(x.lessons)} год, по днях ${x.days.join("·")}</li>`; }).join("")}${nm.length > 8 ? `<li>ще ${nm.length - 8}</li>` : ""}</ul><span class="small">Великому навантаженню вільний день може не вміститися: дозвольте більше уроків на день або зніміть вимогу у вкладці «Вчителі».</span></span></div>`);
+      if (nm.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Без методичного дня</b><ul class="plain">${nm.map((x) => { const id = C.res[x.r].id; const t = L.t.get(id) || {}; return `<li><button class="lnk" data-act="open-teacher" data-id="${id}">${esc(M.shortName(t.name))}</button> — ${fmt(x.lessons)} год, по днях ${x.days.join("·")}</li>`; }).join("")}</ul><span class="small">Великому навантаженню вільний день може не вміститися: дозвольте більше уроків на день або зніміть вимогу у вкладці «Вчителі».</span></span></div>`);
       else if (rep.methodWanted) items.push(`<div class="issue ok"><span class="dot"></span><span>Методичний день мають усі ${rep.methodWanted}, кому він потрібен.</span></div>`);
     }
     // предмет двічі на день
@@ -708,10 +747,10 @@
         else [n0, n1].forEach((n, w) => { if (n > maxDay) reps.push(`${who} ${n} рази — ${DSH[d]}, тиж. ${w + 1}`); });
       }
     });
-    if (reps.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Предмет кілька разів на день</b><ul class="plain">${uniq(reps).slice(0, 8).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></span></div>`);
+    if (reps.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Предмет кілька разів на день</b><ul class="plain">${uniq(reps).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></span></div>`);
     // навантаження за днями: найбільше — у вівторок і середу (санітарний регламент, додаток 7)
     const shapeBad = P.classes.map((c, ci) => [c, dayLoads(ci)]).filter(([, x]) => x && x.bad.some(Boolean)).sort((a, b) => M.classSort(a[0], b[0]));
-    if (shapeBad.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Найважчий день не у вівторок чи середу</b><ul class="plain">${shapeBad.slice(0, 8).map(([c, x]) => `<li><button class="lnk" data-act="open-class" data-id="${c.id}">${esc(c.name)}</button> — ${x.load.map((v, d) => (x.bad[d] ? `<b>${DSH[d]} ${fmt(v)}</b>` : `${DSH[d]} ${fmt(v)}`)).join(" · ")}</li>`).join("")}${shapeBad.length > 8 ? `<li>ще ${shapeBad.length - 8}</li>` : ""}</ul><span class="small">Навантаження дня: урок — 1, складний — 2. Санітарний регламент радить найбільше навантаження у вівторок і середу, у понеділок і п'ятницю — менше.</span></span></div>`);
+    if (shapeBad.length) items.push(`<div class="issue warn"><span class="dot"></span><span><b>Найважчий день не у вівторок чи середу</b><ul class="plain">${shapeBad.map(([c, x]) => `<li><button class="lnk" data-act="open-class" data-id="${c.id}">${esc(c.name)}</button> — ${x.load.map((v, d) => (x.bad[d] ? `<b>${DSH[d]} ${fmt(v)}</b>` : `${DSH[d]} ${fmt(v)}`)).join(" · ")}</li>`).join("")}</ul><span class="small">Навантаження дня: урок — 1, складний — 2. Санітарний регламент радить найбільше навантаження у вівторок і середу, у понеділок і п'ятницю — менше.</span></span></div>`);
     else if (rep.shapeBad != null) items.push(`<div class="issue ok"><span class="dot"></span><span>У всіх класів найбільше навантаження — у вівторок і середу.</span></div>`);
     // класи: уроків по днях
     const lensAll = P.classes.map((c, ci) => [c, dayLens(G, ci)]).sort((a, b) => M.classSort(a[0], b[0]));
@@ -1657,8 +1696,8 @@
         ${bad ? `<div class="issue warn" style="margin-bottom:10px"><span class="dot"></span><span>У розкладі є нерозставлені уроки або накладки. Краще спершу виправити їх у кроці «Розклад».</span></div>` : ""}
         <div class="row"><button class="btn primary" type="button" data-act="publish" ${dis}>Опублікувати на сайті…</button></div></section>` : ""}
       <section class="panel"><h3>Роздрукувати</h3>
-        <p class="help">Можна додати гриф «ЗАТВЕРДЖУЮ» з іменем директора.</p>
-        <div class="choice two">${act("print-overview", "Усі класи разом", "Один зведений розклад, для дошки оголошень")}${act("print-classes", "Кожен клас окремо", "По сторінці на клас")}${act("print-teachers", "Кожен вчитель окремо", "По сторінці на вчителя")}${act("print-matrix", "Усі вчителі разом", "Хто й коли має уроки, одна таблиця")}</div></section>
+        <p class="help">Початкову (1–4), середню (5–9) і старшу (10–12) школу можна друкувати окремо, для різних учительських. Шрифт підбирається сам, щоб аркуш уміщався на сторінку. Можна додати гриф «ЗАТВЕРДЖУЮ» з іменем директора.</p>
+        <div class="choice two">${act("print-overview", "Усі класи разом", "Зведений розклад для учительської")}${act("print-classes", "Кожен клас окремо", "Клас на аркуші, або по 2 чи 4")}${act("print-teachers", "Кожен вчитель окремо", "Вчитель на аркуші, або по 2 чи 4")}${act("print-matrix", "Усі вчителі разом", "Хто й коли має уроки, одна таблиця")}</div></section>
       <section class="panel"><h3>Excel і файли</h3>
         <p class="help">Таблиці для Excel (.csv).</p>
         <div class="row"><button class="btn" type="button" data-act="csv-classes" ${dis}>Розклад класів</button><button class="btn" type="button" data-act="csv-teachers" ${dis}>Розклад вчителів</button></div>
@@ -2222,76 +2261,281 @@
 
   // «Сньозик Яна Іванівна» → «Яна СНЬОЗИК» (як підписують документи)
   const signName = (full) => { const w = String(full || "").trim().split(/\s+/); return w.length >= 2 ? `${w[1]} ${w[0].toLocaleUpperCase("uk-UA")}` : String(full || ""); };
+
+  // ---------- друк ----------
+  // Аркуш (розміри книжкового, мм) і поля. Орієнтацію й шрифт кожного аркуша підбирає fitSheets:
+  // найбільший шрифт, з яким усе вміщується на одній сторінці.
+  const PAPER = { a4: { css: "A4", w: 210, h: 297 }, a3: { css: "A3", w: 297, h: 420 } };
+  const PRINT_MARGIN = 10, MM = 96 / 25.4;
+  const PRINT_KIND = { overview: "усі класи разом", classes: "кожен клас окремо", teachers: "кожен вчитель окремо", matrix: "усі вчителі разом" };
+
+  // Ланки, які є в розкладі, у порядку 1–4, 5–9, 10–12, інші: [{ id, name, classes: [[клас, індекс]] }]
+  function levelGroups() {
+    const order = P.classes.map((c, i) => [c, i]).sort((a, b) => M.classSort(a[0], b[0]));
+    return [...M.LEVELS, { id: "other", name: "Інші класи" }]
+      .map((l) => ({ id: l.id, name: l.name, classes: order.filter(([c]) => (M.levelOf(c.name) || "other") === l.id) }))
+      .filter((g) => g.classes.length);
+  }
+  // «1–4 класи», «11 клас», «1–4, 10–11 класи»; класи без номера — назвами
+  function classesLabel(classes) {
+    if (classes.some(([c]) => !M.parseClassName(c.name).grade)) return classes.map(([c]) => c.name).join(", ");
+    const g = uniq(classes.map(([c]) => M.parseClassName(c.name).grade)).sort((a, b) => a - b), parts = [];
+    for (let i = 0; i < g.length; i++) { let j = i; while (j + 1 < g.length && g[j + 1] === g[j] + 1) j++; parts.push(j > i ? `${g[i]}–${g[j]}` : `${g[i]}`); i = j; }
+    return `${parts.join(", ")} ${classes.length === 1 ? "клас" : "класи"}`;
+  }
+  // Вчитель у зведеному розкладі — прізвищем; коли однакових прізвищ кілька — з ініціалом («Дочинець Я.»), а як і він збігається — з обома
+  function surnameFn() {
+    const words = (n) => String(n || "").trim().split(/\s+/);
+    const by = new Map();
+    for (const t of P.teachers) { const w = words(t.name); if (!by.has(w[0])) by.set(w[0], []); by.get(w[0]).push(w); }
+    const i1 = (w) => (w[1] || "").charAt(0);
+    return (n) => {
+      const w = words(n), same = by.get(w[0]) || [];
+      if (same.length <= 1) return w[0];
+      return w[1] && same.filter((x) => i1(x) === i1(w)).length <= 1 ? `${w[0]} ${i1(w)}.` : M.shortName(n);
+    };
+  }
+
   function printDialog(kind) {
     const pr = P.settings.print;
     const school = pr.school || ($(".adm .brand span") || {}).textContent || "";
     const director = pr.director || signName(P.site.director);
-    const what = { overview: "усі класи разом", classes: "кожен клас окремо", teachers: "кожен вчитель окремо", matrix: "усі вчителі разом" }[kind];
-    openDialog(`Друк: ${what}`, `<label class="chk"><input type="checkbox" id="prApprove" ${pr.approve ? "checked" : ""}> Гриф «ЗАТВЕРДЖУЮ» на кожній сторінці</label>
-      <div class="grid2" style="gap:10px;margin-top:10px">
+    const groups = levelGroups(), k = pr.kinds[kind];
+    const on = (id) => !k.levels.length || k.levels.includes(id);
+    const radios = (name, opts, cur) => opts.map(([v, t]) => `<label class="chk"><input type="radio" name="${name}" value="${v}" ${String(cur) === String(v) ? "checked" : ""}> ${t}</label>`).join("");
+    openDialog(`Друк: ${PRINT_KIND[kind]}`, `${groups.length > 1 ? `<fieldset class="pick" style="margin-top:0"><legend>Які класи</legend>
+        ${groups.map((g) => `<label class="chk"><input type="checkbox" class="prLevel" value="${g.id}" ${on(g.id) ? "checked" : ""}> ${esc(g.name)}: ${esc(classesLabel(g.classes))}</label>`).join("")}
+        <label class="chk"><input type="checkbox" id="prSplit" ${k.split ? "checked" : ""}> Кожна ланка на окремих аркушах — для різних учительських</label></fieldset>` : ""}
+      ${kind === "overview" ? `<fieldset class="pick"><legend>У клітинках, крім предмета</legend><div class="row">
+        <label class="chk"><input type="checkbox" id="prTeacher" ${pr.teacher ? "checked" : ""}> вчитель</label>
+        <label class="chk"><input type="checkbox" id="prRoom" ${pr.room ? "checked" : ""}> кабінет</label></div></fieldset>` : ""}
+      <fieldset class="pick"><legend>Аркуш</legend>
+        <div class="row"><span class="muted">Розмір:</span>${radios("prPaper", [["a4", "A4"], ["a3", "A3"]], k.paper)}</div>
+        <div class="row"><span class="muted">Орієнтація:</span>${radios("prOrient", [["auto", "сама, як краще вміщується"], ["land", "альбомна"], ["port", "книжкова"]], k.orient)}</div>
+        ${kind === "classes" || kind === "teachers" ? `<div class="row"><span class="muted">На аркуші:</span>${radios("prPer", [[1, kind === "classes" ? "один клас" : "один вчитель"], [2, "по 2"], [4, "по 4"]], k.perPage)}</div>` : ""}</fieldset>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="prApprove" ${pr.approve ? "checked" : ""}> Гриф «ЗАТВЕРДЖУЮ» на кожному аркуші</label>
+      <div class="grid2" style="gap:10px;margin-top:6px">
         <label class="field"><span>Назва закладу (угорі сторінки)</span><input id="prSchool" value="${esc(school)}"></label>
         <label class="field"><span>Заголовок</span><input id="prTitle" value="${esc(pr.title || P.name)}"></label>
         <label class="field"><span>Посада</span><input id="prPosition" value="${esc(pr.position)}"></label>
         <label class="field"><span>Ім'я та ПРІЗВИЩЕ</span><input id="prDirector" value="${esc(director)}" placeholder="Яна СНЬОЗИК"></label>
       </div>
-      <p class="help" style="margin-top:10px">Дату й підпис ставлять від руки. Налаштування запам'ятаються для цього розкладу.</p>`,
+      <p class="help" style="margin-top:10px">Шрифт (і орієнтація, якщо вибрано «сама») підбирається так, щоб кожен аркуш уміщався на одну сторінку. Дату й підпис ставлять від руки. Налаштування запам'ятаються для цього розкладу.</p>`,
     [{ label: "Скасувати" }, { label: "Друкувати", cls: "primary", action: () => {
       const v = (id) => $(id).value.trim();
-      const next = { approve: $("#prApprove").checked, school: v("#prSchool"), position: v("#prPosition") || "Директор", director: v("#prDirector"), title: v("#prTitle") === P.name ? "" : v("#prTitle") };
+      const picked = $$(".prLevel", dlg).filter((x) => x.checked).map((x) => x.value);
+      if (groups.length > 1 && !picked.length) { toast("Виберіть, які класи друкувати"); return false; }
+      const radio = (name, def) => { const x = $(`input[name="${name}"]:checked`, dlg); return x ? x.value : def; };
+      const next = {
+        approve: $("#prApprove").checked, school: v("#prSchool"), position: v("#prPosition") || "Директор", director: v("#prDirector"), title: v("#prTitle") === P.name ? "" : v("#prTitle"),
+        teacher: $("#prTeacher") ? $("#prTeacher").checked : pr.teacher,
+        room: $("#prRoom") ? $("#prRoom").checked : pr.room,
+        // ланки, аркуш і скільки на аркуші — окремо для кожного виду друку
+        kinds: Object.assign({}, pr.kinds, { [kind]: {
+          levels: picked.length && picked.length < groups.length ? picked : [],
+          split: $("#prSplit") ? $("#prSplit").checked : k.split,
+          perPage: Number(radio("prPer", k.perPage)), paper: radio("prPaper", k.paper), orient: radio("prOrient", k.orient),
+        } }),
+      };
       if (JSON.stringify(next) !== JSON.stringify(P.settings.print)) change(() => { P.settings.print = next; }, "tt");
       setTimeout(() => printOut(kind), 50);
     } }]);
   }
 
+  // Складає аркуші для друку: ланки окремо (або разом), гриф угорі кожного аркуша; далі fitSheets і вікно друку браузера
   function printOut(kind) {
     const L = lk();
     const G = cellsByClass();
     const D = C.D, Pn = C.P, S = C.S;
     const bells = P.site.bells || [];
-    const order = P.classes.map((c, i) => [c, i]).sort((a, b) => M.classSort(a[0], b[0]));
-    const cellTxt = (list, withT) => list.map((u) => {
-      const v = unitView(u, L);
-      const one = (x) => (x ? `<b>${esc(x.name)}</b>${withT && x.teachers.length ? "<br>" + esc(x.teachers.map(M.shortName).join(", ")) : ""}${withT && x.rooms.filter(Boolean).length ? "<br>" + esc(x.rooms.filter(Boolean).join(", ")) : ""}` : "—");
-      return v.alt ? `${one(v.a)}<br><i>через тиждень:</i> ${one(v.b)}` : one(v.a);
-    }).join("<hr>");
-    let h = "";
     const pr = P.settings.print;
     const title = esc(pr.title || P.name);
-    // шапка сторінки: заклад і гриф «ЗАТВЕРДЖУЮ» (дата й підпис — від руки)
-    const head = pr.approve || pr.school ? `<div class="ph"><div class="ph-school">${esc(pr.school || ($(".brand span") || {}).textContent || "")}</div>${pr.approve ? `<div class="ph-approve"><b>ЗАТВЕРДЖУЮ</b><br>${esc(pr.position || "Директор")}<br>_______________ ${esc(pr.director || signName(P.site.director))}<br>«____» _______________ 20____ р.</div>` : ""}</div>` : "";
+    const all = levelGroups();
+    const k = pr.kinds[kind];
+    const groups = all.filter((g) => !k.levels.length || k.levels.includes(g.id));
+    if (!groups.length) { toast("Немає класів для друку"); return; }
+    const whole = groups.length === all.length;
+    // набори аркушів: кожна ланка окремо або всі вибрані класи разом
+    const sets = k.split && groups.length > 1 ? groups.map((g) => ({ name: g.name, classes: g.classes, label: classesLabel(g.classes) }))
+      : [{ name: groups.length === 1 && !whole ? groups[0].name : "", classes: groups.flatMap((g) => g.classes), label: whole ? "" : classesLabel(groups.flatMap((g) => g.classes)) }];
+    // шапка аркуша: заклад і гриф «ЗАТВЕРДЖУЮ» (дата й підпис — від руки)
+    const head = pr.approve || pr.school ? `<div class="ph"><div class="ph-school">${esc(pr.school || ($(".adm .brand span") || {}).textContent || "")}</div>${pr.approve ? `<div class="ph-approve"><b>ЗАТВЕРДЖУЮ</b><br>${esc(pr.position || "Директор")}<br>_______________ ${esc(pr.director || signName(P.site.director))}<br>«____» _______________ 20____ р.</div>` : ""}</div>` : "";
+    const sheets = [];
+    // max — найбільший шрифт, px; group — аркуші з однаковим шрифтом (розклади класів чи вчителів однакові на вигляд)
+    // alt — інший варіант розмітки, який fitSheets теж приміряє (inl: вчитель у рядок із предметом)
+    const sheet = (cls, max, inner, group, alt) => sheets.push(`<section class="pp ${cls}" data-max="${max}"${group ? ` data-group="${group}"` : ""}${alt ? ` data-alt="${alt}"` : ""}>${head}${inner}</section>`);
+    const levelLine = (set, what) => `<div class="sub">${set.name ? `${esc(set.name)} · ` : ""}${what}</div>`;
+    // вчителі, які мають уроки в цих класах (за навантаженням)
+    const teachersOf = (classes) => { const ids = new Set(classes.map(([c]) => c.id)), out = new Set(); for (const l of P.load) if (l.classes.some((c) => ids.has(c))) for (const t of l.teachers) out.add(t); return out; };
+    // кілька розкладів на аркуші: нова ланка — з нового аркуша
+    const per = kind === "classes" || kind === "teachers" ? k.perPage : 1;
+    const pages = (blocks, group) => { for (let i = 0; i < blocks.length; i += per) sheet(`grid g${per}`, { 1: 20, 2: 15, 4: 12 }[per], `<div class="blks">${blocks.slice(i, i + per).join("")}</div>`, group); };
+    const lessonTd = (p, full) => `<td class="n">${p + 1}${bells[p] ? `<small>${esc(bells[p].from)}${full ? `–${esc(bells[p].to)}` : ""}</small>` : ""}</td>`;
+    const weekTable = (rows) => `<div class="tw"><table><colgroup><col class="cn2">${"<col>".repeat(D)}</colgroup><thead><tr><th>Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    // кабінети коротко («каб. фізики»); «свій клас або вільний кабінет» не пишемо
+    const roomsTxt = (arr) => uniq(String(arr.join ? arr.join("\n") : arr).split(/\n|,\s*/).filter((r) => r && !M.GENERIC_ROOM.test(r)).map(roomShort)).join(", ");
+    const lines = (x) => { const r = roomsTxt(x.rooms); return `${x.teachers.length ? `<span class="t">${esc(x.teachers.map(M.shortName).join(", "))}</span>` : ""}${r ? `<span class="r">${esc(r)}</span>` : ""}`; };
     if (kind === "overview") {
-      h += `<div class="pp small">${head}<h2>${title}: зведений розклад</h2><table><thead><tr><th style="width:28px"></th><th style="width:18px">№</th>${order.map(([c]) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
-      for (let d = 0; d < D; d++) for (let p = 0; p < Pn; p++) {
-        if (!order.some(([, ci]) => G[ci * S + d * Pn + p].length)) continue;
-        h += `<tr><td>${p === 0 ? DSH[d] : ""}</td><td>${p + 1}</td>${order.map(([, ci]) => `<td>${G[ci * S + d * Pn + p].map((u) => { const v = unitView(u, L); const sh = (x) => (x ? esc(x.short) : "—"); return v.alt ? `${sh(v.a)} / ${sh(v.b)}` : `<b>${sh(v.a)}</b>`; }).join("<br>")}</td>`).join("")}</tr>`;
+      const sur = surnameFn();
+      // предмети блоку (до трьох) замість його назви: «Нім. / Інф.»
+      const subj = (x) => { const ids = uniq(x.act.groups.map((g) => g.subject)); return ids.length > 1 && ids.length <= 3 ? ids.map((id) => M.subjectShort(L.s.get(id))).join(" / ") : x.short; };
+      const unit = (u) => {
+        const v = unitView(u, L), parts = v.alt ? [v.a, v.b] : [v.a];
+        const line = (f) => (parts.some((x) => x && f(x)) ? parts.map((x) => (x && f(x)) || "—").join(" / ") : "");
+        const t = pr.teacher ? line((x) => x.teachers.map(sur).join(", ")) : "", r = pr.room ? line((x) => roomsTxt(x.rooms)) : "";
+        return `<div class="u"><b>${esc(line(subj))}</b>${t ? `<span class="t">${esc(t)}</span>` : ""}${r ? `<span class="r">${esc(r)}</span>` : ""}</div>`;
+      };
+      for (const set of sets) {
+        const cls = set.classes;
+        let body = "";
+        for (let d = 0; d < D; d++) {
+          const ps = [];
+          for (let p = 0; p < Pn; p++) if (cls.some(([, ci]) => G[ci * S + d * Pn + p].length)) ps.push(p);
+          if (!ps.length) continue;
+          body += `<tbody>${ps.map((p, k) => `<tr${k ? "" : ' class="d0"'}>${k ? "" : `<th class="day" rowspan="${ps.length}">${ps.length >= 4 ? DAYS[d] : DSH[d]}</th>`}${lessonTd(p)}${cls.map(([, ci]) => `<td>${G[ci * S + d * Pn + p].map(unit).join("")}</td>`).join("")}</tr>`).join("")}</tbody>`;
+        }
+        sheet("ov", 16, `<h2>${title}${set.label ? `: ${esc(set.label)}` : ""}</h2>${levelLine(set, "зведений розклад")}
+          <table><colgroup><col class="cday"><col class="cn">${"<col>".repeat(cls.length)}</colgroup><thead><tr><th></th><th>№</th>${cls.map(([c]) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead>${body}</table>`, null, "inl");
       }
-      h += "</tbody></table></div>";
     } else if (kind === "classes") {
-      for (const [c, ci] of order) {
-        h += `<div class="pp">${head}<h2>${esc(c.name)} клас</h2><div class="sub">${title}</div><table><thead><tr><th style="width:60px">Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>`;
-        const lens = dayLens(G, ci);
-        const maxL = Math.max(...lens, 1);
-        for (let p = 0; p < maxL; p++) h += `<tr><td>${p + 1}${bells[p] ? `<br>${esc(bells[p].from)}–${esc(bells[p].to)}` : ""}</td>${Array.from({ length: D }, (_, d) => `<td>${cellTxt(G[ci * S + d * Pn + p], true)}</td>`).join("")}</tr>`;
-        h += "</tbody></table></div>";
-      }
+      const unit = (u) => { const v = unitView(u, L), one = (x) => (x ? `<b>${esc(x.name)}</b>${lines(x)}` : "<b>—</b>"); return `<div class="u">${v.alt ? `${one(v.a)}<span class="alt">через тиждень:</span>${one(v.b)}` : one(v.a)}</div>`; };
+      for (const set of sets) pages(set.classes.map(([c, ci]) => {
+        const maxL = Math.max(...dayLens(G, ci), 1);
+        let rows = "";
+        for (let p = 0; p < maxL; p++) rows += `<tr>${lessonTd(p, true)}${Array.from({ length: D }, (_, d) => `<td>${G[ci * S + d * Pn + p].map(unit).join("")}</td>`).join("")}</tr>`;
+        return `<div class="blk"><h3>${esc(c.name)} клас</h3><div class="sub">${title}</div>${weekTable(rows)}</div>`;
+      }), "cls");
     } else if (kind === "teachers") {
       const TG = M.teacherGrid(P, C, slots);
-      for (const t of P.teachers.filter((x) => TG.has(x.id)).sort((a, b) => a.name.localeCompare(b.name, "uk"))) {
-        const cells = TG.get(t.id);
-        h += `<div class="pp">${head}<h2>${esc(t.name)}</h2><div class="sub">${title}</div><table><thead><tr><th style="width:60px">Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>`;
-        let maxL = 1;
-        for (let s = 0; s < S; s++) if (cells[s].length) maxL = Math.max(maxL, (s % Pn) + 1);
-        for (let p = 0; p < maxL; p++) h += `<tr><td>${p + 1}${bells[p] ? `<br>${esc(bells[p].from)}–${esc(bells[p].to)}` : ""}</td>${Array.from({ length: D }, (_, d) => {
-          const x = cells[d * Pn + p];
-          return `<td>${x.map((e) => { const v = unitView(e.unit, L), pp = e.week === 1 ? v.b : v.a, rm = teacherRoom(e, t.id, L); return pp ? `<b>${esc(pp.classes.join("+"))}</b> ${esc(pp.name)}${rm ? `<br>${esc(rm)}` : ""}${e.week >= 0 ? ` (${e.week + 1}-й тиж.)` : ""}` : ""; }).join("<br>")}</td>`;
-        }).join("")}</tr>`;
-        h += "</tbody></table></div>";
+      const list = P.teachers.filter((x) => TG.has(x.id)).sort((a, b) => a.name.localeCompare(b.name, "uk"));
+      for (const set of sets) {
+        const ids = teachersOf(set.classes);
+        pages(list.filter((t) => ids.has(t.id)).map((t) => {
+          const cells = TG.get(t.id);
+          let maxL = 1;
+          for (let s = 0; s < S; s++) if (cells[s].length) maxL = Math.max(maxL, (s % Pn) + 1);
+          let rows = "";
+          for (let p = 0; p < maxL; p++) rows += `<tr>${lessonTd(p, true)}${Array.from({ length: D }, (_, d) => `<td>${cells[d * Pn + p].map((e) => {
+            const v = unitView(e.unit, L), pp = e.week === 1 ? v.b : v.a, rm = roomsTxt(teacherRoom(e, t.id, L));
+            return pp ? `<div class="u"><b>${esc(pp.classes.join("+"))}</b> ${esc(pp.name)}${e.week >= 0 ? ` <span class="wk">(${e.week + 1}-й тиж.)</span>` : ""}${rm ? `<span class="r">${esc(rm)}</span>` : ""}</div>` : "";
+          }).join("")}</td>`).join("")}</tr>`;
+          return `<div class="blk"><h3>${esc(t.name)}</h3><div class="sub">${title}${set.name && sets.length > 1 ? ` · ${esc(set.name)}` : ""}</div>${weekTable(rows)}</div>`;
+        }), "tch");
       }
     } else if (kind === "matrix") {
-      h += `<div class="pp small">${head}<h2>${title}: вчителі</h2>${teachersMatrixHTML(L).replace(/<button[^>]*>/g, "").replace(/<\/button>/g, "")}</div>`;
+      for (const set of sets) sheet("mx", 13, `<h2>${title}: вчителі${set.label ? ` · ${esc(set.label)}` : ""}</h2>${levelLine(set, "хто й коли має уроки")}${matrixPrintHTML(L, whole && sets.length === 1 ? null : teachersOf(set.classes))}`);
     }
-    $("#print").innerHTML = h;
-    try { window.print(); } catch (e) { toast("Друк недоступний у цьому вікні"); }
+    if (!sheets.length) { toast("Нічого друкувати: у вибраних класах немає уроків"); return; }
+    const root = $("#print");
+    root.innerHTML = sheets.join("");
+    const flow = fitSheets(root, k);
+    // дрібний шрифт (менше 8 px ≈ 6 pt): підказка, як зробити більший (з'являється, коли вікно друку закриють)
+    const tiny = [...root.querySelectorAll(".pp:not(.flow)")].map((x) => parseFloat(x.style.getPropertyValue("--fs"))).filter((x) => x < 8);
+    const bigger = [k.paper !== "a3" ? "аркуш A3" : "", kind === "overview" && (pr.teacher || pr.room) ? "без вчителів чи кабінетів у клітинках" : "", per > 1 ? "менше розкладів на аркуші" : "", sets.length === 1 && groups.length > 1 ? "кожна ланка окремо" : ""].filter(Boolean);
+    try { window.print(); } catch (e) { toast("Друк недоступний у цьому вікні"); return; }
+    if (flow) toast(`${count(flow, "аркуш не вмістився", "аркуші не вмістилися", "аркушів не вмістилися")} на одну сторінку навіть дрібним шрифтом і займе кілька сторінок.${bigger.length ? ` Щоб умістився, виберіть ${bigger.join(" або ")}.` : ""}`, 9000);
+    else if (tiny.length && bigger.length) toast(`Шрифт вийшов дрібний (${fmt(Math.min(...tiny))} px). Щоб був більший, виберіть ${bigger.join(" або ")}.`, 9000);
+  }
+
+  // Таблиця «Усі вчителі разом» для друку: рядок — вчитель, колонка — урок дня; ids — лише ці вчителі (null — усі)
+  function matrixPrintHTML(L, ids) {
+    const TG = M.teacherGrid(P, C, slots);
+    const D = C.D, Pn = C.P;
+    const list = P.teachers.filter((t) => TG.has(t.id) && (!ids || ids.has(t.id))).sort((a, b) => a.name.localeCompare(b.name, "uk"));
+    let np = 1; // уроків у дні — до останнього, на якому хтось має урок
+    for (const t of list) TG.get(t.id).forEach((x, s) => { if (x.length) np = Math.max(np, (s % Pn) + 1); });
+    const repBy = new Map((rep ? rep.teachers : []).map((x) => [C.res[x.r].id, x]));
+    let h = `<table class="mx"><colgroup><col class="cname">${"<col>".repeat(D * np)}<col class="csum"><col class="csum"></colgroup>
+      <thead><tr><th rowspan="2">Вчитель</th>${Array.from({ length: D }, (_, d) => `<th colspan="${np}" class="dsep">${DAYS[d]}</th>`).join("")}<th rowspan="2">Год</th><th rowspan="2">Вікна</th></tr>
+      <tr>${Array.from({ length: D }, () => Array.from({ length: np }, (_, p) => `<th${p ? "" : ' class="dsep"'}>${p + 1}</th>`).join("")).join("")}</tr></thead><tbody>`;
+    for (const t of list) {
+      const cells = TG.get(t.id), r = repBy.get(t.id);
+      h += `<tr><th class="nm">${esc(M.shortName(t.name))}</th>`;
+      for (let d = 0; d < D; d++) {
+        let f = -1, l = -1;
+        for (let p = 0; p < Pn; p++) if (cells[d * Pn + p].length) { if (f < 0) f = p; l = p; }
+        for (let p = 0; p < np; p++) {
+          const x = cells[d * Pn + p];
+          const cls = [p ? "" : "dsep", !x.length && f >= 0 && p > f && p < l ? "w" : "", f < 0 ? "off" : ""].filter(Boolean).join(" ");
+          const txt = x.length ? uniq(x.map((e) => { const v = unitView(e.unit, L), pp = e.week === 1 ? v.b : v.a; return pp ? pp.classes.map(clsShort).join("+") : "?"; })).join("/") : "";
+          h += `<td${cls ? ` class="${cls}"` : ""}>${esc(txt).replace(/[+/]/g, "$&<wbr>")}</td>`;
+        }
+      }
+      h += `<td class="num">${r ? fmt(r.lessons) : ""}</td><td class="num">${r && r.windows > 0.01 ? fmt(r.windows) : ""}</td></tr>`;
+    }
+    return h + "</tbody></table>";
+  }
+
+  // Підбирає орієнтацію, розмітку й шрифт аркушів (.pp): найбільший шрифт, з яким аркуш уміщується на сторінку, а слова — у клітинки.
+  // Аркуші з однаковим data-group (розклади класів чи вчителів) отримують однакові орієнтацію й шрифт.
+  // Орієнтація «сама»: кожен аркуш (група) — як вміщується більшим шрифтом; браузер без іменованих сторінок CSS
+  // отримує одну орієнтацію на весь друк. data-alt — ще один варіант розмітки (береться, якщо шрифт більший на 10 %).
+  // Повертає, скільки аркушів не вмістилося навіть найдрібнішим шрифтом (вони займуть кілька сторінок).
+  function fitSheets(root, k) {
+    const size = PAPER[k.paper] || PAPER.a4, MIN = 6.5;
+    const dims = { land: [size.h, size.w], port: [size.w, size.h] };
+    const named = !!(window.CSS && CSS.supports && CSS.supports("page", "land"));
+    const orients = k.orient === "land" || k.orient === "port" ? [k.orient] : ["land", "port"];
+    const setV = (sh, v) => {
+      sh.classList.remove("land", "port", "inl");
+      sh.classList.add(v.o);
+      if (v.a) sh.classList.add(v.a);
+      sh.style.setProperty("--pw", ((dims[v.o][0] - 2 * PRINT_MARGIN - 1) * MM).toFixed(1) + "px");
+      sh.style.setProperty("--ph", ((dims[v.o][1] - 2 * PRINT_MARGIN - 2) * MM).toFixed(1) + "px");
+    };
+    // найбільший шрифт до cap, з яким аркуш уміщується; 0 — не вміщується навіть найдрібнішим
+    const best = (sh, cap) => {
+      const at = (fs) => { sh.style.setProperty("--fs", fs + "px"); return sheetFits(sh); };
+      let lo = MIN, hi = Math.min(cap, Number(sh.dataset.max) || 14);
+      if (at(hi)) return hi;
+      if (!at(lo)) return 0;
+      while (hi - lo > 0.25) { const mid = (lo + hi) / 2; if (at(mid)) lo = mid; else hi = mid; }
+      return lo;
+    };
+    root.classList.add("measure");
+    const groups = new Map();
+    [...root.querySelectorAll(".pp")].forEach((sh, i) => { const g = sh.dataset.group || "#" + i; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(sh); });
+    // для кожної групи — усі варіанти (орієнтація × розмітка): спільний шрифт і скільки аркушів не вміщується
+    const plans = [...groups.values()].map((list) => {
+      const res = [];
+      for (const o of orients) for (const a of ["", ...(list[0].dataset.alt ? [list[0].dataset.alt] : [])]) {
+        let fs = Infinity, flow = 0;
+        for (const sh of list) { setV(sh, { o, a }); const f = best(sh, fs); if (f) fs = Math.min(fs, f); else flow++; }
+        fs = fs === Infinity ? 0 : fs;
+        res.push({ o, a, fs, flow, score: fs / (a ? 1.1 : 1) });
+      }
+      return { list, res };
+    });
+    const better = (x, y) => (x.flow !== y.flow ? x.flow < y.flow : x.score > y.score + 0.01);
+    const pick = (p, o) => p.res.filter((v) => !o || v.o === o).reduce((a, b) => (better(b, a) ? b : a));
+    let one = null; // без іменованих сторінок — орієнтація, з якою найдрібніший шрифт усього друку найбільший
+    if (!named && orients.length > 1) {
+      one = orients.map((o) => { const vs = plans.map((p) => pick(p, o)); return { o, flow: vs.reduce((n, v) => n + v.flow, 0), score: Math.min(...vs.map((v) => v.score || Infinity)) }; })
+        .reduce((a, b) => (better(b, a) ? b : a)).o;
+    }
+    let flow = 0;
+    for (const p of plans) {
+      const v = pick(p, one);
+      for (const sh of p.list) {
+        setV(sh, v);
+        sh.classList.remove("flow");
+        sh.style.setProperty("--fs", (v.fs || 9) + "px");
+        if (!v.fs || !sheetFits(sh)) { sh.classList.add("flow"); sh.style.setProperty("--fs", Math.max(v.fs, 9) + "px"); flow++; }
+      }
+    }
+    root.classList.remove("measure");
+    // розмір сторінки для друку: у Chrome і Edge кожен аркуш — своєї орієнтації
+    let st = $("#printPage");
+    if (!st) { st = document.createElement("style"); st.id = "printPage"; document.head.appendChild(st); }
+    const pg = (o) => `size: ${size.css} ${o === "land" ? "landscape" : "portrait"}; margin: ${PRINT_MARGIN}mm;`;
+    st.textContent = `@media print { @page { ${pg(one || orients[0])} } @page land { ${pg("land")} } @page port { ${pg("port")} } #print .pp.land { page: land; } #print .pp.port { page: port; } }`;
+    return flow;
+  }
+  function sheetFits(sh) {
+    if (sh.scrollHeight > sh.clientHeight + 1) return false;
+    for (const b of sh.querySelectorAll(".tw")) if (b.scrollHeight > b.clientHeight + 1) return false;
+    for (const c of sh.querySelectorAll("td, thead th, th.nm")) if (c.scrollWidth > c.clientWidth + 1) return false;
+    return true;
   }
 
   // ---------- події ----------
@@ -2361,6 +2605,7 @@
       case "view": ui.view = a.dataset.view; sel = null; hints = null; render(); break;
       case "open-class": ui.view = "class"; ui.cls = a.dataset.id; sel = null; render(); break;
       case "open-teacher": ui.tab = "timetable"; ui.view = "teacher"; ui.teacher = a.dataset.id; sel = null; render(); break;
+      case "goto-windows": { const el = $("#twList"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1700); } break; }
       case "lock": toggleLock(); break;
       case "lock-classes": lockClassesDialog(); break;
       case "unsel": sel = null; hints = null; render(); break;

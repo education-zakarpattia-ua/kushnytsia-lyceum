@@ -419,4 +419,17 @@ assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист
     console.log(`Об'єднані уроки груп: ${new Set(blockRows.map((l) => l.block)).size} блоки, на сайті — «${b.block}»`);
   }
 }
+// ---------- ланки школи для друку (1–4, 5–9, 10–12) і налаштування друку ----------
+{
+  assert.deepEqual(["1-А", "4", "5-Б", "9", "10-А", "11", "12", "ГПД"].map(M.levelOf), ["primary", "primary", "basic", "basic", "senior", "senior", "senior", ""], "ланки за номером класу");
+  const lv = {};
+  for (const c of p.classes) { const l = M.levelOf(c.name) || "other"; lv[l] = (lv[l] || 0) + 1; }
+  assert.ok(lv.primary > 0 && lv.basic > 0 && lv.senior > 0 && !lv.other, "у ліцеї всі три ланки, класів без номера немає");
+  const q = M.normalize({ settings: { print: { kinds: { teachers: { levels: ["basic", "x", "basic"], split: false, perPage: "4", paper: "a3", orient: "port" } } } } });
+  assert.deepEqual(q.settings.print.kinds.teachers, { levels: ["basic"], split: false, perPage: 4, paper: "a3", orient: "port" }, "налаштування друку вчителів");
+  assert.deepEqual(q.settings.print.kinds.overview, { levels: [], split: true, perPage: 1, paper: "a4", orient: "auto" }, "за замовчуванням: усі ланки, кожна окремо, A4, орієнтація сама");
+  assert.equal(q.settings.print.teacher, true, "у зведеному розкладі — вчитель");
+  assert.equal(M.subjectShort({ name: "Літературне читання" }), "Літ. читання", "скорочення без «…»");
+  console.log(`Ланки для друку: 1–4 — ${lv.primary}, 5–9 — ${lv.basic}, 10–12 — ${lv.senior} класів`);
+}
 console.log("Усі перевірки пройдено.");
