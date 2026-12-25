@@ -7,7 +7,13 @@
  * {
  *   format: "kushnytsia-planner", version: 1, name,
  *   settings: { days, periods, teacherMax, method (true/false), timeLimit (с), weights: { gap, method, bal, shape, rep, hardSubj, single, undes, tmax, dbl } — множники 0…4,
- *               print: { approve, school, position, director, title } — гриф «ЗАТВЕРДЖУЮ» на друкованому розкладі },
+ *               print: { approve, school, position, director, title — гриф «ЗАТВЕРДЖУЮ» на друкованому розкладі;
+ *                        teacher, room — що писати в клітинках зведеного розкладу, крім предмета;
+ *                        color: "none" | "days" — кольорові дні | "full" — ще й клітинки: за групою предметів (SUBJECT_GROUPS), у вчителів — за паралеллю;
+ *                        kinds: { overview | classes | teachers | matrix: — окремо для кожного виду друку
+ *                          { levels: ["primary"|"basic"|"senior"|"other"] — які ланки (порожньо — усі), split — кожна ланка на окремих аркушах,
+ *                            perPage — розкладів на аркуші (1, 2, 4), paper: "a4" | "a3" | плакат з аркушів A4 (ключ POSTERS),
+ *                            orient: "auto" (як краще вміщується) | "land" | "port" } } } },
  *   site:     { bells: [{from,to}], terms, holidays, firstVariant, director } — дзвінки тощо переносяться в експорт для сайту,
  *   classes:  [{ id, name, maxDay, start (номер першого уроку, 1), head (класний керівник) }],
  *   subjects: [{ id, name, short, hard (складний), room (id кабінету за замовчуванням),
@@ -57,6 +63,9 @@
     "правознавство": "Правозн.", "історія": "Історія", "географія": "Географ.", "біологія": "Біологія",
     "фізика": "Фізика", "хімія": "Хімія", "астрономія": "Астрон.", "захист україни": "Захист Укр.",
     "технології": "Технол.", "історія україни": "Іст. Укр.", "всесвітня історія": "Всесв. іст.",
+    "літературне читання": "Літ. читання", "навчання грамоти": "Навч. грам.", "пізнаємо природу": "Пізн. прир.",
+    "досліджуємо історію і суспільство": "Іст. і сусп.", "вступ до історії україни та громадянської освіти": "Вступ до іст.",
+    "основи здоров'я": "Осн. здор.", "етика": "Етика",
   };
 
   const str = (x) => String(x == null ? "" : x).trim();
@@ -80,6 +89,53 @@
     if (!p.grade) return str(name);
     return p.letter ? `${p.grade}-${p.letter}${p.rest ? " " + p.rest : ""}` : `${p.grade}${p.rest ? " " + p.rest : ""}`;
   }
+  // Ланки школи: окремий друк для різних учительських. Клас без номера (не розпізнано) — "" (друкується як «Інші класи»).
+  const PRINT_KINDS = ["overview", "classes", "teachers", "matrix"];
+  const LEVELS = [
+    { id: "primary", name: "Початкова школа", from: 1, to: 4 },
+    { id: "basic", name: "Середня школа", from: 5, to: 9 },
+    { id: "senior", name: "Старша профільна школа", from: 10, to: 12 },
+  ];
+  function levelOf(name) {
+    const g = parseClassName(name).grade;
+    const l = LEVELS.find((x) => g >= x.from && g <= x.to);
+    return l ? l.id : "";
+  }
+  // ---------- групи предметів ----------
+  // Для кольорів у друці: понад 30 предметів око за кольором не розрізнить, а 8 груп — так. Порядок — як у поясненні кольорів;
+  // предмет потрапляє в першу групу, що підходить за назвою. Самі кольори — у planner.css (--ukr — смужка, --ukr-t — фон …).
+  const SUBJECT_GROUPS = [
+    { id: "ukr", name: "мова й література", re: /українська (мова|літ)|літератур|читання|навчання грамоти|письмо|риторик/i },
+    { id: "for", name: "іноземні мови", re: /іноземн|англійськ|німецьк|французьк|польськ|угорськ|словацьк|румунськ|іспанськ/i },
+    { id: "math", name: "математика", re: /математик|алгебр|геометр/i },
+    { id: "nat", name: "природничі", re: /досліджую світ|природ|біолог|екологі|географ|^фізика|хімі|астроном|довкілля/i },
+    { id: "soc", name: "історія, суспільство", re: /істор|громадянськ|суспільств|правознав|^право|фінансов|підприємниц|економік|етик|христ|філософ|психолог/i },
+    { id: "tech", name: "технології, інформатика", re: /інформатик|технолог|трудов|креслен|робототех|програмуван/i },
+    { id: "art", name: "мистецтво", re: /мистецтв|музичн|музика|образотвор|театр|драматург/i },
+    { id: "pe", name: "спорт, здоров'я", re: /фізична культура|фізкультур|здоров|безпек|захист (україни|вітчизни)|хореограф/i },
+  ];
+  const subjectGroup = (name) => { const n = str(name).replace(/[’ʼ`]/g, "'"); return SUBJECT_GROUPS.find((g) => g.re.test(n)) || null; };
+
+  // ---------- плакат з аркушів A4 ----------
+  // Принтера A3 немає — великий розклад друкують частинами на A4 і склеюють. На кожному аркуші білі поля edge (до краю принтер не друкує).
+  // Наступний аркуш (праворуч чи нижче) обрізають по пунктиру зліва (зверху) й клеять на біле поле попереднього, тож поля не зменшують плаката.
+  // lap — смужка малюнка, що повторюється під наступним аркушем: неточний зріз не лишить білої щілини. Усе в міліметрах.
+  const POSTERS = { a3x2: { name: "A3", sheets: 2 }, a2x4: { name: "A2", sheets: 4 }, a1x8: { name: "A1", sheets: 8 } };
+  const TILE = { edge: 10, lap: 4 };
+  // Сітка аркушів для плаката key орієнтації orient ("land" | "port"):
+  // { cols, rows, tile — орієнтація аркушів A4, sheet: [ш, в] аркуша, view: [ш, в] — частина малюнка на аркуші,
+  //   step: [x, y] — зсув малюнка від аркуша до аркуша, w, h — розмір малюнка, W, H — розмір склеєного плаката з полями }
+  function posterGrid(key, orient) {
+    const n = POSTERS[key].sheets, land = orient !== "port";
+    const long = n === 8 ? 4 : 2, short = n / long; // довга сторона плаката — 2 чи 4 аркуші
+    const cols = land ? long : short, rows = land ? short : long;
+    // A2 (2 × 2) — з аркушів тієї ж орієнтації; A3 (2 × 1) і A1 (4 × 2) — протилежної
+    const tile = (n === 4) === land ? "land" : "port";
+    const sheet = tile === "land" ? [297, 210] : [210, 297];
+    const view = sheet.map((x) => x - 2 * TILE.edge), step = view.map((x) => x - TILE.lap);
+    const w = (cols - 1) * step[0] + view[0], h = (rows - 1) * step[1] + view[1];
+    return { cols, rows, tile, sheet, view, step, w, h, W: w + 2 * TILE.edge, H: h + 2 * TILE.edge };
+  }
   function classSort(a, b) {
     const x = parseClassName(a.name), y = parseClassName(b.name);
     return x.grade - y.grade || x.letter.localeCompare(y.letter, "uk") || a.name.localeCompare(b.name, "uk");
@@ -95,7 +151,11 @@
     if (subj.short) return subj.short;
     const k = low(subj.name);
     if (SHORT[k]) return SHORT[k];
-    return subj.name.length > 14 ? subj.name.slice(0, 12) + "…" : subj.name;
+    if (subj.name.length <= 14) return subj.name;
+    // «Основи природничих наук» → «Осн. прир. наук»: слова, крім останнього, — до трьох літер
+    const w = subj.name.split(/\s+/);
+    if (w.length > 1) { const s = w.slice(0, -1).map((x) => (x.length > 4 ? x.slice(0, 3) + "." : x)).concat(w[w.length - 1]).join(" "); if (s.length <= 16) return s; }
+    return subj.name.slice(0, 12) + "…";
   }
 
   // ---------- проєкт ----------
@@ -117,7 +177,19 @@
     p.settings = Object.assign({}, d.settings, p.settings || {});
     p.settings.weights = Object.assign({}, d.settings.weights, (p.settings && p.settings.weights) || {});
     const pr = Object.assign({ approve: true, school: "", position: "Директор", director: "", title: "" }, p.settings.print || {});
-    p.settings.print = { approve: pr.approve !== false, school: str(pr.school), position: str(pr.position) || "Директор", director: str(pr.director), title: str(pr.title) };
+    const kinds = {};
+    for (const k of PRINT_KINDS) {
+      const x = (pr.kinds && pr.kinds[k]) || {};
+      kinds[k] = {
+        levels: (Array.isArray(x.levels) ? x.levels : []).filter((v, i, a) => (v === "other" || LEVELS.some((l) => l.id === v)) && a.indexOf(v) === i),
+        split: x.split !== false, perPage: [1, 2, 4].includes(Number(x.perPage)) ? Number(x.perPage) : 1,
+        paper: x.paper === "a3" || Object.prototype.hasOwnProperty.call(POSTERS, x.paper) ? x.paper : "a4", orient: ["land", "port"].includes(x.orient) ? x.orient : "auto",
+      };
+    }
+    p.settings.print = {
+      approve: pr.approve !== false, school: str(pr.school), position: str(pr.position) || "Директор", director: str(pr.director), title: str(pr.title),
+      teacher: pr.teacher !== false, room: !!pr.room, color: ["days", "full"].includes(pr.color) ? pr.color : "none", kinds,
+    };
     p.settings.days = Math.min(6, Math.max(1, Number(p.settings.days) || 5));
     p.settings.periods = Math.min(12, Math.max(1, Number(p.settings.periods) || 8));
     p.site = Object.assign({}, d.site, p.site || {});
@@ -1187,7 +1259,7 @@
     DAY_NAMES, DAY_SHORT, DAY_KEYS, NONE_SUBJECT, WEIGHT_KEYS, BASE_WEIGHTS,
     newProject, normalize, fromSite, suggestTeachers, validate, compile, storeSlots, grid, teacherGrid, diffRozklad,
     toRozklad, toCSVClasses, toCSVTeachers, parsePaste, promote, exampleProfileRows, lessonText,
-    parseClassName, normClassName, classSort, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
+    parseClassName, normClassName, classSort, LEVELS, levelOf, POSTERS, TILE, posterGrid, SUBJECT_GROUPS, subjectGroup, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
     addSubject, addClass, addRoom, findTeacher, newId, blockKey, subjectAllow, bookedLabel, isBooked, autoRooms, unitRooms, GENERIC_ROOM, weekLoad, WEEK_LIMIT,
   };
 });

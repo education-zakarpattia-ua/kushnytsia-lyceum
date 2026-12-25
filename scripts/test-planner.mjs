@@ -419,4 +419,45 @@ assert.ok(M.validate(Z8.z).some((v) => v.level === "error" && /^10, Захист
     console.log(`Об'єднані уроки груп: ${new Set(blockRows.map((l) => l.block)).size} блоки, на сайті — «${b.block}»`);
   }
 }
+// ---------- ланки школи для друку (1–4, 5–9, 10–12) і налаштування друку ----------
+{
+  assert.deepEqual(["1-А", "4", "5-Б", "9", "10-А", "11", "12", "ГПД"].map(M.levelOf), ["primary", "primary", "basic", "basic", "senior", "senior", "senior", ""], "ланки за номером класу");
+  const lv = {};
+  for (const c of p.classes) { const l = M.levelOf(c.name) || "other"; lv[l] = (lv[l] || 0) + 1; }
+  assert.ok(lv.primary > 0 && lv.basic > 0 && lv.senior > 0 && !lv.other, "у ліцеї всі три ланки, класів без номера немає");
+  const q = M.normalize({ settings: { print: { kinds: { teachers: { levels: ["basic", "x", "basic"], split: false, perPage: "4", paper: "a3", orient: "port" } } } } });
+  assert.deepEqual(q.settings.print.kinds.teachers, { levels: ["basic"], split: false, perPage: 4, paper: "a3", orient: "port" }, "налаштування друку вчителів");
+  assert.deepEqual(q.settings.print.kinds.overview, { levels: [], split: true, perPage: 1, paper: "a4", orient: "auto" }, "за замовчуванням: усі ланки, кожна окремо, A4, орієнтація сама");
+  assert.equal(q.settings.print.teacher, true, "у зведеному розкладі — вчитель");
+  assert.equal(M.subjectShort({ name: "Літературне читання" }), "Літ. читання", "скорочення без «…»");
+  // плакат з аркушів A4: разом аркушів стільки, скільки обіцяно, розмір близький до справжнього, частини йдуть без пропусків
+  const real = { a3x2: [420, 297], a2x4: [594, 420], a1x8: [841, 594] };
+  for (const [key, x] of Object.entries(M.POSTERS)) {
+    const a = M.posterGrid(key, "land"), b = M.posterGrid(key, "port");
+    assert.deepEqual([a.W, a.H], [b.H, b.W], `${key}: книжковий — той самий плакат, повернутий`);
+    for (const [g, size] of [[a, real[key]], [b, real[key].slice().reverse()]]) {
+      assert.equal(g.cols * g.rows, x.sheets, `${key}: аркушів`);
+      assert.ok(g.W / size[0] > 0.9 && g.W <= size[0] && g.H / size[1] > 0.9 && g.H <= size[1], `${key}: ${g.W}×${g.H} мм — близько до ${size.join("×")}`);
+      for (const [n, i, whole] of [[g.cols, 0, g.w], [g.rows, 1, g.h]]) {
+        assert.ok(g.sheet[i] - g.view[i] === 2 * M.TILE.edge && g.view[i] - g.step[i] === M.TILE.lap, `${key}: поля й смужка під сусіднім аркушем`);
+        assert.equal((n - 1) * g.step[i] + g.view[i], whole, `${key}: частини складаються в цілий малюнок`);
+      }
+    }
+  }
+  const ps = M.normalize({ settings: { print: { kinds: { overview: { paper: "a1x8" }, matrix: { paper: "constructor" } } } } }).settings.print.kinds;
+  assert.deepEqual([ps.overview.paper, ps.matrix.paper], ["a1x8", "a4"], "розмір плаката запам'ятовується, невідомий — A4");
+  // кольори друку: кожен предмет сайту має групу, а в planner.css є кольори всіх груп, паралелей і днів
+  const css = await readFile(path.join(root, "admin", "planner", "planner.css"), "utf8");
+  const gr = Object.fromEntries([...site.subjects.subjects, ...p.subjects.map((s) => s.name)].filter((n) => n !== M.NONE_SUBJECT).map((n) => [n, (M.subjectGroup(n) || {}).id || ""]));
+  assert.deepEqual(Object.entries(gr).filter(([, g]) => !g).map(([n]) => n), [], "предмети без групи кольору");
+  assert.deepEqual(["Українська мова", "Зарубіжна література", "Іноземна мова II", "Німецька мова", "Геометрія", "Я досліджую світ", "Фізика", "Фінансова грамотність", "Дизайн і технології", "Інформатика", "Музичне мистецтво", "Фізична культура", "Здоров’я, безпека та добробут", "Захист України"].map((n) => M.subjectGroup(n).id),
+    ["ukr", "ukr", "for", "for", "math", "nat", "nat", "soc", "tech", "tech", "art", "pe", "pe", "pe"], "групи предметів");
+  assert.equal(M.subjectGroup("Невідомий курс"), null, "невідомий предмет — без кольору");
+  for (const id of [...M.SUBJECT_GROUPS.map((g) => g.id), ...Array.from({ length: 12 }, (_, i) => `g${i + 1}`)]) assert.ok(new RegExp(`--${id}: #[0-9a-f]{6}; --${id}-t: #[0-9a-f]{6};`).test(css), `колір --${id} у planner.css`);
+  for (let d = 1; d <= 6; d++) assert.ok(css.includes(`#print .pp .d${d} { --dc: #`), `колір дня d${d}`);
+  assert.deepEqual([undefined, "days", "full", "rainbow"].map((c) => M.normalize({ settings: { print: { color: c } } }).settings.print.color), ["none", "days", "full", "none"], "колір друку: за замовчуванням вимкнено");
+  console.log(`Кольори друку: ${Object.keys(gr).length} предметів у ${new Set(Object.values(gr)).size} групах`);
+  console.log(`Плакати з A4: ${Object.entries(M.POSTERS).map(([k, x]) => { const g = M.posterGrid(k, "land"); return `≈${x.name} — ${x.sheets} арк., ${g.W / 10} × ${g.H / 10} см`; }).join("; ")}`);
+  console.log(`Ланки для друку: 1–4 — ${lv.primary}, 5–9 — ${lv.basic}, 10–12 — ${lv.senior} класів`);
+}
 console.log("Усі перевірки пройдено.");
