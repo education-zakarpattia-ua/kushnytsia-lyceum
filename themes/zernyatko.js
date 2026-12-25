@@ -18,7 +18,7 @@
     if (W >= 1000) { const rx = W < 1200 ? 280 - (1200 - W) * 0.2 : 280; p = { m: 0, H: 836, G: 640, cx: Math.min(W / 2 + 312, W - rx * 1.1 - 20, W - 318), cy: 318, rx, tw: 25 }; }
     else if (W >= 700) p = { m: 0, t: 1, H: 916, G: 744, cx: W / 2, cy: 442, rx: 212, tw: 20 };
     // що ширша крона, то нижче земля: між листям і паростками лишається місце для підписів
-    else { const rx = Math.min(190, w * 0.464), top = W < 350 ? 184 : 168, G = Math.max(572, Math.round(top + rx * 1.67 + 138)); p = { m: 1, H: G + 244, G, cx: W / 2, cy: top + rx * 0.86, rx, tw: 15 }; }
+    else { const rx = Math.min(190, w * 0.464), top = W < 350 ? 184 : 168, G = Math.max(572, Math.round(top + rx * 1.67 + 146)); p = { m: 1, H: G + 244, G, cx: W / 2, cy: top + rx * 0.86, rx, tw: 15 }; }
     Object.assign(p, { W, w, x0 });
     // кінці коренів: одним рядом, а на телефоні — двома (другий ряд іде між підписами першого)
     p.ends = c.links.map((_, i) => {
@@ -100,10 +100,10 @@
       P = plan(c); const p = P;
       box.style.setProperty("--ze-g", p.m ? p.G + "px" : "");
       const count = [tf(form(N, "{n} листок", "{n} листки", "{n} листків"), { n: N }), tf(form(n, "{n} гілка", "{n} гілки", "{n} гілок"), { n })].map((x) => x.replace(" ", "\u00a0")).join(", ");
-      const cap = c.classes.length ? `<p class="ze-cap" style="${p.m ? `top:${p.G - 112}px` : p.t ? `top:${p.G - 106}px;left:${f1(p.cx - p.x0 + 56)}px` : `top:${p.G - 74}px;left:${f1(p.cx - p.x0 + 66)}px`}"><b>${count}</b><span>${e(t("стільки учнів і класів у ліцеї"))}</span></p>` : "";
+      const cap = c.classes.length ? `<p class="ze-cap" style="${p.m ? `top:${p.G - 121}px` : p.t ? `top:${p.G - 106}px;left:${f1(p.cx - p.x0 + 56)}px` : `top:${p.G - 74}px;left:${f1(p.cx - p.x0 + 66)}px`}"><b>${count}</b><span>${e(t("стільки учнів і класів у ліцеї"))}</span></p>` : "";
       box.innerHTML = `<svg class="sc-art" viewBox="0 0 ${p.W} ${p.H}" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><path id="zel" d="${LEAF}"/><path id="zes" d="M0 0C4-12 16-15 24-12 23-3 14 3 0 0Z"/></defs><rect class="ze-soil" y="${p.G}" width="${p.W}" height="${p.H}"/>${roots(p)}<g class="ze-tree">${tree(p, cls)}</g><g class="ze-day"></g><path class="ze-snow" d="M0 ${p.G + 9}V${p.G - 5}Q${f1(p.W * 0.2)} ${p.G - 13} ${f1(p.W * 0.45)} ${p.G - 6}T${p.W} ${p.G - 9}V${p.G + 9}Z"/></svg>
 <div class="sc-in ze-in"><div class="ze-name"><div class="ze-brand"><img src="brand/logo-320.png" width="78" height="78" alt=""><p>${e(c.name)}</p></div><h1>${e(c.slogan)}</h1></div>
-<a class="sc-now" id="scNow" href="#rozklad" style="top:${p.m ? p.G - 132 : p.G - 164}px"><b></b> <span></span></a>${cap}
+<a class="sc-now" id="scNow" href="#rozklad" style="top:${p.m ? p.G - 140 : p.G - 164}px"><b></b> <span></span></a>${cap}
 <nav class="ze-links" aria-label="${e(t("Швидкий доступ"))}">${c.links.map((a, i) => `<a href="${e(a.href)}" style="left:${f1(p.ends[i][0] - p.x0)}px;top:${p.ends[i][1] + 20}px">${e(a.text)}</a>`).join("")}</nav></div>`;
       // наведення на гілку: який це клас і скільки в ньому учнів
       const crown = box.querySelector(".ze-crown"), out = box.querySelector(".ze-cap"), base = out && out.innerHTML; said = "";

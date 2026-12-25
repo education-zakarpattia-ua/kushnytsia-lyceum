@@ -40,7 +40,7 @@
   // в налаштуваннях, коли збирали сторінку; якщо її відтоді змінили, site.json одразу це виправить
   var pm = /[?&]palette=([a-z]+)/.exec(location.search), pal = null, asked = {};
   // дизайнерські теми: замість звичайної шапки — сцена з themes/*.js (адреси файлів і тему вписує scripts/build.py)
-  var SCENES = /*<scenes>*/{"obriy": "themes/obriy.js?v=ee813fbd", "rushnyk": "themes/rushnyk.js?v=c9b46fcd", "zernyatko": "themes/zernyatko.js?v=66d83ae4"}/*</scenes>*/, START = /*<palette>*/"sky"/*</palette>*/;
+  var SCENES = /*<scenes>*/{"obriy": "themes/obriy.js?v=ee813fbd", "rushnyk": "themes/rushnyk.js?v=c9b46fcd", "zernyatko": "themes/zernyatko.js?v=4a71b014"}/*</scenes>*/, START = /*<palette>*/"sky"/*</palette>*/;
   window.__palette = function (k) {
     if (k && k !== "forest") d.setAttribute("data-palette", k); else d.removeAttribute("data-palette");
     if (SCENES[k]) {
@@ -928,7 +928,7 @@ footer .fbottom a:hover { color: var(--accent); }
 }
 @media (max-width: 699px) {
   /* --ze-g — рівень землі: що ширша крона, то нижче (та сама формула, що в themes/zernyatko.js) */
-  :root[data-scene="zernyatko"] .scene { --ze-g: max(572px, 306px + min(190px, (100vw - 32px) * .464) * 1.67); height: calc(var(--ze-g) + 244px); background: linear-gradient(var(--sky) 0 var(--ze-g), var(--soil) var(--ze-g)); }
+  :root[data-scene="zernyatko"] .scene { --ze-g: max(572px, 314px + min(190px, (100vw - 32px) * .464) * 1.67); height: calc(var(--ze-g) + 244px); background: linear-gradient(var(--sky) 0 var(--ze-g), var(--soil) var(--ze-g)); }
   .ze-name { top: 74px; }
   .ze-brand { gap: 12px; }
   .ze-brand img { width: 58px; height: 58px; }
