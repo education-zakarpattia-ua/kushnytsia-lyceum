@@ -1,6 +1,6 @@
 // Створює scripts/news-pages.mjs. Тема (світла/темна, кольори) — як на головній сторінці; кнопка «Копіювати посилання».
 (function () {
-  var d = document.documentElement, th = null, pal = "obriy";
+  var d = document.documentElement, th = null, pal = "sky";
   try { th = localStorage.getItem("lyceum-theme"); pal = localStorage.getItem("lyceum-palette") || pal; } catch (e) {}
   if (th === "light" || th === "dark") d.setAttribute("data-theme", th);
   if (pal !== "forest") d.setAttribute("data-palette", pal);
