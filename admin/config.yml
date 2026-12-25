@@ -780,13 +780,20 @@ collections:
         file: site.json
         format: json
         fields:
-          - label: Кольорова тема сайту
+          - label: Тема сайту
             name: palette
             widget: select
             default: forest
-            required: false
-            hint: "Щоб спершу подивитися всі теми, відкрийте сайт з ?themes у кінці адреси."
-            options: [{ label: "Ліс (зелена)", value: forest }, { label: "Небо (синьо-жовта)", value: sky }, { label: "Вишиванка (червона)", value: vyshyvanka }, { label: "Глина (теракотова)", value: clay }, { label: "Чорнило (фіолетова)", value: ink }]
+            hint: "«Обрій», «Зернятко» і «Рушник» змінюють увесь вигляд головної сторінки, інші п'ять — лише кольори. Щоб спершу подивитися, відкрийте [перегляд тем](../?themes): його бачите тільки ви. Обрана тут тема з'явиться на сайті за 1–2 хвилини після збереження. Повернути попередню можна так само."
+            options:
+              - { label: "Обрій (гори навколо ліцею)", value: obriy }
+              - { label: "Зернятко (дуб і паростки)", value: zernyatko }
+              - { label: "Рушник (вишитий візерунок)", value: rushnyk }
+              - { label: "Ліс (зелені кольори)", value: forest }
+              - { label: "Небо (синьо-жовті кольори)", value: sky }
+              - { label: "Вишиванка (червоні кольори)", value: vyshyvanka }
+              - { label: "Глина (теракотові кольори)", value: clay }
+              - { label: "Чорнило (фіолетові кольори)", value: ink }
           - { label: Адреса форми (Formspree або Web3Forms), name: formEndpoint, widget: string, required: false }
           - { label: Ключ форми (access key), name: formAccessKey, widget: string, required: false }
           - { label: Пошта ліцею, name: email, widget: string }

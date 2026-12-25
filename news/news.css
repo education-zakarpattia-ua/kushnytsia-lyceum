@@ -10,6 +10,16 @@
 @font-face{font-family:'Arsenal';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/arsenal-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/ibm-plex-mono-cyrillic-500-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+/* Заголовки дизайнерських тем (завантажуються, лише коли тему обрано): Fira Sans Extra Condensed — «Обрій», Vollkorn — «Зернятко». Ліцензія SIL OFL 1.1.
+   У Vollkorn (латинка й цифри) лишено тільки потрібні знаки, а цифри однієї висоти зроблено основними. */
+@font-face{font-family:'Fira Sans Extra Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/fira-sans-extra-condensed-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Fira Sans Extra Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/fira-sans-extra-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Fira Sans Extra Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(../fonts/fira-sans-extra-condensed-cyrillic-800-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Fira Sans Extra Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(../fonts/fira-sans-extra-condensed-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Vollkorn';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/vollkorn-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Vollkorn';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/vollkorn-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Vollkorn';font-style:normal;font-weight:900;font-display:swap;src:url(../fonts/vollkorn-cyrillic-900-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Vollkorn';font-style:normal;font-weight:900;font-display:swap;src:url(../fonts/vollkorn-latin-900-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
 /* Layout: ліва редакційна сітка; героєм є живий дзвінок (який зараз урок), далі новини з Facebook, про ліцей, розклад, вступ. */
 :root {
   --bg: #f4f6f3;
@@ -40,7 +50,7 @@
   --bg: #0e1613; --surface: #15201b; --ink: #e7efe9; --muted: #9fb0a6; --line: #26352d;
   --accent: #3fc79a; --accent-ink: #06241a; --sun-ink: #3a2a00; --alert: #ff8a7a; --alert-ink: #3b0a05; color-scheme: dark;
 }
-/* кольорові теми: обирається в адмін-панелі (Налаштування сайту), перегляд — ?themes */
+/* теми сайту: обирається в адмін-панелі (Налаштування сайту), перегляд — ?themes */
 :root[data-palette="sky"] { --bg: #f3f6fa; --surface: #ffffff; --ink: #10203a; --muted: #52607a; --line: #d8e0eb; --accent: #1d5fa8; --accent-ink: #ffffff; --sun: #ffd23f; --sun-ink: #3a2a00; }
 @media (prefers-color-scheme: dark) { :root[data-palette="sky"]:not([data-theme="light"]) { --bg: #0c1420; --surface: #131d2c; --ink: #e6edf7; --muted: #9aabc4; --line: #24324a; --accent: #6aa8ff; --accent-ink: #04203f; color-scheme: dark; } }
 :root[data-palette="sky"][data-theme="dark"] { --bg: #0c1420; --surface: #131d2c; --ink: #e6edf7; --muted: #9aabc4; --line: #24324a; --accent: #6aa8ff; --accent-ink: #04203f; color-scheme: dark; }
@@ -53,6 +63,16 @@
 :root[data-palette="ink"] { --bg: #f4f4fa; --surface: #ffffff; --ink: #16162e; --muted: #5a5a78; --line: #dcdcea; --accent: #4338ca; --accent-ink: #ffffff; --sun: #f5b83d; --sun-ink: #3a2600; }
 @media (prefers-color-scheme: dark) { :root[data-palette="ink"]:not([data-theme="light"]) { --bg: #0f0f1c; --surface: #171729; --ink: #e9e9f7; --muted: #a3a3c2; --line: #2a2a44; --accent: #a5a1ff; --accent-ink: #15104a; color-scheme: dark; } }
 :root[data-palette="ink"][data-theme="dark"] { --bg: #0f0f1c; --surface: #171729; --ink: #e9e9f7; --muted: #a3a3c2; --line: #2a2a44; --accent: #a5a1ff; --accent-ink: #15104a; color-scheme: dark; }
+/* дизайнерські теми: кольори й шрифти для всіх сторінок; сцени на головній — нижче, у кінці стилів */
+:root[data-palette="obriy"] { --bg: #eaf1f6; --surface: #ffffff; --ink: #12303a; --muted: #47616d; --line: #d3dfe8; --accent: #1d5fa8; --accent-ink: #ffffff; --sun: #ffd23f; --sun-ink: #3a2a00; --r: 6px; --f-display: 'Fira Sans Extra Condensed', 'Arsenal', 'Arial Narrow', sans-serif; --f-mono: var(--f-body); }
+@media (prefers-color-scheme: dark) { :root[data-palette="obriy"]:not([data-theme="light"]) { --bg: #0c1a21; --surface: #13252e; --ink: #e6eff3; --muted: #9fb5bf; --line: #233a45; --accent: #84bcf2; --accent-ink: #04213b; color-scheme: dark; } }
+:root[data-palette="obriy"][data-theme="dark"] { --bg: #0c1a21; --surface: #13252e; --ink: #e6eff3; --muted: #9fb5bf; --line: #233a45; --accent: #84bcf2; --accent-ink: #04213b; color-scheme: dark; }
+:root[data-palette="zernyatko"] { --bg: #ffffff; --surface: #ffffff; --ink: #33200f; --muted: #6a5140; --line: #e6dccf; --accent: #1b5ea6; --accent-ink: #ffffff; --sun: #ffcf3a; --sun-ink: #3a2600; --r: 10px; --f-display: 'Vollkorn', Georgia, 'Times New Roman', serif; --f-mono: var(--f-body); }
+@media (prefers-color-scheme: dark) { :root[data-palette="zernyatko"]:not([data-theme="light"]) { --bg: #17110a; --surface: #221910; --ink: #f6ead8; --muted: #c6b199; --line: #3b2e20; --accent: #ffcf3a; --accent-ink: #2a1c05; color-scheme: dark; } }
+:root[data-palette="zernyatko"][data-theme="dark"] { --bg: #17110a; --surface: #221910; --ink: #f6ead8; --muted: #c6b199; --line: #3b2e20; --accent: #ffcf3a; --accent-ink: #2a1c05; color-scheme: dark; }
+:root[data-palette="rushnyk"] { --bg: #fbfbfa; --surface: #ffffff; --ink: #231a1c; --muted: #5f5355; --line: #e4dfde; --accent: #a8121d; --accent-ink: #ffffff; --sun: #e9b64f; --sun-ink: #3a2400; --r: 0px; --f-mono: var(--f-body); }
+@media (prefers-color-scheme: dark) { :root[data-palette="rushnyk"]:not([data-theme="light"]) { --bg: #151112; --surface: #1f191a; --ink: #f2e9e6; --muted: #bfaeaa; --line: #372c2d; --accent: #ff858b; --accent-ink: #3b0508; color-scheme: dark; } }
+:root[data-palette="rushnyk"][data-theme="dark"] { --bg: #151112; --surface: #1f191a; --ink: #f2e9e6; --muted: #bfaeaa; --line: #372c2d; --accent: #ff858b; --accent-ink: #3b0508; color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 18px/1.65 var(--f-body); padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
