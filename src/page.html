@@ -6,11 +6,28 @@
   var d = document.documentElement, th = null, lg = null, m = /[?&]lang=(en|uk)\b/.exec(location.search);
   try { th = localStorage.getItem("lyceum-theme"); lg = localStorage.getItem("lyceum-lang"); } catch (e) {}
   if (th === "light" || th === "dark") d.setAttribute("data-theme", th);
-  // кольорова тема: ?palette=… для перегляду, інакше збережена з налаштувань сайту
-  var pm = /[?&]palette=([a-z]+)/.exec(location.search), pal = null;
+  // тема сайту: ?palette=… для перегляду, інакше — збережена з минулого разу. Для першого відвідування — та, що була
+  // в налаштуваннях, коли збирали сторінку; якщо її відтоді змінили, site.json одразу це виправить
+  var pm = /[?&]palette=([a-z]+)/.exec(location.search), pal = null, asked = {};
+  // дизайнерські теми: замість звичайної шапки — сцена з themes/*.js (адреси файлів і тему вписує scripts/build.py)
+  var SCENES = /*<scenes>*/{"obriy": "themes/obriy.js?v=ee813fbd", "rushnyk": "themes/rushnyk.js?v=c9b46fcd", "zernyatko": "themes/zernyatko.js?v=4a71b014"}/*</scenes>*/, START = /*<palette>*/"sky"/*</palette>*/;
+  window.__palette = function (k) {
+    if (k && k !== "forest") d.setAttribute("data-palette", k); else d.removeAttribute("data-palette");
+    if (SCENES[k]) {
+      d.setAttribute("data-scene", k);
+      if (!window.__scene && /^(#top)?$/.test(location.hash)) d.setAttribute("data-over", ""); // головна: панель одразу прозора, без стрибка (далі стежить head() сцени)
+      if (!asked[k]) { asked[k] = 1; var j = document.createElement("script"); j.src = SCENES[k]; j.onerror = function () { asked[k] = 0; if (d.getAttribute("data-scene") === k) { d.removeAttribute("data-scene"); if (window.__scene) window.__scene(); } }; document.head.appendChild(j); }
+    } else d.removeAttribute("data-scene");
+    if (window.__scene) window.__scene();
+  };
   try { pal = localStorage.getItem("lyceum-palette"); } catch (e) {}
   if (pm) pal = pm[1];
-  if (pal && pal !== "forest") d.setAttribute("data-palette", pal);
+  if (!pal) { d.setAttribute("data-wait", ""); setTimeout(function () { d.removeAttribute("data-wait"); }, 1500); }
+  window.__palette(pal || START);
+  if (!pm && window.fetch) fetch("site.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (s) {
+    var k = s.palette || "forest"; if (k !== (pal || START)) window.__palette(k);
+    try { localStorage.setItem("lyceum-palette", k); } catch (e) {}
+  }).catch(function () {}).then(function () { d.removeAttribute("data-wait"); });
   if (m) { lg = m[1]; try { localStorage.setItem("lyceum-lang", lg); } catch (e) {} }
   window.__lang = lg === "en" ? "en" : "uk";
   d.lang = window.__lang;
@@ -31,6 +48,16 @@
 @font-face{font-family:'Arsenal';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/arsenal-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-cyrillic-500-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+/* Заголовки дизайнерських тем (завантажуються, лише коли тему обрано): Fira Sans Extra Condensed — «Обрій», Vollkorn — «Зернятко». Ліцензія SIL OFL 1.1.
+   У Vollkorn (латинка й цифри) лишено тільки потрібні знаки, а цифри однієї висоти зроблено основними. */
+@font-face{font-family:'Fira Sans Extra Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/fira-sans-extra-condensed-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Fira Sans Extra Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/fira-sans-extra-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Fira Sans Extra Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/fira-sans-extra-condensed-cyrillic-800-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Fira Sans Extra Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/fira-sans-extra-condensed-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Vollkorn';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/vollkorn-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Vollkorn';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/vollkorn-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Vollkorn';font-style:normal;font-weight:900;font-display:swap;src:url(fonts/vollkorn-cyrillic-900-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Vollkorn';font-style:normal;font-weight:900;font-display:swap;src:url(fonts/vollkorn-latin-900-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
 /* Layout: ліва редакційна сітка; героєм є живий дзвінок (який зараз урок), далі новини з Facebook, про ліцей, розклад, вступ. */
 :root {
   --bg: #f4f6f3;
@@ -61,7 +88,7 @@
   --bg: #0e1613; --surface: #15201b; --ink: #e7efe9; --muted: #9fb0a6; --line: #26352d;
   --accent: #3fc79a; --accent-ink: #06241a; --sun-ink: #3a2a00; --alert: #ff8a7a; --alert-ink: #3b0a05; color-scheme: dark;
 }
-/* кольорові теми: обирається в адмін-панелі (Налаштування сайту), перегляд — ?themes */
+/* теми сайту: обирається в адмін-панелі (Налаштування сайту), перегляд — ?themes */
 :root[data-palette="sky"] { --bg: #f3f6fa; --surface: #ffffff; --ink: #10203a; --muted: #52607a; --line: #d8e0eb; --accent: #1d5fa8; --accent-ink: #ffffff; --sun: #ffd23f; --sun-ink: #3a2a00; }
 @media (prefers-color-scheme: dark) { :root[data-palette="sky"]:not([data-theme="light"]) { --bg: #0c1420; --surface: #131d2c; --ink: #e6edf7; --muted: #9aabc4; --line: #24324a; --accent: #6aa8ff; --accent-ink: #04203f; color-scheme: dark; } }
 :root[data-palette="sky"][data-theme="dark"] { --bg: #0c1420; --surface: #131d2c; --ink: #e6edf7; --muted: #9aabc4; --line: #24324a; --accent: #6aa8ff; --accent-ink: #04203f; color-scheme: dark; }
@@ -74,12 +101,29 @@
 :root[data-palette="ink"] { --bg: #f4f4fa; --surface: #ffffff; --ink: #16162e; --muted: #5a5a78; --line: #dcdcea; --accent: #4338ca; --accent-ink: #ffffff; --sun: #f5b83d; --sun-ink: #3a2600; }
 @media (prefers-color-scheme: dark) { :root[data-palette="ink"]:not([data-theme="light"]) { --bg: #0f0f1c; --surface: #171729; --ink: #e9e9f7; --muted: #a3a3c2; --line: #2a2a44; --accent: #a5a1ff; --accent-ink: #15104a; color-scheme: dark; } }
 :root[data-palette="ink"][data-theme="dark"] { --bg: #0f0f1c; --surface: #171729; --ink: #e9e9f7; --muted: #a3a3c2; --line: #2a2a44; --accent: #a5a1ff; --accent-ink: #15104a; color-scheme: dark; }
-.palpick { position: fixed; right: 12px; bottom: 12px; z-index: 60; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.18); font: 500 13px var(--f-body); max-width: calc(100vw - 24px); }
-.palpick b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+/* дизайнерські теми: кольори й шрифти для всіх сторінок; сцени на головній — нижче, у кінці стилів */
+:root[data-palette="obriy"] { --bg: #eaf1f6; --surface: #ffffff; --ink: #12303a; --muted: #47616d; --line: #d3dfe8; --accent: #1d5fa8; --accent-ink: #ffffff; --sun: #ffd23f; --sun-ink: #3a2a00; --r: 6px; --f-display: 'Fira Sans Extra Condensed', 'Arsenal', 'Arial Narrow', sans-serif; --f-mono: var(--f-body); }
+@media (prefers-color-scheme: dark) { :root[data-palette="obriy"]:not([data-theme="light"]) { --bg: #0c1a21; --surface: #13252e; --ink: #e6eff3; --muted: #9fb5bf; --line: #233a45; --accent: #84bcf2; --accent-ink: #04213b; color-scheme: dark; } }
+:root[data-palette="obriy"][data-theme="dark"] { --bg: #0c1a21; --surface: #13252e; --ink: #e6eff3; --muted: #9fb5bf; --line: #233a45; --accent: #84bcf2; --accent-ink: #04213b; color-scheme: dark; }
+:root[data-palette="zernyatko"] { --bg: #ffffff; --surface: #ffffff; --ink: #33200f; --muted: #6a5140; --line: #e6dccf; --accent: #1b5ea6; --accent-ink: #ffffff; --sun: #ffcf3a; --sun-ink: #3a2600; --r: 10px; --f-display: 'Vollkorn', Georgia, 'Times New Roman', serif; --f-mono: var(--f-body); }
+@media (prefers-color-scheme: dark) { :root[data-palette="zernyatko"]:not([data-theme="light"]) { --bg: #17110a; --surface: #221910; --ink: #f6ead8; --muted: #c6b199; --line: #3b2e20; --accent: #ffcf3a; --accent-ink: #2a1c05; color-scheme: dark; } }
+:root[data-palette="zernyatko"][data-theme="dark"] { --bg: #17110a; --surface: #221910; --ink: #f6ead8; --muted: #c6b199; --line: #3b2e20; --accent: #ffcf3a; --accent-ink: #2a1c05; color-scheme: dark; }
+:root[data-palette="rushnyk"] { --bg: #fbfbfa; --surface: #ffffff; --ink: #231a1c; --muted: #5f5355; --line: #e4dfde; --accent: #a8121d; --accent-ink: #ffffff; --sun: #e9b64f; --sun-ink: #3a2400; --r: 0px; --f-mono: var(--f-body); }
+@media (prefers-color-scheme: dark) { :root[data-palette="rushnyk"]:not([data-theme="light"]) { --bg: #151112; --surface: #1f191a; --ink: #f2e9e6; --muted: #bfaeaa; --line: #372c2d; --accent: #ff858b; --accent-ink: #3b0508; color-scheme: dark; } }
+:root[data-palette="rushnyk"][data-theme="dark"] { --bg: #151112; --surface: #1f191a; --ink: #f2e9e6; --muted: #bfaeaa; --line: #372c2d; --accent: #ff858b; --accent-ink: #3b0508; color-scheme: dark; }
+.palpick { position: fixed; right: 12px; bottom: 12px; z-index: 60; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.18); font: 400 15px/1.35 var(--f-body); max-width: min(430px, calc(100vw - 24px)); }
+.palpick .pphead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.palpick .pphead button { min-height: 32px; border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0 2px; }
+.palpick .pp { display: grid; gap: 8px; margin-top: 6px; }
+.palpick .pp[hidden], .palpick .ppshow[hidden] { display: none; }
 .palpick .row { display: flex; flex-wrap: wrap; gap: 6px; }
-.palpick button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: 600 13px var(--f-body); cursor: pointer; }
-.palpick button[aria-pressed="true"] { border-color: var(--accent); }
-.palpick i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.palpick button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: 700 15px var(--f-body); cursor: pointer; }
+.palpick .row button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.palpick i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1.5px var(--surface); }
+.palpick .ppshow { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 0; border-block: 1px solid var(--line); }
+.palpick select { font: 400 15px var(--f-body); min-height: 34px; padding: 0 6px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+.palpick p { margin: 0; color: var(--muted); }
+.palpick a { color: var(--accent); }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 76px; }
 body {
@@ -682,6 +726,258 @@ footer .fbottom a:hover { color: var(--accent); }
 .legend .a { background: color-mix(in srgb, var(--sun) 42%, var(--surface)); box-shadow: inset 3px 0 0 var(--accent); }
 .legend .b { background: color-mix(in srgb, var(--sun) 16%, var(--surface)); border: 1px solid var(--line); }
 @media (max-width: 560px) { .sched th, .sched td { padding: 9px 10px; } .sched .num { min-width: 70px; width: 70px; } }
+/* ---------- дизайнерські теми: «Обрій», «Зернятко», «Рушник» ----------
+   На головній замість шапки, кнопок і віджета дзвінка — сцена (#scene), її малює themes/*.js. Кольори й шрифти для решти сторінок — вище, у data-palette.
+   Атрибути <html>: data-scene — тема, data-season — пора року, data-dark — темна тема, data-over — верхня панель лежить поверх сцени. */
+.scene { display: none; }
+:root[data-wait] :is(.scene, .masthead-wrap, .quick-wrap, .hero) { visibility: hidden; }
+:root[data-scene] { --gl: max(16px, env(safe-area-inset-left, 0px)); --gr: max(16px, env(safe-area-inset-right, 0px)); --sc-ink: #1c2b33; }
+:root[data-scene] body { margin: 0; }
+:root[data-scene] :is(.masthead-wrap, .quick-wrap, .wrap.hero) { display: none; }
+:root[data-scene] .scene { display: block; position: relative; overflow: hidden; margin: calc(-1 * var(--hh, 69px)) calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); }
+.sc-in { position: relative; width: min(1120px, calc(100% - var(--gl) - var(--gr))); margin-inline: auto; }
+.sc-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene a { color: inherit; text-decoration: none; }
+:where(.scene) nav a, :where(.scene) nav a:hover { padding: 0; border-radius: 0; background: none; }
+.scene h1 { max-width: none; }
+.sc-now:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+/* хвилина мовчання: малюнок пригасає, на місці уроку — свічка */
+.scene .sc-art, .ru-band { transition: opacity .6s ease, filter .6s ease; }
+.scene.mute .sc-art, .scene.mute .ru-band { opacity: .45; }
+.scene.s-obriy.mute .sc-art { opacity: 1; filter: grayscale(.8) brightness(.42); }
+.scene .sc-now.hushed { z-index: 2; background: #12161d; color: #f3ede1; border-radius: 14px; padding: 14px 22px 14px 16px; text-align: left; white-space: normal; width: min(430px, calc(100vw - 32px)); max-width: none; }
+.scene .hush { min-height: 0; gap: 16px; }
+.scene .hush svg { width: 52px; }
+.scene .hush b { display: block; font: 700 24px/1.15 var(--f-body); margin: 0; color: inherit; }
+.scene .hush span { display: block; margin: 5px 0 0; font: 400 15px/1.4 var(--f-body); color: #c9c3b6; }
+/* верхня панель */
+:root[data-scene] header.top { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); padding-inline: var(--gl) var(--gr); }
+:root[data-over] header.top { background: none; border-bottom-color: transparent; }
+:root[data-over] header.top .brand { display: none; }
+:root[data-over] header.top .tools { margin-left: auto; }
+:root[data-over] header.top .tools :is(.iconbtn, .menubtn) { background: var(--sc-btn, rgba(255,255,255,.72)); border-color: transparent; color: var(--sc-btn-ink, #1c2b33); }
+:root[data-over] header.top .tools :is(.iconbtn, .menubtn):hover { background: var(--sc-btn-on, #fff); }
+@media (min-width: 1101px) {
+  :root[data-over] header.top nav { margin-left: -9px; flex-wrap: nowrap; }
+  :root[data-over] header.top nav a { font-size: 16px; font-weight: 700; color: var(--sc-ink); white-space: nowrap; }
+  :root[data-over] header.top nav a:hover { background: color-mix(in srgb, var(--sc-ink) 13%, transparent); }
+}
+@media (min-width: 1101px) and (max-width: 1180px) { :root[data-over] header.top nav { gap: 0; } :root[data-over] header.top nav a { padding-inline: 8px; font-size: 15px; } :root[data-over] header.top nav { margin-left: -8px; } }
+/* оголошення — смугою на всю ширину над сценою */
+:root[data-scene] #announceHost { max-width: none; margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
+:root[data-scene] .announce { margin: 0; border-radius: 0; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; padding-inline: max(var(--gl), calc(50% - 560px)) max(var(--gr), calc(50% - 560px)); }
+:root[data-scene] .announce :is(.aslide, .abar) { border-radius: 0; padding: 10px 0; }
+@media (max-width: 699px) { :root[data-scene] .announce:has(.anav) { grid-template-columns: minmax(0, 1fr); } :root[data-scene] .announce:has(.anav) .abar { padding-top: 0; } }
+/* розділи: більші заголовки, без дрібних підписів великими літерами */
+:where(:root[data-scene]) section { border-top: 0; padding-block: 46px; }
+:where(:root[data-scene]) section > .wrap > h2 { margin-top: 0; font-size: clamp(32px, 4.2vw, 46px); line-height: 1.05; }
+:root[data-scene] main > section > .wrap > .eyebrow:first-child { display: none; }
+:where(:root[data-scene]) .eyebrow { font: 700 16px/1.2 var(--f-body); letter-spacing: 0; text-transform: none; }
+:where(:root[data-scene]) th, :where(:root[data-scene]) .label, :where(:root[data-scene]) .res h4 { font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+:where(:root[data-scene]) .steps li::before { font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+:where(:root[data-scene]) .ev .when span, :where(:root[data-scene]) .mday h3 em { font-size: 14px; letter-spacing: 0; text-transform: none; }
+:where(:root[data-scene]) :is(.post time, .poll .until, .acc .cnt) { font-size: 15px; letter-spacing: 0; }
+:where(:root[data-scene]) :is(.tag, .pin, .badge-ua) { font-size: 13.5px; }
+:where(:root[data-scene]) :is(.bell .next, .live .lv-next, .live .lv-big small) { font-size: 15px; letter-spacing: 0; }
+:where(:root[data-scene]) .num span { font-size: 13px; }
+:where(:root[data-scene]) .live .lv-clock { font-weight: 700; letter-spacing: 0; }
+:where(:root[data-scene]) .post { border: 0; }
+.cv-sc, .cv-sc svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* низ сторінки продовжує сцену */
+:root[data-scene] footer { position: relative; margin: 24px calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); padding-inline: var(--gl) var(--gr); border-top: 0; background: var(--bg); color: var(--muted); }
+@media print { .scene { display: none !important; } :root[data-over] header.top .brand { display: flex; } }
+
+/* «Обрій»: справжній горизонт навколо ліцею */
+:root[data-scene="obriy"] { --sc-ink: var(--ob-ink, #12303a); }
+:root[data-scene="obriy"] .scene { min-height: 752px; background: linear-gradient(#8dbbe6 0, #cfe2ee 390px, #12303a 390px 660px, transparent 660px); }
+:root[data-scene="obriy"][data-dark] .scene { background: linear-gradient(#0a1730 0, #33548a 390px, #08131f 390px 660px, transparent 660px); }
+.ob-pano { position: relative; height: 660px; color: #fff; overflow: hidden; }
+.ob-fg { position: absolute; inset: auto 0 26px; }
+.ob-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+.ob-name { flex: none; display: flex; align-items: center; gap: 22px; }
+.ob-name > div { width: min-content; }
+.ob-name img { flex: none; width: 108px; height: 108px; }
+.ob-name h1 { font: 800 clamp(40px, 6.9vw, 82px)/.92 var(--f-display); letter-spacing: -.005em; white-space: nowrap; color: #fff; }
+.ob-name p { margin: 10px 0 0; font-size: 20px; line-height: 1.35; text-wrap: balance; color: #d9e7ee; }
+.s-obriy .sc-now { flex: 0 1 auto; text-align: right; }
+.s-obriy .sc-now:focus-visible { outline-color: #ffd23f; }
+.s-obriy .sc-now.hushed { flex-basis: 360px; }
+@media (min-width: 700px) and (max-width: 1099px) { .s-obriy .sc-now.hushed { position: absolute; right: 0; bottom: calc(100% + 24px); } .s-obriy.mute .ob-fg > .sc-in { position: relative; } }
+:root[data-scene="obriy"]:has(.scene.mute) { --sc-ink: #fff; }
+.s-obriy .sc-now > b { display: block; font: 800 clamp(34px, 4vw, 52px)/.95 var(--f-display); }
+.s-obriy .sc-now > span { display: block; margin-top: 8px; font-size: 19px; line-height: 1.3; color: #ffe38a; }
+.ob-bar { position: relative; height: 40px; margin: 26px 0 0; padding: 0; list-style: none; }
+.ob-bar[hidden] { display: none; }
+.ob-bar li { position: absolute; top: 0; height: 9px; background: rgba(255,255,255,.24); font: 700 20px/1 var(--f-display); color: #a9c1cc; }
+.ob-bar i { position: absolute; inset: 0 auto 0 0; background: #ffd23f; }
+.ob-bar span { position: absolute; left: 0; top: 18px; }
+.ob-bar .past { background: rgba(255,255,255,.74); }
+.ob-bar .cur { color: #ffd23f; }
+.ob-signs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; margin-top: 28px; padding-bottom: 8px; }
+.ob-signs a { display: block; filter: drop-shadow(0 2px 2px rgba(18,48,58,.26)); }
+.ob-signs a > span { display: flex; align-items: center; gap: 10px; height: 62px; padding: 0 18px 0 13px; background: var(--surface); color: var(--ink); clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); font: 700 clamp(21px, 1.95vw, 25px)/1 var(--f-display); white-space: nowrap; }
+.ob-signs i { flex: none; width: 26px; height: 24px; background: linear-gradient(var(--m), var(--m)) 0 50% / 100% 34% no-repeat #fff; box-shadow: 0 0 0 1px #c6d3db; }
+.ob-signs a:hover > span { background: #ffe38a; color: #12303a; }
+:where(:root[data-scene="obriy"]) .post h3 { font-size: 25px; line-height: 1.12; }
+:where(:root[data-scene="obriy"]) :is(h1, h2, h3) { letter-spacing: 0; }
+:root[data-scene="obriy"] footer { --ink: #ffffff; --muted: #b9ccd5; --line: rgba(255,255,255,.2); --accent: #ffe38a; background: #12303a; margin-top: 70px; }
+:root[data-scene="obriy"][data-dark] footer { background: #08131f; }
+:root[data-scene="obriy"] footer::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 46px; background: inherit; clip-path: polygon(0 100%, 0% 38%, 0.8% 38%, 3.8% 23%, 4.7% 23%, 6.1% 10%, 8.2% 4%, 9.5% 19%, 10.9% 29%, 12.8% 36%, 13.8% 34%, 15.7% 43%, 17.6% 39%, 21.2% 55%, 22.4% 53%, 23.6% 43%, 26.3% 33%, 27.9% 21%, 31.6% 52%, 34.9% 63%, 35.9% 75%, 39.6% 98%, 41.2% 100%, 48.4% 100%, 55% 28%, 57% 20%, 60.2% 21%, 61.2% 24%, 64.3% 45%, 65.5% 46%, 67.5% 72%, 69.2% 50%, 70% 50%, 72.8% 34%, 74.8% 29%, 76.3% 37%, 77.8% 51%, 80.5% 62%, 82.5% 83%, 83.8% 93%, 85.2% 92%, 86.8% 76%, 87.8% 70%, 89.4% 73%, 90.7% 68%, 92.2% 72%, 93.4% 68%, 95% 51%, 96.2% 47%, 98.9% 61%, 100% 74%, 100% 100%); }
+@media (max-width: 999px) {
+  .ob-head { gap: 24px; }
+  .ob-signs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ob-signs a > span { font-size: 25px; }
+}
+@media (max-width: 699px) {
+  :root[data-scene="obriy"] .scene { min-height: 776px; background: linear-gradient(#8dbbe6 0, #cfe2ee 272px, #12303a 272px 548px, transparent 548px); }
+  :root[data-scene="obriy"][data-dark] .scene { background: linear-gradient(#0a1730 0, #33548a 272px, #08131f 272px 548px, transparent 548px); }
+  .ob-pano { height: 548px; }
+  .ob-fg { bottom: 18px; }
+  .ob-head { display: block; }
+  .ob-name { gap: 12px; }
+  .ob-name img { width: 66px; height: 66px; }
+  .ob-name h1 { font-size: clamp(27px, 9.2vw, 46px); }
+  .ob-name p { margin-top: 5px; font-size: 16.5px; line-height: 1.3; }
+  .s-obriy .sc-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 20px; text-align: left; }
+  .s-obriy .sc-now > b { font-size: 38px; }
+  .s-obriy .sc-now > span { margin: 0; font-size: 18px; }
+  .ob-bar { height: 36px; margin-top: 14px; }
+  .ob-bar span { top: 16px; font-size: 18px; }
+  /* вказівник із двома боками на одному стовпі */
+  .ob-signs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 0; margin-top: 0; padding: 22px 0 8px; }
+  .ob-signs::before { content: ""; position: absolute; left: calc(50% - 5px); top: 0; bottom: -8px; width: 10px; background: #6d5340; }
+  .ob-signs a > span { height: 56px; font-size: clamp(17px, 11.8vw - 20px, 25px); }
+  .ob-signs a:nth-child(odd) > span { padding: 0 6px 0 24px; gap: 9px; clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); }
+  .ob-signs a:nth-child(even) > span { padding-left: 16px; }
+}
+
+/* «Зернятко»: дуб із листками за кількістю учнів */
+:root[data-scene="zernyatko"] { --sky: #ffd34d; --soil: #3d2817; --bark: #4a2f1a; --root: #8a5a2c; --l0: #2f8a3a; --l1: #3f9f45; --l2: #24753a; --l3: #56ad48; --sc-ink: #33200f; --sc-btn: rgba(255,255,255,.62); --sc-btn-ink: #33200f; }
+:root[data-scene="zernyatko"][data-season="vesna"] { --sky: #bfe2f4; --l0: #5fb236; --l1: #8fce45; --l2: #ffffff; --l3: #74bf3b; }
+:root[data-scene="zernyatko"][data-season="osin"] { --sky: #ffe49a; --l0: #d2561a; --l1: #b5341a; --l2: #e07d12; --l3: #96271a; }
+:root[data-scene="zernyatko"][data-season="zyma"] { --sky: #7fb4da; --l0: #f4fafd; --l1: #dcecf6; --l2: #ffffff; --l3: #cfe3f1; }
+:root[data-scene="zernyatko"][data-dark] { --sky: #1d2b49; --soil: #21150b; --bark: #75523a; --root: #7a5129; --sc-ink: #fff0cf; --sc-btn: rgba(255,255,255,.14); --sc-btn-ink: #fff0cf; --sc-btn-on: rgba(255,255,255,.26); }
+:root[data-scene="zernyatko"] .scene { height: 836px; background: linear-gradient(var(--sky) 0 640px, var(--soil) 640px); }
+.ze-in { height: 100%; color: var(--sc-ink); }
+.ze-soil { fill: var(--soil); } .ze-bark { fill: var(--bark); } .ze-root { fill: var(--root); }
+.ze-hair { fill: none; stroke: var(--root); stroke-linecap: round; }
+.ze-twig { fill: none; stroke: var(--bark); stroke-width: 1; }
+.l0 { fill: var(--l0); } .l1 { fill: var(--l1); } .l2 { fill: var(--l2); } .l3 { fill: var(--l3); }
+@media (hover: hover) { .ze-crown:has(g:hover) > g:not(:hover) use { opacity: .3; } }
+.ze-seed { fill: #a87f35; } .ze-seed.on { fill: #ffd34d; }
+.ze-grow { fill: none; stroke: #2f7a34; stroke-linecap: round; } .ze-grow use { fill: #2f8a3a; stroke: none; }
+:root[data-dark] .ze-grow { stroke: #58b45e; } :root[data-dark] .ze-grow use { fill: #58b45e; }
+.ze-snow { display: none; fill: #fff; } :root[data-season="zyma"] .ze-snow { display: block; }
+:root[data-dark] .ze-snow { fill: #c9d8ea; }
+.ze-name { position: absolute; left: 0; top: 112px; }
+.ze-brand { display: flex; align-items: center; gap: 16px; }
+.ze-brand img { width: 78px; height: 78px; flex: none; }
+.ze-brand p { margin: 0; font: 700 31px/1.05 var(--f-display); }
+.ze-name h1 { margin-top: 26px; max-width: 10.8em; font: 900 clamp(34px, 3.72vw, 51px)/1.04 var(--f-display); letter-spacing: -.012em; text-wrap: balance; }
+.s-zernyatko .sc-now { position: absolute; left: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; max-width: min(460px, 47%); }
+.s-zernyatko .sc-now > b { font: 900 30px/1 var(--f-display); }
+.s-zernyatko .sc-now > span { font-size: 20px; line-height: 1.2; }
+.ze-cap { position: absolute; margin: 0; font-size: 18px; line-height: 1.35; white-space: nowrap; }
+.ze-cap b { display: block; font: 700 20px/1.2 var(--f-display); }
+.mute .ze-cap { display: none; }
+.ze-links a { position: absolute; transform: translateX(-50%); padding: 42px 10px 8px; margin-top: -42px; color: #fff3d6; font: 700 22px/1 var(--f-display); white-space: nowrap; outline-color: #ffd34d; }
+.ze-links a:hover { color: #ffd34d; }
+:where(:root[data-scene="zernyatko"]) section > .wrap > h2 { font-weight: 900; }
+:where(:root[data-scene="zernyatko"]) .post { background: none; border-radius: 0; }
+:where(:root[data-scene="zernyatko"]) .post .ph { border-radius: 10px; }
+:where(:root[data-scene="zernyatko"]) .post .body { padding: 16px 0 12px; }
+:where(:root[data-scene="zernyatko"]) .post h3 { font-size: 22px; line-height: 1.2; }
+:root[data-scene="zernyatko"] footer { --ink: #fff3d6; --muted: #d9c4a4; --line: rgba(255,243,214,.22); --accent: #ffd34d; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='32'%3E%3Cpath d='M22 20c4-8 14-8 18 0-4 7-14 7-18 0Z' fill='%23a87f35'/%3E%3C/svg%3E") 50% 0 / 62px 32px repeat-x #3d2817; padding-top: 58px; }
+:root[data-scene="zernyatko"][data-dark] footer { background-color: #21150b; }
+@media (max-width: 999px) {
+  :root[data-scene="zernyatko"] .scene { height: 916px; background: linear-gradient(var(--sky) 0 744px, var(--soil) 744px); }
+  .ze-name { top: 84px; width: 100%; }
+  .ze-name h1 { margin-top: 12px; max-width: none; font-size: 34px; }
+  .s-zernyatko .sc-now { max-width: 36%; }
+  .ze-links a { padding-left: 4px; padding-right: 4px; font-size: clamp(18px, 2.7vw, 22px); }
+}
+@media (max-width: 699px) {
+  /* --ze-g — рівень землі: що ширша крона, то нижче (та сама формула, що в themes/zernyatko.js) */
+  :root[data-scene="zernyatko"] .scene { --ze-g: max(572px, 314px + min(190px, (100vw - 32px) * .464) * 1.67); height: calc(var(--ze-g) + 244px); background: linear-gradient(var(--sky) 0 var(--ze-g), var(--soil) var(--ze-g)); }
+  .ze-name { top: 74px; }
+  .ze-brand { gap: 12px; }
+  .ze-brand img { width: 58px; height: 58px; }
+  .ze-brand p { font-size: clamp(23px, 7.4vw, 30px); white-space: nowrap; }
+  /* гасло — дрібніше, під назвою, праворуч від логотипа */
+  .ze-name h1 { margin: -14px 0 0 70px; font: 400 16px/1.25 var(--f-body); letter-spacing: 0; text-wrap: balance; }
+  .s-zernyatko .sc-now { display: block; max-width: 44%; }
+  .s-zernyatko .sc-now > b { display: block; font-size: clamp(18.5px, 6vw, 24px); } /* найдовше слово («закінчились») не заходить на стовбур */
+  .s-zernyatko .sc-now > span { display: block; margin-top: 5px; font-size: clamp(15px, 4.5vw, 16.5px); }
+  .ze-twig { stroke-width: .6; }
+  .ze-cap { right: 0; width: 41%; text-align: right; font-size: clamp(13.5px, 4.1vw, 15px); line-height: 1.25; white-space: normal; text-wrap: balance; }
+  .ze-cap b { font-size: 16.5px; margin-bottom: 3px; }
+  .ze-links a { padding-left: 4px; padding-right: 4px; font-size: clamp(16px, 5vw, 20px); }
+}
+
+/* «Рушник»: вишиванка дня */
+:root[data-scene="rushnyk"] { --cloth: #f3f3f1; --patch: #f7f7f6; --weave: rgba(60,50,50,.2); --weft: rgba(255,255,255,.75); --r0: #8d0d17; --r1: #c21a27; --k0: #120c0e; --k1: #3a2e31; --mark: rgba(168,18,29,.34); --sc-ink: #231a1c; --sc-btn: #ffffff; --sc-btn-ink: #231a1c; }
+:root[data-scene="rushnyk"][data-dark] { --cloth: #1b1517; --patch: #1b1517; --weave: rgba(255,240,235,.13); --weft: rgba(255,255,255,.022); --r0: #a51d2a; --r1: #ea4a56; --k0: #a99a8d; --k1: #f0e5d8; --mark: rgba(240,120,128,.3); --sc-ink: #f2e9e6; --sc-btn: rgba(255,255,255,.1); --sc-btn-ink: #f2e9e6; --sc-btn-on: rgba(255,255,255,.2); }
+:root[data-scene="rushnyk"] .scene { min-height: 880px; }
+.ru-cloth, :root[data-scene="rushnyk"] footer { background: radial-gradient(circle at 0 0, var(--weave) 0 .9px, transparent 1.3px) 0 0 / 6px 6px, linear-gradient(90deg, var(--weft) 50%, transparent 50%) 0 0 / 6px 6px, var(--cloth); }
+.ru-cloth { padding: 96px 0 26px; color: var(--sc-ink); }
+.ru-logo { display: block; width: 96px; height: 96px; margin: 0 auto 16px; }
+.ru-cloth h1 { text-align: center; font-size: 44px; }
+.ru-cloth h1 svg, .ru-band svg { display: block; margin: 0 auto; overflow: visible; }
+.ru-slogan { width: calc(100% - 32px); margin: 24px auto 0; font-size: 23px; line-height: 1.5; text-align: center; text-wrap: balance; }
+.ru-slogan span { padding: 2px 12px; background: var(--patch); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ru-now { position: relative; height: 44px; margin-top: 30px; }
+.s-rushnyk .sc-now { position: absolute; top: 0; left: 50%; transform: translateX(-50%); padding: 4px 12px; background: var(--patch); white-space: nowrap; }
+.s-rushnyk .sc-now > b { font: 700 25px/1.2 var(--f-body); }
+.s-rushnyk .sc-now > span { margin-left: 10px; font-size: 21px; color: var(--accent); }
+.s-rushnyk .sc-now > span:empty { display: none; }
+.s-rushnyk .sc-now.tight { padding-inline: 4px; }
+.s-rushnyk .sc-now.tight > b { font-size: 17.5px; }
+.s-rushnyk .sc-now.tight > span { margin-left: 6px; font-size: 15.5px; }
+@media (max-width: 343px) { .s-rushnyk .sc-now.tight { padding-inline: 2px; } .s-rushnyk .sc-now.tight > b { font-size: 16px; } .s-rushnyk .sc-now.tight > span { margin-left: 5px; font-size: 14px; } }
+.s-rushnyk .sc-now.hushed { left: 50% !important; }
+.ru-R0 { stroke: var(--r0); } .ru-R1 { stroke: var(--r1); } .ru-K0 { stroke: var(--k0); } .ru-K1 { stroke: var(--k1); } .ru-m { stroke: var(--mark); }
+:is(.ru-R0, .ru-R1, .ru-K0, .ru-K1) { stroke-linecap: round; fill: none; }
+.ru-thread { fill: none; stroke: var(--r1); stroke-width: 2.6; stroke-linecap: round; }
+.ru-links { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 34px 0 6px; }
+.ru-links a { display: block; padding-bottom: 8px; text-align: center; font: 700 21px/1.1 var(--f-body); }
+.ru-links svg { display: block; margin: 0 auto 14px; }
+.ru-links a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.ru-cover { background: var(--cloth); }
+:where(:root[data-scene="rushnyk"]) .post { background: none; }
+:where(:root[data-scene="rushnyk"]) .post .body { padding: 16px 0 12px; }
+:where(:root[data-scene="rushnyk"]) .post h3 { font-size: 22px; line-height: 1.22; }
+:root[data-scene="rushnyk"] footer { padding-top: 64px; }
+:root[data-scene="rushnyk"] footer::before { content: ""; position: absolute; inset: 0 0 auto; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath stroke='%238d0d17' d='M0.5 11.5l3-3M4.5 15.5l3-3M8.5 19.5l3-3M12.5 23.5l3-3M16.5 19.5l3-3M20.5 15.5l3-3'/%3E%3Cpath stroke='%23c21a27' d='M0.5 8.5l3 3M4.5 12.5l3 3M8.5 16.5l3 3M12.5 20.5l3 3M16.5 16.5l3 3M20.5 12.5l3 3'/%3E%3Cpath stroke='%23120c0e' d='M0.5 3.5l3-3M4.5 3.5l3-3M8.5 3.5l3-3M12.5 3.5l3-3M16.5 3.5l3-3M20.5 3.5l3-3'/%3E%3Cpath stroke='%233a2e31' d='M0.5 0.5l3 3M4.5 0.5l3 3M8.5 0.5l3 3M12.5 0.5l3 3M16.5 0.5l3 3M20.5 0.5l3 3'/%3E%3C/svg%3E") 50% 0 / 24px 24px repeat-x; }
+:root[data-scene="rushnyk"][data-dark] footer::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath stroke='%23a51d2a' d='M0.5 11.5l3-3M4.5 15.5l3-3M8.5 19.5l3-3M12.5 23.5l3-3M16.5 19.5l3-3M20.5 15.5l3-3'/%3E%3Cpath stroke='%23ea4a56' d='M0.5 8.5l3 3M4.5 12.5l3 3M8.5 16.5l3 3M12.5 20.5l3 3M16.5 16.5l3 3M20.5 12.5l3 3'/%3E%3Cpath stroke='%23a99a8d' d='M0.5 3.5l3-3M4.5 3.5l3-3M8.5 3.5l3-3M12.5 3.5l3-3M16.5 3.5l3-3M20.5 3.5l3-3'/%3E%3Cpath stroke='%23f0e5d8' d='M0.5 0.5l3 3M4.5 0.5l3 3M8.5 0.5l3 3M12.5 0.5l3 3M16.5 0.5l3 3M20.5 0.5l3 3'/%3E%3C/svg%3E"); }
+@media (max-width: 699px) {
+  :root[data-scene="rushnyk"] .scene { min-height: 900px; }
+  .ru-cloth { padding: 78px 0 18px; }
+  .ru-logo { width: 76px; height: 76px; margin-bottom: 8px; }
+  .ru-cloth h1 { font-size: 34px; }
+  .ru-cloth h1 svg + svg { margin-top: 8px; }
+  .ru-slogan { margin-top: 16px; font-size: 17.5px; }
+  .ru-slogan span { padding: 2px 7px; }
+  .ru-now { height: 36px; margin-top: 20px; }
+  .s-rushnyk .sc-now { padding: 2px 8px; }
+  .s-rushnyk .sc-now > b { font-size: 21px; }
+  .s-rushnyk .sc-now > span { margin-left: 8px; font-size: 18px; }
+  .ru-band svg + svg { margin-top: 7px; }
+  .ru-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 0; padding-top: 26px; }
+  .ru-links a { font-size: 18.5px; }
+  .ru-links svg { margin-bottom: 10px; }
+}
+
+/* один рух на початку: сонце сходить, паростки тягнуться вгору, голка вишиває до цієї хвилини */
+@media (prefers-reduced-motion: no-preference) {
+  .intro .ob-sun { animation: ob-sun 1.6s cubic-bezier(.2,.7,.2,1) both; }
+  .intro .ze-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: ze-grow .9s cubic-bezier(.2,.8,.3,1) calc(var(--i) * .12s) both; }
+  .intro .ru-done { transform-origin: 0 0; animation: ru-done 1.8s cubic-bezier(.4,.1,.3,1) both; }
+  .intro .ru-needle { animation: ru-needle .5s ease 1.6s both; }
+}
+@keyframes ob-sun { from { transform: translateY(170px); } }
+@keyframes ze-grow { from { transform: scaleY(0); } }
+@keyframes ru-done { from { transform: scaleX(0); } }
+@keyframes ru-needle { from { opacity: 0; } }
 </style>
 
 <div class="wrap" id="announceHost"></div>
@@ -1654,10 +1950,34 @@ footer .fbottom a:hover { color: var(--accent); }
   ]
 }</script>
 <script type="application/json" id="data-posts.json">{
-  "updated": "2026-12-23T22:00:27.592Z",
+  "updated": "2026-12-25T12:00:44.531Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
+    {
+      "id": "1480116371853200_122112681951574667",
+      "date": "2026-12-25T11:09:57+0000",
+      "text": "\"Кушницький Бетлегем\", конкурс \"Різдвяний передзвін\"!\n\n#Різдвяний передзвін\n\n#Кушницький ліцей #КолядуємоРазом\n\n#УкраїнськіТрадиції#НашіТаланти\n\nАвтор: @Наталія Форгачі",
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122112681951574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122112681951574667-cover.jpg"
+      ],
+      "url": "https://www.facebook.com/1480116371853200/posts/122112681951574667",
+      "shared": true,
+      "cover": true
+    },
+    {
+      "id": "1480116371853200_122112681567574667",
+      "date": "2026-12-25T11:08:44+0000",
+      "text": "«Різдвяні посланці»,конкурс «Різдвяний передзвін»\n\n#РіздвянийПередзвін\n\n#Кушницькийліцей #КолядуємоРазом\n\n#УкраїнськіТрадиції #НашіТаланти\n\nАвтор: Марія Трина",
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122112681567574667-cover.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122112681567574667-cover.jpg"
+      ],
+      "url": "https://www.facebook.com/1480116371853200/posts/122112681567574667",
+      "shared": true,
+      "cover": true
+    },
     {
       "id": "1480116371853200_122110790259574667",
       "date": "2026-12-20T14:20:02+0000",
@@ -8334,8 +8654,6 @@ footer .fbottom a:hover { color: var(--accent); }
  "(не поточний тиждень)": "(not the current week)",
  "Повернутися до поточного": "Back to current",
  "(зараз вихідні або канікули)": "(weekend or holidays now)",
- "Перегляд кольорових тем (бачите лише ви)": "Colour theme preview (only you see this)",
- "✓ — тема, обрана в адмін-панелі": "✓ — theme chosen in the admin panel",
  "Ліс": "Forest",
  "Небо": "Sky",
  "Вишиванка": "Vyshyvanka",
@@ -8526,7 +8844,53 @@ footer .fbottom a:hover { color: var(--accent); }
  "Гуртки й ГПД: {t}": "Clubs and after-school care: {t}",
  "ГПД ({c})": "After-school group ({c})",
  "ГПД починається одразу після уроків.": "After-school care starts right after lessons.",
- "Усі гуртки та секції": "All clubs and sections"
+ "Усі гуртки та секції": "All clubs and sections",
+ "завтра": "tomorrow",
+ "Літні канікули": "Summer holidays",
+ "Сьогодні без уроків": "No lessons today",
+ "Вихідний": "Day off",
+ "уроки {d} о {t}": "lessons resume {d} at {t}",
+ "Уроки о {t}": "Lessons start at {t}",
+ "через {n} хв": "in {n} min",
+ "сьогодні скорочені": "shortened today",
+ "Уроки закінчились": "Lessons are over",
+ "наступні {d} о {t}": "next lessons {d} at {t}",
+ "{n}-й урок": "Lesson {n}",
+ "до дзвінка {n} хв": "{n} min to the bell",
+ "Перерва": "Break",
+ "до {n}-го уроку {m} хв": "{m} min to lesson {n}",
+ "{n} листок": "{n} leaf",
+ "{n} листки": "{n} leaves",
+ "{n} листків": "{n} leaves",
+ "{n} гілка": "{n} branch",
+ "{n} гілки": "{n} branches",
+ "{n} гілок": "{n} branches",
+ "стільки учнів і класів у ліцеї": "as many as students and classes",
+ "{c} клас": "Class {c}",
+ "{n} учень": "{n} student",
+ "{n} учні": "{n} students",
+ "{n} учнів": "{n} students",
+ "Перегляд тем": "Theme preview",
+ "Перегляд тем (бачите лише ви)": "Theme preview (only you see this)",
+ "Згорнути": "Collapse",
+ "Розгорнути": "Expand",
+ "Обрій": "Horizon",
+ "Зернятко": "Seed",
+ "Рушник": "Rushnyk",
+ "Пора року": "Season",
+ "Година": "Time",
+ "зараз": "now",
+ "весна": "spring",
+ "літо": "summer",
+ "осінь": "autumn",
+ "зима": "winter",
+ "перед уроками": "before lessons",
+ "3-й урок": "lesson 3",
+ "після уроків": "after lessons",
+ "вечір": "evening",
+ "ніч": "night",
+ "✓ — тема, яку зараз бачать усі.": "✓ — the theme everyone sees now.",
+ "Обрати іншу в адмін-панелі": "Choose another in the admin panel"
 }</script>
 <!--/I18N-->
 <script>
@@ -8618,6 +8982,7 @@ window.__sheetOr = function (name, fallback) {
 };
 </script>
 <main id="top" data-view="main">
+  <div class="scene" id="scene"></div>
   <div class="wrap masthead-wrap">
     <header class="masthead">
       <img class="mh-logo" src="brand/logo-320.png" width="160" height="160" alt="Логотип Кушницького ліцею" fetchpriority="high">
@@ -9014,22 +9379,22 @@ window.__sheetOr = function (name, fallback) {
       <script>document.getElementById("footYear").textContent = new Date().getFullYear();</script>
     </div>
   </div>
-  <button type="button" class="totop" data-totop aria-label="Нагору" title="Нагору" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-  <script>
-  // кнопка «Нагору»: з'являється, коли сторінку прогорнуто на півтора екрана; гортає вгору, не змінюючи сторінку
-  (function () {
-    var b = document.querySelector(".totop"), on = false;
-    function upd() { var v = window.scrollY > window.innerHeight * 1.5; if (v !== on) { on = v; b.classList.toggle("on", v); b.tabIndex = v ? 0 : -1; } }
-    window.addEventListener("scroll", upd, { passive: true }); window.addEventListener("resize", upd); upd();
-    document.addEventListener("click", function (e) {
-      if (!e.target.closest || !e.target.closest("[data-totop]")) return;
-      var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
-      var f = document.querySelector(".brand"); if (f) f.focus({ preventScroll: true });
-    });
-  })();
-  </script>
 </footer>
+<button type="button" class="totop" data-totop aria-label="Нагору" title="Нагору" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<script>
+// кнопка «Нагору»: з'являється, коли сторінку прогорнуто на півтора екрана; гортає вгору, не змінюючи сторінку
+(function () {
+  var b = document.querySelector(".totop"), on = false;
+  function upd() { var v = window.scrollY > window.innerHeight * 1.5; if (v !== on) { on = v; b.classList.toggle("on", v); b.tabIndex = v ? 0 : -1; } }
+  window.addEventListener("scroll", upd, { passive: true }); window.addEventListener("resize", upd); upd();
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest("[data-totop]")) return;
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+    var f = document.querySelector(".brand"); if (f) f.focus({ preventScroll: true });
+  });
+})();
+</script>
 
 <script>
 /* Мова (UA/EN), тема (авто/світла/темна) і допоміжні функції перекладу.
@@ -9111,14 +9476,110 @@ window.__sheetOr = function (name, fallback) {
     mode = m;
     if (m === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", m);
     try { if (m === "auto") localStorage.removeItem("lyceum-theme"); else localStorage.setItem("lyceum-theme", m); } catch (e) {}
-    paintTheme();
+    paintTheme(); if (window.__scene) window.__scene();
   }
-  paintTheme();
+  paintTheme(); window.__paintTheme = paintTheme;
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-act]"); if (!b) return;
     var a = b.getAttribute("data-act");
     if (a === "theme") setMode(nextMode()); else if (a === "lang") switchLang();
   });
+})();
+</script>
+<script>
+/* Дизайнерські теми «Обрій», «Зернятко», «Рушник»: на головній замість шапки, кнопок і віджета дзвінка — сцена.
+   Тут спільне для всіх трьох: коли що перемалювати, верхня панель поверх сцени, обкладинки новин без фото.
+   Самі сцени — у themes/*.js: window.__themes[тема] = { draw, tick, cover, top }; стилі — в кінці <style>. */
+(function () {
+  "use strict";
+  var root = document.documentElement, main = document.getElementById("top"), box = document.getElementById("scene"), hdr = document.querySelector("header.top");
+  var T = window.__themes = window.__themes || {}, drawn = "", ticked = "", isOver = null, tint = "", hh = "", coverKey = "", coverWait = 0, cls = [], TZ = "Europe/Kyiv";
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function isDark() { var m = root.getAttribute("data-theme"); return m ? m === "dark" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); }
+  function clock(d) { return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(d); }
+  // перегляд тем (?themes): інша пора року або година
+  var DAYS = { zyma: "-01-20", vesna: "-04-21", lito: "-06-24", osin: "-10-13" }, HOURS = { ranok: "07:25", pislia: "16:10", nich: "22:30" }, EVE = { zyma: "16:00", vesna: "19:10", lito: "20:35", osin: "17:40" };
+  var SEASON = ["zyma", "zyma", "vesna", "vesna", "vesna", "lito", "lito", "lito", "osin", "osin", "osin", "zyma"];
+  function ymd(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d); }
+  function season(d) { return SEASON[+ymd(d).slice(5, 7) - 1]; }
+  function demoDate(o) {
+    // день — із цього навчального року, щоб збігалися й канікули
+    var now = new Date(), y = +ymd(now).slice(0, 4) - (+ymd(now).slice(5, 7) < 7 ? 1 : 0) + (o.season === "osin" ? 0 : 1);
+    var day = o.season ? y + DAYS[o.season] : ymd(now), hm = HOURS[o.part] || clock(now), d;
+    if (o.part === "vechir") hm = EVE[o.season || season(now)];
+    if (o.part === "urok") { var b = window.__dayState(now, true).bells, x = b[Math.min(2, b.length - 1)], m = x[0] + Math.round((x[1] - x[0]) * .55); hm = ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); }
+    for (var z = 2; z < 4; z++) { d = new Date(day + "T" + hm + ":00+0" + z + ":00"); if (clock(d) === hm) break; }
+    return d;
+  }
+  // усе, від чого залежить малюнок
+  function look() {
+    var o = window.__sceneDemo, d = o ? demoDate(o) : new Date(), pad = getComputedStyle(document.body);
+    return {
+      W: root.clientWidth, gl: parseFloat(pad.paddingLeft), gr: parseFloat(pad.paddingRight), ms: +d, season: season(d), dark: isDark(), day: window.__dayState(d, !!(o && o.part)), classes: cls, en: window.__lang === "en", esc: esc,
+      name: _t("Кушницький ліцей"), slogan: document.querySelector(".hero h1").textContent.trim(),
+      links: [].filter.call(document.querySelectorAll(".qlinks .qlink"), function (a) { return !a.hidden; }).map(function (a) { var h = a.getAttribute("href"); return { href: h, text: h === "#canteen" ? _t("Їдальня") : a.textContent.trim() }; })
+    };
+  }
+  function scene() { var k = root.getAttribute("data-scene"); return k && T[k] ? k : ""; }
+  function flag(name, v) { if (v) { if (root.getAttribute(name) !== v) root.setAttribute(name, v); } else root.removeAttribute(name); }
+  window.__scene = function () {
+    var k = scene(), on = root.hasAttribute("data-scene"), c = on && window.__dayState ? look() : null;
+    flag("data-season", c && c.season); flag("data-dark", c && c.dark && "1");
+    if (!on && drawn) { box.textContent = ""; box.className = "scene"; drawn = ticked = ""; covers(); }
+    if (k && c) try {
+      var a = [k, c.W, c.season, c.dark, c.slogan, JSON.stringify(c.links), JSON.stringify(cls)].join("|"), b = [c.day.phase, c.day.title, c.day.note, Math.floor(c.day.t * 2)].join("|"), other = drawn.split("|")[0] !== k;
+      if (a !== drawn) {
+        var links = box.getElementsByTagName("a"), at = [].indexOf.call(links, document.activeElement);
+        box.className = "scene s-" + k + (other ? " intro" : ""); T[k].draw(box, c); drawn = a; ticked = ""; covers();
+        if (at >= 0 && links[at]) links[at].focus({ preventScroll: true }); // виділення клавіатурою лишається на місці
+        if (other) setTimeout(function () { box.classList.remove("intro"); }, 2600);
+      }
+      if (b !== ticked) { T[k].tick(box, c); ticked = b; }
+      var day = document.getElementById("scNow"); if (day && window.__hush) box.classList.toggle("mute", window.__hush(day, window.__sceneDemo ? -1 : c.day.m));
+    } catch (e) { console.error(e); box.textContent = ""; root.removeAttribute("data-scene"); } // з малюнком щось не так — звичайна шапка
+    head();
+  };
+  // верхня панель: прозора над сценою, поки сторінку не прогорнули; браузер на телефоні фарбує свою смугу в колір неба чи полотна
+  function head() {
+    // наскільки сцена вже заїхала під панель (панель буває й у два рядки)
+    var gone = hdr.getBoundingClientRect().bottom - box.getBoundingClientRect().top - parseFloat(hh);
+    var on = root.hasAttribute("data-scene"), k = scene(), over = on && !main.hidden && !main.hasAttribute("data-page") && gone < 24;
+    if (over !== isOver) { isOver = over; if (over) root.setAttribute("data-over", ""); else root.removeAttribute("data-over"); }
+    var c = !on ? "" : over && k ? T[k].top || "" : getComputedStyle(root).getPropertyValue("--bg").trim();
+    if (c !== tint) { tint = c; if (c) [].forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { m.setAttribute("content", c); }); else window.__paintTheme(); }
+  }
+  // новини без фото: малюнок у дусі теми замість значка (обкладинки з прапором лишаються); у сусідніх новин — різні
+  function covers() {
+    var k = scene(), c = k && window.__dayState ? look() : null, key = c ? [k, c.season, c.dark].join() : "", prev = -1;
+    [].forEach.call(document.querySelectorAll(".post .ph.none:not(.ua)"), function (ph) {
+      var e = ph.querySelector(".cv-sc"), h = ph.closest(".post").querySelector("h3"), v;
+      if (e && key !== coverKey) { e.remove(); e = null; }
+      if (!c) return;
+      if (!e) {
+        v = parseInt(window.__hash(h ? h.textContent : ""), 36) % T[k].covers; if (v === prev) v = (v + 1) % T[k].covers;
+        e = document.createElement("span"); e.className = "cv-sc"; e.setAttribute("aria-hidden", "true"); e.setAttribute("data-v", v); e.innerHTML = T[k].cover(v, c); ph.appendChild(e);
+      }
+      prev = +e.getAttribute("data-v");
+    });
+    coverKey = key;
+  }
+  window.__sceneCovers = function () { if (!coverWait) coverWait = setTimeout(function () { coverWait = 0; covers(); }, 0); };
+  // кількість учнів у класах — для дерева «Зернятка»
+  function setClasses(d) { cls = ((d && d.items) || []).filter(function (x) { return x && x.name && +x.students; }).map(function (x) { return [x.name, +x.students]; }); }
+  try { setClasses(JSON.parse(document.getElementById("data-classes.json").textContent)); } catch (e) {}
+  if (window.loadData) window.loadData("classes.json").then(function (d) { setClasses(d); window.__scene(); }).catch(function () {});
+  function size() { var h = hdr.offsetHeight + "px"; if (h !== hh) { hh = h; root.style.setProperty("--hh", h); } head(); }
+  function again() { ticked = ""; window.__scene(); }
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { size(); window.__scene(); }, 120); });
+  if (window.ResizeObserver) new ResizeObserver(size).observe(hdr);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+  window.addEventListener("scroll", head, { passive: true });
+  if (window.matchMedia) { var mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", function () { window.__scene(); }); }
+  if (window.MutationObserver) {
+    new MutationObserver(function () { window.__scene(); }).observe(document.getElementById("qlMenu"), { attributes: true, attributeFilter: ["hidden"] });
+    new MutationObserver(again).observe(main, { attributes: true, attributeFilter: ["hidden", "data-page"] });
+  }
+  size(); window.__scene();
 })();
 </script>
 <script>
@@ -9134,6 +9595,8 @@ window.__sheetOr = function (name, fallback) {
 
   // скорочені уроки: дзвінки й дні з розкладу (адмін-панель → «Розклад уроків»)
   var SHORT = { bells: null, days: {} }, shownBells = null;
+  // навчальний календар (семестри й канікули з розкладу), щоб у канікули віджет не показував уроків
+  var CAL = null;
   function bellsOn(ymd) { return SHORT.bells && ymd && Object.prototype.hasOwnProperty.call(SHORT.days, ymd) ? SHORT.bells : BELLS; }
   // таблиця розкладу
   var tb = document.getElementById("schedBody");
@@ -9159,15 +9622,16 @@ window.__sheetOr = function (name, fallback) {
     tb.appendChild(tr);
   });
   }
-  loadData("schedule.json").then(function (d) {
+  function useSchedule(d) {
     if (d) CAL = { terms: d.terms || [], holidays: d.holidays || [] };
     if (d && d.bells && d.bells.length) BELLS = d.bells;
     SHORT.bells = d && d.bellsShort && d.bellsShort.length ? d.bellsShort : null;
     SHORT.days = {};
     ((d && d.shortDays) || []).forEach(function (x) { if (x && x.date) SHORT.days[x.date] = x.note || ""; });
-    buildBells();
-    tick();
-  }).catch(function () {});
+  }
+  // спершу вбудована копія, щоб на мить не з'являлися дзвінки за замовчуванням, далі — свіжий розклад
+  try { useSchedule(JSON.parse(document.getElementById("data-schedule.json").textContent)); } catch (e) {}
+  loadData("schedule.json").then(function (d) { useSchedule(d); buildBells(); tick(); }).catch(function () {});
 
   // живий дзвінок
   function nowKyiv() {
@@ -9194,8 +9658,6 @@ window.__sheetOr = function (name, fallback) {
     if (h) h.hidden = !on;
     return on;
   };
-  // навчальний календар (семестри й канікули з розкладу), щоб у канікули віджет не показував уроків
-  var CAL = null;
   function ymdKyiv(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d); }
   function dayAdd(s, k) { var d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); }
   function within(s, list) { return (list || []).filter(function (r) { return r && r.from && s >= r.from && s <= (r.to || r.from); })[0] || null; }
@@ -9204,7 +9666,37 @@ window.__sheetOr = function (name, fallback) {
     if (w < 1 || w > 5) return false;
     return !CAL || ((!(CAL.terms || []).length || !!within(s, CAL.terms)) && !within(s, CAL.holidays));
   }
-  function tick() {
+  // Що зараз у ліцеї — для дизайнерських тем (themes/*.js): числами для малюнка й словами для підпису.
+  // at і school — для перегляду тем: інший час і день, який вважати навчальним.
+  window.__dayState = function (at, school) {
+    var d = at || new Date(), f = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(d).split(":");
+    var t = f[0] % 24 * 60 + +f[1] + f[2] / 60, m = Math.floor(t), today = ymdKyiv(d), B = bellsOn(today), en = window.__lang === "en";
+    var s = { t: t, m: m, bells: B.map(function (b) { return [mins(b[0]), mins(b[1])]; }), phase: "free", i: -1, title: "", note: "" };
+    // наступний навчальний день: «завтра», «в понеділок» або дата
+    var nd = today, k = 0; do { nd = dayAdd(nd, 1); k++; } while (!schoolDay(nd) && k < 120);
+    var noon = new Date(nd + "T12:00:00Z"), when = k >= 120 ? "" : k === 1 ? _t("завтра") : k > 6 ? (en ? "on " : "") + noon.toLocaleDateString(en ? "en-GB" : "uk-UA", { timeZone: "UTC", day: "numeric", month: "long" })
+      : en ? "on " + noon.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long" }) : ["", "в понеділок", "у вівторок", "в середу", "в четвер", "в п'ятницю"][noon.getUTCDay()];
+    var next = function (key) { return when ? _tf(key, { d: when, t: bellsOn(nd)[0][0] }).replace(/ (\d\d:\d\d)$/, "\u00a0$1") : ""; };
+    if (!school && !schoolDay(today)) {
+      var hol = within(today, CAL && CAL.holidays), mon = +today.slice(5, 7), w = new Date(today + "T12:00:00Z").getUTCDay();
+      s.title = hol ? _t(hol.name || "Канікули") : k > 3 && mon > 5 && mon < 9 ? _t("Літні канікули") : w % 6 ? _t("Сьогодні без уроків") : _t("Вихідний");
+      s.note = next("уроки {d} о {t}");
+      return s;
+    }
+    var first = s.bells[0][0], last = s.bells[s.bells.length - 1][1];
+    if (m < first) {
+      s.phase = "before"; s.title = _tf("Уроки о {t}", { t: B[0][0] }).replace(/ (?=\S+$)/, "\u00a0");
+      s.note = first - m <= 90 ? _tf("через {n} хв", { n: first - m }) : SHORT.bells && SHORT.days[today] !== undefined ? _t("сьогодні скорочені") : "";
+    } else if (m >= last) {
+      s.phase = "after"; s.i = s.bells.length - 1; s.title = _t("Уроки закінчились"); s.note = next("наступні {d} о {t}");
+    } else s.bells.forEach(function (b, i) {
+      if (m >= b[0] && m < b[1]) { s.phase = "lesson"; s.i = i; s.title = _tf("{n}-й урок", { n: i + 1 }); s.note = _tf("до дзвінка {n} хв", { n: b[1] - m }); }
+      else if (i && m >= s.bells[i - 1][1] && m < b[0]) { s.phase = "break"; s.i = i - 1; s.title = _t("Перерва"); s.note = _tf("до {n}-го уроку {m} хв", { n: i + 1, m: b[0] - m }); }
+    });
+    return s;
+  };
+  function tick() { drawBell(); if (window.__scene) window.__scene(); }
+  function drawBell() {
     var n = nowKyiv(), el = function (id) { return document.getElementById(id); };
     var B = bellsOn(ymdKyiv(new Date()));
     if (B !== shownBells) buildBells();
@@ -9436,6 +9928,7 @@ window.__sheetOr = function (name, fallback) {
       for (var i = 0; i < COVER_THEMES.length && !th; i++) if (COVER_THEMES[i].re.test(t)) th = COVER_THEMES[i];
     });
     ph.className = "ph none cover"; ph.textContent = "";
+    if (window.__sceneCovers) window.__sceneCovers();
     var logo = function (cls, src) { var im = document.createElement("img"); im.className = cls; im.src = src; im.alt = ""; im.setAttribute("aria-hidden", "true"); return im; };
     if (own.flag || (th && th.ua && !own.e)) { ph.classList.add("ua"); ph.appendChild(logo("cv-logo", "brand/logo-192.png")); return; }
     if (th && th.c) { ph.style.setProperty("--c1", th.c[0]); ph.style.setProperty("--c2", th.c[1]); }
@@ -11086,24 +11579,40 @@ window.__sheetOr = function (name, fallback) {
 
   // ---------- налаштування сайту й форма звернень
   var site = {};
-  // ---------- кольорова тема сайту
+  // ---------- тема сайту: обирається в адмін-панелі; ?themes — перегляд усіх тем лише для себе
+  var THEMES = [["obriy", "Обрій", "#47758a"], ["zernyatko", "Зернятко", "#2f8a3a"], ["rushnyk", "Рушник", "#a8121d"]];
   var PALETTES = [["forest", "Ліс", "#0b6b50"], ["sky", "Небо", "#1d5fa8"], ["vyshyvanka", "Вишиванка", "#a4252c"], ["clay", "Глина", "#a8471f"], ["ink", "Чорнило", "#4338ca"]];
-  function setPalette(k) { var d = document.documentElement; if (k && k !== "forest") d.setAttribute("data-palette", k); else d.removeAttribute("data-palette"); }
   window.loadData("site.json").then(function (s) {
-    var chosen = (s && s.palette) || "forest", preview = /[?&]palette=([a-z]+)/.exec(location.search);
-    if (!preview) setPalette(chosen);
+    var chosen = (s && s.palette) || "forest", preview = /[?&]palette=([a-z]+)/.exec(location.search), cur = preview ? preview[1] : chosen;
+    if (!preview && (document.documentElement.getAttribute("data-palette") || "forest") !== chosen) window.__palette(chosen);
     try { localStorage.setItem("lyceum-palette", chosen); } catch (e) {}
-    if (/[?&]themes\b/.test(location.search)) {
-      var box = el("div", "palpick"), row = el("div", "row"), cur = preview ? preview[1] : chosen;
-      box.appendChild(el("b", "", _t("Перегляд кольорових тем (бачите лише ви)")));
-      PALETTES.forEach(function (p) {
-        var b = el("button"); b.type = "button"; var dot = el("i"); dot.style.background = p[2]; b.appendChild(dot); b.appendChild(document.createTextNode(_t(p[1]) + (p[0] === chosen ? " ✓" : "")));
-        b.setAttribute("aria-pressed", String(p[0] === cur));
-        b.addEventListener("click", function () { setPalette(p[0]); [].forEach.call(row.children, function (x) { x.setAttribute("aria-pressed", "false"); }); b.setAttribute("aria-pressed", "true"); });
-        row.appendChild(b);
+    if (!/[?&]themes\b/.test(location.search)) return;
+    var box = el("div", "palpick"), body = el("div", "pp"), show = el("div", "ppshow"), buttons = [], demo = { season: "", part: "" };
+    box.setAttribute("role", "region"); box.setAttribute("aria-label", _t("Перегляд тем"));
+    var head = el("div", "pphead"), fold = el("button", "", _t("Згорнути")); fold.type = "button";
+    head.appendChild(el("b", "", _t("Перегляд тем (бачите лише ви)"))); head.appendChild(fold); box.appendChild(head); box.appendChild(body);
+    fold.addEventListener("click", function () { body.hidden = !body.hidden; fold.textContent = _t(body.hidden ? "Розгорнути" : "Згорнути"); });
+    function pick(k) { cur = k; window.__palette(k); show.hidden = !THEMES.some(function (p) { return p[0] === k; }); buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.value === k)); }); }
+    function rowOf(list) {
+      var row = el("div", "row");
+      list.forEach(function (p) {
+        var b = el("button"), dot = el("i"); b.type = "button"; b.value = p[0]; dot.style.background = p[2]; b.appendChild(dot);
+        b.appendChild(document.createTextNode(_t(p[1]) + (p[0] === chosen ? " ✓" : ""))); b.addEventListener("click", function () { pick(p[0]); }); buttons.push(b); row.appendChild(b);
       });
-      box.appendChild(row); box.appendChild(el("b", "", _t("✓ — тема, обрана в адмін-панелі"))); document.body.appendChild(box);
+      body.appendChild(row);
     }
+    // малюнок залежить від пори року й години — тут можна побачити його в будь-який час
+    function choice(label, key, opts) {
+      var l = el("label", "", _t(label) + " "), x = el("select"); opts.forEach(function (o) { var q = el("option", "", _t(o[1])); q.value = o[0]; x.appendChild(q); });
+      x.addEventListener("change", function () { demo[key] = x.value; window.__sceneDemo = demo.season || demo.part ? demo : null; if (window.__scene) window.__scene(); });
+      l.appendChild(x); show.appendChild(l);
+    }
+    rowOf(THEMES);
+    choice("Пора року", "season", [["", "зараз"], ["vesna", "весна"], ["lito", "літо"], ["osin", "осінь"], ["zyma", "зима"]]);
+    choice("Година", "part", [["", "зараз"], ["ranok", "перед уроками"], ["urok", "3-й урок"], ["pislia", "після уроків"], ["vechir", "вечір"], ["nich", "ніч"]]);
+    body.appendChild(show); rowOf(PALETTES);
+    var foot = el("p", "", _t("✓ — тема, яку зараз бачать усі.") + " "), go = el("a", "", _t("Обрати іншу в адмін-панелі")); go.href = "admin/#/collections/settings/entries/site"; foot.appendChild(go); body.appendChild(foot);
+    pick(cur); document.body.appendChild(box);
   }).catch(function () {});
   window.loadData("site.json").then(function (s) {
     site = s || {};

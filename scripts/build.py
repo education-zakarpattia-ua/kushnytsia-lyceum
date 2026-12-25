@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Збирає index.html: вбудовує копії JSON-файлів як запасні дані й додає обгортку документа.
 Запуск: python3 scripts/build.py"""
-import pathlib, re
+import hashlib, json, pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
 FILES = ["pages.json", "classes.json", "former-staff.json", "announcement.json", "site.json", "menu.json", "achievements.json", "cabinets.json", "boards.json", "clubs.json", "links.json", "posts.json", "posts-manual.json", "gallery.json", "alumni.json", "staff.json", "docs.json", "streets.json", "schedule.json", "events.json", "polls.json"]
 blocks = "".join(
@@ -17,6 +17,13 @@ head_js = (root/"scripts/headline.mjs").read_text()
 head_js = re.sub(r"^(?=.)", "  ", head_js[head_js.index("export function"):].replace("export ", "", 1), flags=re.M)
 page, n = re.subn(r"( *// <headline>[^\n]*\n).*?( *// </headline>)", lambda m: m[1] + head_js + m[2], page, flags=re.S)
 assert n == 1, "у src/page.html немає місця для scripts/headline.mjs"
+# дизайнерські теми: адреси їхніх файлів (з відбитком вмісту — після зміни файла браузери візьмуть новий, а не збережений)
+# і тема для першого відвідування — поки не завантажено site.json
+themes = {f.stem: "themes/%s?v=%s" % (f.name, hashlib.md5(f.read_bytes()).hexdigest()[:8]) for f in sorted((root/"themes").glob("*.js"))}
+start = json.loads((root/"site.json").read_text()).get("palette") or "forest"
+for mark, value in (("scenes", themes), ("palette", start)):
+    page, n = re.subn(r"/\*<%s>\*/.*?/\*</%s>\*/" % (mark, mark), lambda m: "/*<%s>*/%s/*</%s>*/" % (mark, json.dumps(value), mark), page)
+    assert n == 1, "у src/page.html немає місця для " + mark
 src.write_text(page)
 # адреса сайту для пошукових систем (canonical, robots.txt, опис закладу); при зміні домену — змінити тут
 # (сторінки новин і sitemap.xml беруть адресу з файла CNAME)

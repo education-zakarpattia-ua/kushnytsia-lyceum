@@ -1,7 +1,7 @@
 // Сервіс-воркер сайту ліцею: дозволяє встановити сайт як додаток і відкривати його без інтернету.
 // Сторінки й дані — спершу з мережі (завжди свіжі), а без зв'язку — остання збережена копія.
-// Логотип та іконки — з кешу, оновлюються у фоні.
-const CACHE = "lyceum-v2";
+// Логотип та іконки — з кешу, оновлюються у фоні; шрифти й файли тем (themes/) — з кешу.
+const CACHE = "lyceum-v3";
 const CORE = ["./", "index.html", "manifest.webmanifest", "brand/logo-192.png", "brand/logo.png", "favicon.ico"];
 
 self.addEventListener("install", (e) => {
@@ -33,9 +33,11 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   // логотип та іконки: кеш першим, паралельно оновлюємо; решту (фото новин тощо) браузер вантажить як звичайно
-  if (!/\/brand\/|favicon\.ico$|manifest\.webmanifest$/.test(url.pathname)) return;
+  const fixed = /\/(themes|fonts)\//.test(url.pathname); // не змінюються: у файлів тем відбиток в адресі
+  if (!fixed && !/\/brand\/|favicon\.ico$|manifest\.webmanifest$/.test(url.pathname)) return;
   e.respondWith(caches.match(req).then((m) => {
-    const net = fetch(req).then((r) => put(req, r)).catch(() => m);
+    if (m && fixed) return m;
+    const net = fetch(req).then((r) => put(req, r)).catch(() => m || caches.match(req, { ignoreSearch: true }).then((x) => x || Response.error()));
     return m || net;
   }));
 });
