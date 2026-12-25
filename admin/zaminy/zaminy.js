@@ -520,7 +520,7 @@
   }
   function docDay(ctx, J, ymd, o) {
     o = o || {};
-    const rows = rowsFor(ctx, J, ymd), bells = bellsOn(ctx.T, ymd), sd = shortDay(ctx.T, ymd);
+    const rows = rowsFor(ctx, J, ymd), bells = bellsOn(ctx.T, ymd);
     const head = ["Урок", "Клас", "Предмет за розкладом", "Відсутній вчитель", "Хто замінює", "Що проводить", "Примітка"];
     const widths = [8, 7, 17, 16, 16, 15, 14];
     if (o.sigCol) { head.push("Підпис"); widths.push(11); }
@@ -534,7 +534,7 @@
     return {
       title: `Заміни уроків ${ymd}`, landscape: false,
       blocks: [headBlock(o), { type: "p", text: "Заміни уроків", bold: true, size: 14, align: "center", before: 6 },
-        { type: "p", text: `на ${dateLong(ymd, true)}${sd ? " (скорочені уроки)" : ""}`, align: "center", after: 8 },
+        { type: "p", text: `на ${dateLong(ymd, true)}`, align: "center", after: 8 },
         body.length ? { type: "table", widths, head, rows: body, size: 11, align: ["center", "center"] } : { type: "p", text: "Замін немає.", after: 8 },
         ...(o.signName || o.signPos ? [{ type: "sign", role: o.signPos || "", name: o.signName || "" }] : [])],
     };

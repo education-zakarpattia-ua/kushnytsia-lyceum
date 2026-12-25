@@ -131,7 +131,7 @@ async function writeCalendar(file, title, uidPrefix, slots, who) {
       L.push(`SUMMARY:${esc(summary(i, l.s, cls, l, 1))}`, ...extra(l, 1, cls), "END:VEVENT");
       for (const d of short) {
         const b = bellOn(d, i);
-        L.push("BEGIN:VEVENT", `UID:${uid}-${ymd(d)}-short@kushnytsia-lyceum`, `DTSTAMP:${stamp}`,
+        L.push("BEGIN:VEVENT", `UID:${uid}-${ymd(d)}-d@kushnytsia-lyceum`, `DTSTAMP:${stamp}`,
           `DTSTART;TZID=${TZ}:${ymd(d)}T${hm(b[0])}`, `DTEND;TZID=${TZ}:${ymd(d)}T${hm(b[1])}`,
           `SUMMARY:${esc(summary(i, l.s, cls, l, 1))}`, ...extra(l, 1, cls), "END:VEVENT");
       }

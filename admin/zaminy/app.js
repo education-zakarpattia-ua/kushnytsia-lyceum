@@ -133,14 +133,16 @@
     renderHeader();
     main.innerHTML = `<p class="loading">Завантаження розкладу…</p>`;
     let res;
-    try { res = await Promise.all(["schedule.json", "staff.json", "classes.json", PUBLIC].map((p) => VS.siteJson(p)).concat([VS.siteJson("clubs.json").catch(() => ({ json: null }))])); }
+    try { res = await Promise.all(["schedule.json", "staff.json", "classes.json", PUBLIC].map((p) => VS.siteJson(p)).concat(["clubs.json", ROZKLAD].map((p) => VS.siteJson(p).catch(() => ({ json: null }))))); }
     catch (e) { showFail(e); return; }
-    const [sch, st, cl, pub, cj] = res;
+    const [sch, st, cl, pub, cj, rz] = res;
     if (!sch.json || !(sch.json.classes || []).length) {
       main.innerHTML = `<section class="panel gate"><h2>На сайті ще немає розкладу уроків</h2><p class="help">Заміни підбираються за розкладом, опублікованим на сайті. Спершу внесіть розклад: адмін-панель → «Розклад уроків» або <a href="../planner/">Планувальник розкладу</a>.</p></section>`;
       return;
     }
     T = sch.json; staff = st.json; live = pub;
+    // schedule.json не зберігає минулих днів зі скороченими уроками — повний список у розкладі адмін-панелі (потрібен для документів)
+    if (rz.json && Array.isArray(rz.json.shortDays)) T.shortDays = rz.json.shortDays.map((x) => ({ date: String((x && x.date) || "").slice(0, 10) }));
     // гуртки й ГПД: хто їх веде в час уроку, того не пропонуємо на заміну
     let acts = [];
     try { if (window.Clubs && cj.json) acts = window.Clubs.activities(window.Clubs.normalize(cj.json), window.Clubs.busyOf(T)); } catch (e) { console.warn(e); }
@@ -306,7 +308,7 @@
       <div class="datepick"><button class="btn icon" type="button" data-act="prev" title="Попередній навчальний день" aria-label="Попередній навчальний день">‹</button><input type="date" id="date" value="${d}" aria-label="Дата"><button class="btn icon" type="button" data-act="next" title="Наступний навчальний день" aria-label="Наступний навчальний день">›</button></div>
       <div class="dinfo"><b>${esc(cap(Z.dateLong(d)))}</b>${rel ? ` <span class="tag blue">${rel}</span>` : ""}${school && v && Z.hasVariants(T) ? ` <span class="muted" title="Уроки, що чергуються через тиждень">· тиждень за варіантом ${v}</span>` : ""}${!school ? ` <span class="tag red">${esc(Z.holidayName(T, d) || "уроків немає")}</span>` : ""}</div>
       ${d !== today && Z.isSchoolDay(T, today) ? `<button class="btn small ghost" type="button" data-act="goto" data-date="${today}">Сьогодні</button>` : ""}
-      ${school ? `<button class="btn small${Z.shortDay(T, d) ? " on" : ""}" type="button" data-act="short" aria-pressed="${!!Z.shortDay(T, d)}" title="Скорочені уроки цього дня: на сайті будуть скорочені дзвінки й попередження">⏱ ${Z.shortDay(T, d) ? "Уроки скорочені" : "Скорочені уроки…"}</button>` : ""}
+      ${school ? `<button class="btn small${Z.shortDay(T, d) ? " on" : ""}" type="button" data-act="short" aria-pressed="${!!Z.shortDay(T, d)}" title="Скорочені уроки цього дня: на сайті зміниться лише час дзвінків">⏱ ${Z.shortDay(T, d) ? "Уроки скорочені" : "Скорочені уроки…"}</button>` : ""}
     </div></section>`;
   }
 
@@ -736,17 +738,15 @@
     const d = ui.date, cur = Z.shortDay(T, d), B = Z.shortBells(T);
     const list = B.map((b, i) => `${i + 1}) ${b[0]}–${b[1]}`).join(" · ");
     openDialog(cur ? "Прибрати скорочені уроки?" : "Скорочені уроки", `<p><b>${esc(cap(Z.dateLong(d, true)))}</b></p>
-      ${cur ? `<p style="margin-top:6px">Цей день позначено як день зі скороченими уроками${cur.note ? ` (${esc(cur.note)})` : ""}. Якщо прибрати позначку, на сайті знову будуть звичайні дзвінки.</p>`
-        : `<p style="margin-top:6px">На сайті цього дня будуть скорочені дзвінки, над розкладом і на головній сторінці — попередження, у календарях класів — уроки за скороченим часом. У документі «Заміни на день» теж буде скорочений час.</p>
-      <label class="field" style="margin-top:10px"><span>Примітка для сайту (необов'язково)</span><input id="shNote" maxlength="80" placeholder="наприклад, педрада" autocomplete="off"></label>`}
+      ${cur ? `<p style="margin-top:6px">Цей день позначено як день зі скороченими уроками. Якщо прибрати позначку, на сайті знову будуть звичайні дзвінки.</p>`
+        : `<p style="margin-top:6px">Цього дня на сайті, у календарях класів і в документі «Заміни на день» зміниться лише час дзвінків. Про те, що уроки скорочені, ніде не написано.</p>`}
       <p class="small muted" style="margin-top:10px">Скорочені дзвінки: ${esc(list || "не задано")}. Змінити їх можна в адмін-панелі: «Розклад уроків» → «Скорочені уроки — дзвінки».</p>
       <p class="help" style="margin-top:6px">Записується одразу, окремо від «Зберегти». Сайт оновиться за 1–2 хвилини. Дні наперед можна позначити й в адмін-панелі: «Розклад уроків» → «Дні зі скороченими уроками».</p>
       <p id="dlgMsg" class="small" role="status"></p>`,
-    [{ label: "Скасувати" }, { label: cur ? "Прибрати скорочені уроки" : "Позначити скорочені уроки", cls: cur ? "danger" : "primary", action: () => { setShort(d, !cur, cur ? "" : ($("#shNote", dlg) || { value: "" }).value); return false; } }],
-    (dl) => { const n = $("#shNote", dl); if (n) n.focus(); });
+    [{ label: "Скасувати" }, { label: cur ? "Прибрати скорочені уроки" : "Позначити скорочені уроки", cls: cur ? "danger" : "primary", action: () => { setShort(d, !cur); return false; } }]);
   }
-  async function setShort(d, on, note) {
-    const item = Object.assign({ date: d }, String(note || "").trim() ? { note: String(note).trim() } : {});
+  async function setShort(d, on) {
+    const item = { date: d };
     dlgMsg("Записую на сайт…", true);
     try {
       for (let attempt = 0; ; attempt++) {
@@ -755,7 +755,7 @@
         const list = (Array.isArray(rz.json.shortDays) ? rz.json.shortDays : []).filter((x) => x && String(x.date || "").slice(0, 10) !== d);
         if (on) list.push(item);
         list.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-        try { await VS.putSiteJson(ROZKLAD, Object.assign({}, rz.json, { shortDays: list }), rz.sha, on ? `Скорочені уроки ${d}` : `Скорочені уроки ${d} скасовано`); break; }
+        try { await VS.putSiteJson(ROZKLAD, Object.assign({}, rz.json, { shortDays: list }), rz.sha, `Дзвінки на ${d}`); break; }
         catch (e) { if (e.code !== "conflict" || attempt >= 2) throw e; }
       }
       T.shortDays = (T.shortDays || []).filter((x) => x.date !== d).concat(on ? [item] : []);
