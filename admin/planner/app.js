@@ -1,7 +1,8 @@
 /*
  * Планувальник розкладу: інтерфейс.
  * Дані й експорт — PlannerModel (model.js), оптимізація — PlannerSolver (solver.js, працює у Web Worker).
- * Проєкти зберігаються в браузері (localStorage) і у файлі .json за кнопкою «Файл → Зберегти у файл».
+ * Робота йде кроками (STEPS): дані → навантаження → правила → перевірка → розклад → на сайт і друк.
+ * Проєкт сам зберігається в браузері (localStorage); копія у файлі .json — крок «На сайт і друк» → «Excel і файли».
  */
 (() => {
   "use strict";
@@ -43,11 +44,13 @@
   const undoS = [], redoS = [];
   const ui = Object.assign({ tab: "timetable", view: "classes", cls: "", teacher: "", time: 30, lf: { cls: "", teacher: "", q: "", none: false, auto: false }, loadView: "list", onlyLoaded: true, planPar: true }, (() => { try { return JSON.parse(store.get(K_UI) || "{}"); } catch (e) { return {}; } })());
   ui.lf = Object.assign({ cls: "", teacher: "", q: "", none: false, auto: false }, ui.lf || {});
+  ui.help = ui.help && typeof ui.help === "object" ? ui.help : {}; // які пояснення розгорнуто
 
   // 75 → «1:15», 12 → «12 с»
   const clock = (sec) => { sec = Math.round(sec); return sec < 60 ? sec + " с" : Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); };
-  function saveUi() { store.set(K_UI, JSON.stringify({ tab: ui.tab, view: ui.view, cls: ui.cls, teacher: ui.teacher, time: ui.time, lf: ui.lf, loadView: ui.loadView, onlyLoaded: ui.onlyLoaded, planPar: ui.planPar })); }
+  function saveUi() { store.set(K_UI, JSON.stringify({ tab: ui.tab, help: ui.help, view: ui.view, cls: ui.cls, teacher: ui.teacher, time: ui.time, lf: ui.lf, loadView: ui.loadView, onlyLoaded: ui.onlyLoaded, planPar: ui.planPar })); }
   function setStatus(t) { const el = $("#status"); if (el) el.textContent = t; }
+  const SOLVER = ($('script[src*="solver.js"]') || {}).src || "solver.js"; // та сама версія файлу (?v=), що й на сторінці
 
   function persist() {
     if (!P) return;
@@ -81,15 +84,15 @@
     if (!P) { setStatus(""); if (sv) sv.hidden = true; return; }
     const dirty = isDirty();
     setStatus(!browserOk ? "Браузер не зберігає дані — збережіть варіант або файл"
-      : !P.variant ? (VS ? "Не збережено як варіант" : "Збережено в браузері")
-      : dirty ? "Є незбережені зміни" : "Варіант збережено " + when(P.variant.saved));
+      : !P.variant ? "Лише в цьому браузері"
+      : dirty ? "Є незбережені зміни" : "Збережено " + when(P.variant.saved));
     if (!sv) return;
     sv.hidden = !VS;
     sv.disabled = !!job;
     sv.classList.toggle("primary", dirty);
     sv.classList.toggle("ghost", !dirty);
     sv.textContent = dirty ? "Зберегти" : "Збережено";
-    sv.title = (P.variant ? `Варіант «${P.name}»: збережено ${when(P.variant.saved)}${P.variant.by ? " (" + P.variant.by + ")" : ""}${P.variant.published ? "; опубліковано " + when(P.variant.published) : ""}. ` : "") + "Зберегти варіант у репозиторії сайту (Ctrl+S)";
+    sv.title = (P.variant ? `Варіант «${P.name}»: збережено ${when(P.variant.saved)}${P.variant.by ? " (" + P.variant.by + ")" : ""}${P.variant.published ? "; опубліковано " + when(P.variant.published) : ""}. ` : "") + "Зберегти чернетку розкладу (Ctrl+S). На сайті нічого не зміниться";
   }
 
   function openProject(p, id) {
@@ -125,7 +128,7 @@
   function redo() { if (!redoS.length || job) return; undoS.push(JSON.stringify(P)); restore(redoS.pop()); invalidate(); persist(); render(); toast("Повторено"); }
 
   // ---------- задача і оцінка ----------
-  function ensure() {
+  function ensure(quiet) {
     if (!P) return false;
     try {
       if (!C) { C = M.compile(P); slots = C.init.slice(); }
@@ -133,7 +136,7 @@
       return true;
     } catch (e) {
       console.error(e);
-      toast("Помилка: " + e.message);
+      if (!quiet) toast("Помилка: " + e.message);
       return false;
     }
   }
@@ -256,9 +259,9 @@
     const fk = ae && ae.dataset ? ae.dataset.fk : null;
     let selStart = null;
     try { selStart = fk && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null; } catch (e) { selStart = null; }
-    const views = { timetable: viewTimetable, load: viewLoad, classes: viewClasses, teachers: viewTeachers, subjects: viewSubjects, clubs: viewClubs, curriculum: viewCurriculum, settings: viewSettings, check: viewCheck };
-    if (!views[ui.tab]) ui.tab = "timetable";
-    main.innerHTML = views[ui.tab]();
+    const views = { timetable: viewTimetable, load: viewLoad, classes: viewClasses, teachers: viewTeachers, subjects: viewSubjects, clubs: viewClubs, curriculum: viewCurriculum, settings: viewSettings, check: viewCheck, publish: viewPublish };
+    if (!views[ui.tab]) { ui.tab = "timetable"; renderSteps(); }
+    main.innerHTML = views[ui.tab]() + nextBar();
     if (fk) {
       const el = main.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
       if (el) { el.focus(); try { if (selStart) el.setSelectionRange(selStart[0], selStart[1]); } catch (e) { /* не текстове поле */ } }
@@ -267,54 +270,127 @@
   }
 
   function renderHeader() {
-    $("#pname").textContent = P ? P.name : "немає проєкту";
+    $("#pname").textContent = P ? P.name : "";
     $("#pname").hidden = !P;
-    $("#tabs").hidden = !P;
-    $$("#tabs [data-tab]").forEach((b) => { if (b.dataset.tab === ui.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    $("#undo").hidden = $("#redo").hidden = !P;
     $("#undo").disabled = !undoS.length;
     $("#redo").disabled = !redoS.length;
     renderSaveState();
-    const badge = $("#checkBadge");
-    if (P) {
-      const v = M.validate(P);
-      const e = v.filter((x) => x.level === "error").length, w = v.filter((x) => x.level === "warn").length;
-      badge.textContent = e || w || "";
-      badge.className = "badge " + (e ? "err" : w ? "warn" : "");
+    renderSteps();
+  }
+
+  // перейти до розділу: з початку сторінки, фокус — на його заголовок (для читачів екрана)
+  function goTab(tab) {
+    ui.tab = tab; sel = null; hints = null;
+    render();
+    window.scrollTo(0, 0);
+    const h = main.querySelector(".secintro h2");
+    if (h && !$("#tabs").contains(document.activeElement)) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
+
+  // ---------- кроки роботи ----------
+  // Розділи стоять у тому порядку, у якому складають розклад; у кроці може бути кілька розділів.
+  const STEPS = [
+    { name: "Дані", about: "Класи, вчителі, предмети й кабінети.", tabs: [["classes", "Класи"], ["teachers", "Вчителі"], ["subjects", "Предмети й кабінети"]] },
+    { name: "Навантаження", about: "Хто який предмет веде і скільки годин на тиждень.", tabs: [["load", "Навантаження"]] },
+    { name: "Правила", about: "Методичний день, кількість уроків, дзвінки. Можна нічого не змінювати.", tabs: [["settings", "Правила"]] },
+    { name: "Перевірка", about: "Що не сходиться, видно ще до складання розкладу.", tabs: [["check", "Зауваження"], ["curriculum", "Типова програма"]] },
+    { name: "Розклад", about: "Кнопка «Скласти розклад» розставить уроки, потім їх можна переставляти вручну.", tabs: [["timetable", "Уроки"], ["clubs", "Гуртки й ГПД"]] },
+    { name: "На сайт і друк", about: "Зберегти, опублікувати на сайті, роздрукувати або вивантажити в Excel.", tabs: [["publish", "На сайт і друк"]] },
+  ];
+  const TAB_NAME = { classes: "Класи", teachers: "Вчителі", subjects: "Предмети й кабінети", load: "Навантаження", settings: "Правила", check: "Перевірка", curriculum: "Типова програма", timetable: "Розклад", clubs: "Гуртки й ГПД", publish: "На сайт і друк" };
+  // «Далі» і «Назад» ведуть головним шляхом, без необов'язкових розділів
+  const NEXT = { classes: "teachers", teachers: "subjects", subjects: "load", load: "settings", settings: "check", check: "timetable", curriculum: "timetable", timetable: "publish", clubs: "publish" };
+  const BACK = { teachers: "classes", subjects: "teachers", load: "subjects", settings: "load", check: "settings", curriculum: "check", timetable: "check", clubs: "timetable", publish: "timetable" };
+  const stepOf = (tab) => Math.max(0, STEPS.findIndex((s) => s.tabs.some(([k]) => k === tab)));
+  const count = (n, one, few, many) => `${fmt(n)} ${plural(n, one, few, many)}`;
+  // чи є складений розклад (без зайвих обчислень, коли його ще немає)
+  const composed = () => !!P && Object.keys(P.timetable.slots).length > 0 && ensure(true) && placedCount() > 0;
+
+  // стан кроку одним рядком: [текст, "" | "ok" | "warn" | "err"]
+  function stepState(i) {
+    if (i === 0) {
+      if (!P.classes.length) return ["ще порожньо", "warn"];
+      const used = new Set(P.load.flatMap((l) => l.teachers)).size || P.teachers.length;
+      return [`${count(P.classes.length, "клас", "класи", "класів")}, ${count(used, "вчитель", "вчителі", "вчителів")}`, "ok"];
     }
+    if (i === 1) {
+      if (!P.load.length) return ["ще порожньо", "warn"];
+      const none = P.load.filter((l) => !l.teachers.length).length, auto = P.load.filter((l) => l.auto).length;
+      if (none) return [`${count(none, "рядок", "рядки", "рядків")} без вчителя`, "warn"];
+      if (auto) return [`перевірте ${count(auto, "підказку", "підказки", "підказок")}`, "warn"];
+      return [`${fmt(P.load.reduce((a, l) => a + l.hours, 0))} год на тиждень`, "ok"];
+    }
+    if (i === 2) return [`${P.settings.days} днів, до ${P.settings.periods} уроків`, ""];
+    if (i === 3) {
+      const v = M.validate(P), e = v.filter((x) => x.level === "error").length, w = v.filter((x) => x.level === "warn").length;
+      return e ? [count(e, "помилка", "помилки", "помилок"), "err"] : w ? [count(w, "зауваження", "зауваження", "зауважень"), "warn"] : ["усе гаразд", "ok"];
+    }
+    if (i === 4) {
+      if (job) return ["іде пошук…", ""];
+      if (!composed()) return ["ще не складено", ""];
+      const left = C.units.length - placedCount(), hv = rep.hard > 0 ? Math.max(1, Math.round(rep.hard)) : 0;
+      if (left) return [`${count(left, "урок", "уроки", "уроків")} не розставлено`, "err"];
+      return hv ? [count(hv, "порушення", "порушення", "порушень"), "err"] : ["складено, без накладок", "ok"];
+    }
+    const v = P.variant;
+    if (v && v.published) return v.saved > v.published || isDirty() ? ["є зміни після публікації", "warn"] : [`опубліковано ${new Date(v.published).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}`, "ok"];
+    return [composed() ? "ще не опубліковано" : "коли розклад готовий", ""];
+  }
+  function renderSteps() {
+    const nav = $("#tabs"), a = document.activeElement, back = nav.contains(a) ? a.dataset.fkey : null;
+    nav.hidden = !P;
+    if (!P) { nav.innerHTML = ""; return; }
+    const cur = stepOf(ui.tab);
+    nav.innerHTML = `<ol class="stepbar">${STEPS.map((s, i) => {
+      const [text, cls] = stepState(i);
+      return `<li><button type="button" data-tab="${i === cur ? ui.tab : s.tabs[0][0]}" data-fkey="s${i}" class="${cls}" title="${esc(s.about)}" ${i === cur ? 'aria-current="step"' : ""}><i>${i + 1}</i><b>${s.name}</b><small>${esc(text)}</small></button></li>`;
+    }).join("")}</ol>`;
+    if (back) { const el = nav.querySelector(`[data-fkey="${back}"]`); if (el) el.focus({ preventScroll: true }); }
+  }
+  // розділи всередині кроку («Дані»: класи, вчителі, предмети)
+  function subBar() {
+    const s = STEPS[stepOf(ui.tab)];
+    return s.tabs.length > 1 ? `<div class="subtabs" role="group" aria-label="${s.name}: розділи">${s.tabs.map(([k, name]) => `<button type="button" data-act="tab" data-tab="${k}" data-fk="sub:${k}" ${k === ui.tab ? 'aria-current="page"' : ""}>${name}</button>`).join("")}</div>` : "";
+  }
+  function nextBar() {
+    const b = BACK[ui.tab], n = ui.tab === "timetable" && (job || !composed()) ? "" : NEXT[ui.tab];
+    return `<div class="nextbar">${b ? `<button class="btn" type="button" data-act="tab" data-tab="${b}">← ${TAB_NAME[b]}</button>` : ""}<span class="spacer"></span>${n ? `<button class="btn primary" type="button" data-act="tab" data-tab="${n}">Далі: ${TAB_NAME[n]} →</button>` : ""}</div>`;
+  }
+  // Заголовок розділу: що тут робити — одним реченням, подробиці згорнуто (що розгорнуто, пам'ятаємо)
+  function secHead(key, title, lead, more, actions) {
+    const subs = subBar(); // коли в кроці кілька розділів, назву видно на натиснутій кнопці
+    return `<header class="secintro"><div class="sechead"><h2${subs ? ' class="vh"' : ""}>${title}</h2>${subs}${actions ? `<div class="secacts">${actions}</div>` : ""}</div>
+      <p class="lead">${lead}</p>${more && more.length ? `<details class="more" data-help="${key}" ${ui.help[key] ? "open" : ""}><summary>Докладніше</summary><ul class="plain help">${more.map((x) => `<li>${x}</li>`).join("")}</ul></details>` : ""}</header>`;
   }
 
   // ---------- старт ----------
   function viewStart() {
     const list = listProjects();
-    const mini = ["Математика", "Українська мова", "Фізика", "Англійська мова", "Історія", "Хімія", "Біологія", "Інформатика", "Географія", "Мистецтво"];
     return `<div class="start">
       <section class="panel">
-        <h2>Розклад, де вчителі не чекають «вікон»</h2>
-        <p class="help">Внесіть класи, вчителів і навантаження (хто що веде і скільки годин) — планувальник сам складе розклад: без накладок і без вікон у класах, з якомога щільнішими днями вчителів і методичним днем. Потім розклад можна підправити вручну, ${VS ? "зберегти як варіант, а коли все готово — опублікувати на сайті" : "а тоді одним файлом передати на сайт"}.</p>
+        <h2>Скласти розклад уроків</h2>
+        <p class="lead">Планувальник сам розставить уроки: без накладок, без вікон у класах і з якомога меншою кількістю вікон у вчителів. ${VS ? "На сайті нічого не зміниться, доки ви не опублікуєте розклад." : "Готовий розклад можна одним файлом передати на сайт."}</p>
+        ${list.length ? `<h3>Продовжити</h3><div class="choice">${list.map((x) => `<button class="btn" type="button" data-act="open-saved" data-id="${esc(x.id)}"><span>${esc(x.name)}<small>у цьому браузері, змінено ${esc(new Date(x.updated).toLocaleString("uk-UA", { dateStyle: "long", timeStyle: "short" }))}</small></span></button>`).join("")}</div><h3>Почати новий</h3>` : ""}
         <div class="choice">
-          <button class="btn primary" type="button" data-act="import-site"><span>Почати з даних сайту<small>Класи, предмети й години з теперішнього розкладу на сайті, список вчителів — з розділу «Вчителі»</small></span></button>
-          ${VS ? `<button class="btn" type="button" data-act="open-variants"><span>Відкрити збережений варіант<small>Чернетки розкладу, збережені в репозиторії сайту (потрібен пароль варіантів)</small></span></button>` : ""}
-          <button class="btn" type="button" data-act="open-file"><span>Відкрити файл проєкту<small>Збережений раніше .json</small></span></button>
-          <button class="btn" type="button" data-act="new-empty"><span>Почати з порожнього<small>Усе внести самостійно або вставити з Excel</small></span></button>
+          <button class="btn primary" type="button" data-act="import-site"><span>Взяти дані з сайту<small>Класи, вчителі, предмети й години з теперішнього розкладу. Найшвидший спосіб</small></span></button>
+          ${VS ? `<button class="btn" type="button" data-act="open-variants"><span>Відкрити збережений варіант<small>Розклад, який ви або колеги зберегли раніше. Потрібен спільний пароль</small></span></button>` : ""}
         </div>
-        ${list.length ? `<h3 style="margin-top:20px">Збережені в цьому браузері</h3><div class="choice">${list.map((x) => `<button class="btn" type="button" data-act="open-saved" data-id="${esc(x.id)}"><span>${esc(x.name)}<small>змінено ${esc(new Date(x.updated).toLocaleString("uk-UA"))}</small></span></button>`).join("")}</div>` : ""}
+        <details class="more" data-help="start" ${ui.help.start ? "open" : ""}><summary>Інші способи</summary><div class="choice">
+          <button class="btn" type="button" data-act="open-file"><span>Відкрити з файлу<small>Збережений раніше файл .json</small></span></button>
+          <button class="btn" type="button" data-act="new-empty"><span>Почати з порожнього<small>Внести все самостійно або вставити з Excel</small></span></button>
+        </div></details>
+        <p class="note">Треба змінити лише кілька уроків у теперішньому розкладі? Планувальник для цього не потрібен: відкрийте <a href="../#/collections/schedule/entries/lessons">«Розклад уроків» в адмін-панелі</a>.</p>
       </section>
       <section class="panel">
-        <h3>Як це працює</h3>
-        <ol class="steps">
-          <li><span><b>Дані.</b> Класи, вчителі, предмети. Беруться з сайту або вставляються з Excel.</span></li>
-          <li><span><b>Навантаження.</b> Для кожного класу: предмет, вчитель, годин на тиждень. 0,5 год — урок через тиждень; два вчителі — поділ на групи; «блок» — паралельні групи (профільні предмети, мови).</span></li>
-          <li><span><b>Правила.</b> Методичний день, обмеження вчителів (сумісники, «не першим уроком»), скільки уроків на день.</span></li>
-          <li><span><b>Розклад.</b> Кнопка «Скласти розклад» — за пів хвилини готовий варіант. Будь-який урок можна переставити вручну й закріпити.</span></li>
-          <li><span><b>Варіанти.</b> «Зберегти» — варіант розкладу в репозиторії сайту (зашифровано): до нього можна повернутися будь-коли й з будь-якого комп'ютера. На сайті нічого не змінюється.</span></li>
-          <li><span><b>На сайт.</b> Коли варіант готовий — «Файл → Опублікувати на сайті»: розклад класів, вчителів і календарі на сайті оновляться самі.</span></li>
-        </ol>
-        <div class="mini" aria-hidden="true">${Array.from({ length: 35 }, (_, i) => `<i style="--h:${hue(mini[(i * 7) % mini.length])}"></i>`).join("")}</div>
+        <h3>Шість кроків</h3>
+        <ol class="steps">${STEPS.map((s) => `<li><span><b>${s.name}.</b> ${s.about}</span></li>`).join("")}</ol>
+        <p class="help" style="margin-top:14px">Кроки видно вгорі, поруч із кожним — його стан. Повернутися до будь-якого можна будь-коли. Робота сама зберігається в цьому браузері.</p>
       </section>
     </div>`;
   }
 
-  // ---------- вкладка «Розклад» ----------
+  // ---------- розділ «Розклад» ----------
   function kpisHTML() {
     if (!rep) return "";
     const placed = placedCount(), total = C.units.length;
@@ -324,7 +400,7 @@
     const hv = rep.hard > 0 ? Math.max(1, Math.round(rep.hard)) : 0;
     out.push(chip(hv ? "bad" : "good", String(hv), hv ? plural(hv, "порушення", "порушення", "порушень") + " правил" : "накладок і вікон у класах", "Накладки класів, вчителів і кабінетів, вікна в класах, заборонений час"));
     out.push(chip(rep.windows > 0.01 ? "warn" : "good", fmt(rep.windows), plural(rep.windows, "вікно", "вікна", "вікон") + " у вчителів", `Найдовше вікно: ${rep.maxWindow} ур.; вчителів з вікнами: ${rep.teachersWithWindows}`));
-    if (P.settings.method) out.push(chip(rep.methodOk === rep.methodWanted ? "good" : "warn", `${rep.methodOk} з ${rep.methodWanted}`, plural(rep.methodOk, "має", "мають", "мають") + " методичний день", "Вчителі, яким потрібен методичний день (вкладка «Вчителі»), і скільки з них його отримали"));
+    if (P.settings.method) out.push(chip(rep.methodOk === rep.methodWanted ? "good" : "warn", `${rep.methodOk} з ${rep.methodWanted}`, plural(rep.methodOk, "має", "мають", "мають") + " методичний день", "Вчителі, яким потрібен методичний день (крок «Дані» → «Вчителі»), і скільки з них його отримали"));
     out.push(chip(rep.repeats > 0.01 ? "warn" : "good", fmt(rep.repeats), plural(rep.repeats, "повтор", "повтори", "повторів", "повтору") + " предмета за день", "Той самий предмет у класі більше разів на день, ніж дозволено (здвоєні уроки не рахуються)"));
     if (rep.shapeBad != null) out.push(chip(rep.shapeBad ? "warn" : "good", String(rep.shapeBad), plural(rep.shapeBad, "клас", "класи", "класів") + " з найважчим днем не у вт/ср", "Санітарний регламент: найбільше навантаження — у вівторок і середу, у понеділок і п'ятницю менше (складний урок рахується за два)"));
     const hs = Math.round(rep.hardSubjBad);
@@ -333,7 +409,7 @@
   }
 
   function viewTimetable() {
-    if (!ensure()) return `<section class="panel"><p>Не вдалося підготувати задачу.</p></section>`;
+    if (!ensure()) return `${secHead("timetable", "Розклад уроків", "Не вдалося підготувати дані до складання. Перегляньте крок «Перевірка».")}`;
     const errs = M.validate(P).filter((v) => v.level === "error");
     const placed = placedCount();
     const running = !!job;
@@ -344,17 +420,27 @@
     if (!ui.cls || !L.c.has(ui.cls)) ui.cls = sortedCls.length ? sortedCls[0].id : "";
     const tWith = P.teachers.filter((t) => C.tIdx.has(t.id)).sort((a, b) => a.name.localeCompare(b.name, "uk"));
     if (!ui.teacher || !C.tIdx.has(ui.teacher)) ui.teacher = tWith.length ? tWith[0].id : "";
-    return `<section class="panel">
-      <div class="row">
-        <button class="btn primary big" type="button" data-act="solve" ${running || errs.length ? "disabled" : ""}>${placed ? "Скласти заново" : "Скласти розклад"}</button>
-        ${placed ? `<button class="btn big" type="button" data-act="improve" ${running || errs.length ? "disabled" : ""} title="Продовжити пошук від теперішнього розкладу (закріплені уроки не рухаються)">Покращити</button>` : ""}
-        <label class="field" style="width:auto"><span>Час пошуку</span><select data-act="time" ${running ? "disabled" : ""}>${times.map(([v, t]) => `<option value="${v}" ${ui.time === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-        ${running ? `<div class="progress" aria-label="Пошук розкладу"><i id="prog"></i></div><span class="small muted" id="progText">Пошук…</span><button class="btn" type="button" data-act="stop">Зупинити</button>` : `<span class="spacer"></span>`}
-        <button class="btn" type="button" data-act="export" aria-haspopup="menu" ${placed ? "" : "disabled"}>Експорт і друк</button>
-      </div>
-      ${errs.length ? `<div class="issue error" style="margin-top:10px"><span class="dot"></span><span>Щоб скласти розклад, виправте: ${esc(errs[0].text)} <button class="lnk" data-act="tab" data-tab="check">Усі зауваження (${errs.length})</button></span></div>` : ""}
-      <div class="kpis" id="kpis" style="margin-top:12px">${placed ? kpisHTML() : `<span class="muted">Розклад ще не складено. Натисніть «Скласти розклад» — пошук триває до ${ui.time >= 60 ? ui.time / 60 + " хв" : ui.time + " с"}; результат можна покращувати й правити вручну.</span>`}</div>
-    </section>
+    const off = running || errs.length ? "disabled" : "";
+    const lead = running ? "Іде пошук. Найкращий знайдений розклад видно одразу, пошук можна зупинити будь-коли."
+      : placed ? "Перетягніть урок на інше місце або клацніть його, щоб переставити чи закріпити. «Покращити» шукає далі від цього розкладу."
+      : "Натисніть «Скласти розклад», і програма сама розставить уроки. Потім їх можна переставляти вручну.";
+    const time = `<label class="field inline"><span>Шукати</span><select data-act="time" title="Що довше пошук, то кращий розклад">${times.map(([v, t]) => `<option value="${v}" ${ui.time === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+    const more = ["<b>Час пошуку.</b> Для проби вистачить 30 секунд, для остаточного розкладу поставте 5–20 хвилин.",
+      "<b>Закріплений урок</b> не рухається, коли програма складає чи покращує розклад. Щоб закріпити одразу цілі класи, натисніть «Закріпити класи».",
+      "<b>Помилилися?</b> «Скасувати» вгорі сторінки повертає крок назад, навіть після «Скласти заново».",
+      "<b>Два рядки в клітинці</b> означають урок через тиждень: угорі перший тиждень, унизу другий."];
+    const errBox = errs.length ? `<div class="issue error" style="margin-bottom:14px"><span class="dot"></span><span>Щоб скласти розклад, виправте: ${esc(errs[0].text)} <button class="lnk" type="button" data-act="tab" data-tab="check">Усі зауваження</button></span></div>` : "";
+    if (!placed && !running) {
+      return `${secHead("timetable", "Розклад уроків", lead, more)}
+      <section class="panel">${errBox}
+        <div class="row"><button class="btn primary big" type="button" data-act="solve" ${off}>Скласти розклад</button>${time}</div>
+        <div class="rules">${rulesHTML()}</div></section>`;
+    }
+    const acts = running ? `<button class="btn big" type="button" data-act="stop">Зупинити</button>`
+      : `${time}<button class="btn" type="button" data-act="solve" ${off} title="Розставити всі уроки з нуля; закріплені лишаться на місці">Скласти заново</button><button class="btn primary" type="button" data-act="improve" ${off} title="Шукати далі від теперішнього розкладу; закріплені уроки не рухаються">Покращити</button>`;
+    return `${secHead("timetable", "Розклад уроків", lead, more, acts)}
+    ${errBox}${running ? `<div class="row" style="margin-bottom:12px"><div class="progress" aria-label="Пошук розкладу"><i id="prog"></i></div><span class="small muted" id="progText">Пошук…</span></div>` : ""}
+    <div class="kpis" id="kpis">${placed ? kpisHTML() : `<span class="muted">Перший варіант з'явиться за кілька секунд.</span>`}</div>
     <div class="cols">
       <div>
         <div class="row" style="margin-bottom:10px">
@@ -363,7 +449,7 @@
           ${ui.view === "teacher" ? `<select data-act="pick-teacher" style="width:auto;max-width:320px">${tWith.map((t) => `<option value="${t.id}" ${t.id === ui.teacher ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>` : ""}
           <span class="spacer"></span>
           ${placed && !running ? `<button class="btn small" type="button" data-act="lock-classes" title="Закріпити або відкріпити всі уроки вибраних класів">Закріпити класи…</button>` : ""}
-          ${sel ? `<span class="small">Вибрано урок: клацніть клітинку (або перетягніть урок), щоб поміняти місцями</span> <button class="btn small" type="button" data-act="lock">${C.problem.units[sel.u].fixed >= 0 ? "Відкріпити" : "Закріпити"}</button> <button class="btn small ghost" type="button" data-act="unsel">Скасувати</button>` : placed ? `<span class="small muted">Перетягніть урок на іншу клітинку або клацніть його, щоб переставити чи закріпити</span>` : ""}
+          ${sel ? `<span class="small">Вибрано урок: клацніть клітинку (або перетягніть урок), щоб поміняти місцями</span> <button class="btn small" type="button" data-act="lock">${C.problem.units[sel.u].fixed >= 0 ? "Відкріпити" : "Закріпити"}</button> <button class="btn small ghost" type="button" data-act="unsel">Скасувати</button>` : ""}
         </div>
         <div class="ttwrap" id="ttgrid">${gridHTML(L)}</div>
         <div class="legend" style="margin-top:8px">${legendHTML()}</div>
@@ -374,7 +460,7 @@
 
   function legendHTML() {
     if (sel) return `<span><i style="background:var(--good)"></i>можна, стане краще або не гірше</span><span><i style="background:var(--warn)"></i>можна, але трохи гірше</span><span><i style="background:var(--bad)"></i>з'являться накладки чи вікна</span>`;
-    return `<span><i style="background:repeating-linear-gradient(135deg,var(--hatch) 0 4px,transparent 4px 8px)"></i>вікно</span><span><i style="outline:3px solid var(--bad);outline-offset:-3px"></i>накладка</span><span>${LOCK_SVG.replace('class="lock"', 'class="ic" style="width:14px;height:14px"')} закріплено</span><span>верхній/нижній рядок у клітинці — 1-й/2-й тиждень (урок через тиждень)</span>`;
+    return `<span><i style="background:repeating-linear-gradient(135deg,var(--hatch) 0 4px,transparent 4px 8px)"></i>вікно</span><span><i style="outline:3px solid var(--bad);outline-offset:-3px"></i>накладка</span><span>${LOCK_SVG.replace('class="lock"', 'class="ic" style="width:14px;height:14px"')} закріплено</span><span>два рядки в клітинці: перший і другий тиждень</span>`;
   }
 
   function gridHTML(L) {
@@ -547,19 +633,21 @@
     return h + "</tbody></table>";
   }
 
+  function rulesHTML() {
+    return `<h3>Що врахує програма</h3><ul class="plain help">
+      <li>Жодних накладок у класів, вчителів і кабінетів.</li>
+      <li>У класів немає вікон, уроки рівномірно розкладені по днях.</li>
+      <li>У вчителів якомога менше вікон, а довгих вікон програма уникає найбільше.</li>
+      <li>Методичний день кожному, кому він потрібен.</li>
+      <li>Той самий предмет не двічі на день, складні предмети на 2–4 уроках.</li>
+      <li>Найбільше навантаження у вівторок і середу, як вимагає санітарний регламент.</li></ul>
+      <p class="help">Що важливіше, а що менш важливо, можна змінити в кроці «Правила».</p>`;
+  }
   // Деталі проблем для бічної панелі
   function issuesHTML(L) {
     if (!rep) return "";
     const placed = placedCount();
-    if (!placed) return `<h3>Що врахує планувальник</h3><ul class="plain help">
-      <li>жодних накладок вчителів, класів і кабінетів;</li>
-      <li>у класів — без вікон, з першого уроку, рівномірно по днях;</li>
-      <li>у вчителів — якомога менше вікон (довге вікно, як 1-й і 7-й урок, «коштує» набагато більше);</li>
-      <li>методичний день кожному, кому він потрібен;</li>
-      <li>той самий предмет не двічі на день; складні предмети — на 2–4 уроках (у 1–4 класах — на 2–3);</li>
-      <li>найбільше навантаження класу — у вівторок і середу (санітарний регламент);</li>
-      <li>закріплені вручну уроки не рухаються.</li></ul>
-      <p class="small muted">Важливість правил налаштовується у вкладці «Правила».</p>`;
+    if (!placed) return rulesHTML();
     const D = C.D, Pn = C.P, S = C.S, W = C.W;
     const items = [];
     const G = cellsByClass();
@@ -815,7 +903,7 @@
     try {
       while (workers.length < POOL) {
         const i = workers.length;
-        const w = new Worker("solver.js");
+        const w = new Worker(SOLVER);
         w.onmessage = (e) => job && job.onMsg && job.onMsg(e.data, i);
         w.onerror = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); if (job && job.onMsg) job.onMsg({ type: "error", id: job.id, message: "пошук не запустився" }, i); };
         workers.push(w);
@@ -914,7 +1002,7 @@
     if (i) i.innerHTML = issuesHTML(L);
   }
 
-  // ---------- вкладка «Навантаження» ----------
+  // ---------- розділ «Навантаження» ----------
   function viewLoad() {
     const L = lk();
     const f = ui.lf;
@@ -935,16 +1023,20 @@
     };
     const autoN = P.load.filter((l) => l.auto).length;
     const noT = P.load.filter((l) => !l.teachers.length).length;
-    const head = `<section class="panel">
+    const more = ["<b>0,5 години</b> означає урок через тиждень. Дві такі половинки в класі стають в один урок і чергуються: «Історія» одного тижня, «Громадянська освіта» іншого.",
+      "<b>Кілька вчителів</b> у рядку: клас ділиться на групи, які вчаться одночасно (мови, інформатика). Додати вчителя можна кнопкою «+ група».",
+      "<b>Кілька класів</b> через кому: спільний урок цих класів.",
+      "<b>Блок</b> потрібен, коли групи одночасно вчать різні предмети: дві мови, профільні предмети й курси за вибором у 10–12 класах. Напишіть однакову назву блоку в рядках, що мають іти разом.",
+      "<b>Чергування</b> (лише для 0,5 год): однакова мітка у двох рядках класу ставить ці предмети в пару. Порожньо: програма підбере пару сама. «—»: другого тижня уроку немає.",
+      "<b>Здвоєні</b>: два уроки предмета поспіль.",
+      "<b>Кабінет</b> вказуйте, лише якщо він обов'язковий (спортзал, інформатика). Решта уроків ідуть у класі або в кабінеті вчителя."];
+    const head = `${secHead("load", "Навантаження", ui.loadView === "plan" ? "Скільки годин на тиждень має кожен предмет у кожному класі. Клацніть клітинку й змініть число." : "Один рядок означає один предмет у класі: хто його веде і скільки годин на тиждень.", more,
+      `<div class="seg" role="group" aria-label="Вигляд"><button type="button" data-act="load-view" data-v="list" aria-pressed="${ui.loadView === "list"}">Список</button><button type="button" data-act="load-view" data-v="plan" aria-pressed="${ui.loadView === "plan"}">Години по класах</button></div>
+        <button class="btn" type="button" data-act="paste">Вставити з Excel…</button>`)}
+    <section class="panel">
+      ${noT ? `<div class="issue warn" style="margin-bottom:10px"><span class="dot"></span><span>${count(noT, "рядок", "рядки", "рядків")} без вчителя. Впишіть вчителів самі або візьміть підказку за посадами. <button class="lnk" type="button" data-act="suggest">Підказати вчителів</button></span></div>` : ""}
+      ${autoN ? `<div class="issue warn" style="margin-bottom:10px"><span class="dot"></span><span>${count(autoN, "рядок", "рядки", "рядків")} з підказаним вчителем (виділено жовтим). Перевірте їх. <button class="lnk" type="button" data-act="accept-auto">Усе правильно</button> <button class="lnk" type="button" data-act="clear-auto">Прибрати підказки</button></span></div>` : ""}
       <div class="row">
-        <h2 style="margin-right:auto">Навантаження</h2>
-        <div class="seg" role="group" aria-label="Вигляд"><button type="button" data-act="load-view" data-v="list" aria-pressed="${ui.loadView === "list"}">Список</button><button type="button" data-act="load-view" data-v="plan" aria-pressed="${ui.loadView === "plan"}">Навчальний план</button></div>
-        <button class="btn" type="button" data-act="paste">Вставити з Excel…</button>
-        <button class="btn" type="button" data-act="suggest" title="Заповнити порожні поля «Вчитель» за посадами з розділу «Вчителі» сайту">Підказати вчителів</button>
-        ${autoN ? `<button class="btn" type="button" data-act="accept-auto">Прийняти підказки (${autoN})</button><button class="btn ghost" type="button" data-act="clear-auto">Прибрати підказки</button>` : ""}
-      </div>
-      <p class="help" style="margin-top:8px">Рядок — предмет у класі: хто веде і скільки годин на тиждень. <b>0,5</b> год — урок через тиждень (половинки в класі стають у пару: «Історія / Громадянська освіта»). <b>Два вчителі</b> — клас ділиться на групи, які вчаться одночасно. <b>Кілька класів</b> у рядку (через кому) — заняття разом. Однаковий <b>блок</b> у рядках тих самих класів — паралельні групи з різними предметами: мови, профільні предмети й вибіркові курси 10–12 класів.${autoN ? ` <span class="tag">${autoN} підказок</span> — вчителі, підібрані за посадою; перевірте їх.` : ""}${noT ? ` <span class="tag red">${noT} без вчителя</span>` : ""}</p>
-      <div class="row" style="margin-top:6px">
         <label class="field" style="width:150px"><span>Клас</span><select data-act="lf" data-k="cls"><option value="">усі</option>${sortedCls.map((c) => `<option value="${c.id}" ${f.cls === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
         <label class="field" style="width:240px"><span>Вчитель</span><select data-act="lf" data-k="teacher"><option value="">усі</option>${tWithLoad.map((t) => `<option value="${t.id}" ${f.teacher === t.id ? "selected" : ""}>${esc(t.name)} · ${fmt(th.get(t.id))}</option>`).join("")}</select></label>
         <label class="field" style="width:220px"><span>Пошук</span><input type="text" data-act="lf" data-k="q" data-fk="lf-q" value="${esc(f.q)}" placeholder="предмет, вчитель, блок"></label>
@@ -969,8 +1061,8 @@
         <td><div class="tlist">${(tn.length ? tn : [""]).map((n, i) => `<input type="text" class="tch" data-f="teacher" data-i="${i}" data-fk="${l.id}:t${i}" value="${esc(n)}" list="dl-teachers" placeholder="вчитель" aria-label="Вчитель">`).join("")}<button class="btn small ghost" type="button" data-act="add-teacher" title="Додати вчителя другої групи (клас ділиться на групи)">+ група</button></div></td>
         <td><input type="number" class="w-h" data-f="hours" data-fk="${l.id}:h" value="${l.hours}" min="0.5" step="0.5" aria-label="Годин на тиждень"></td>
         <td><input type="text" data-f="block" data-fk="${l.id}:b" value="${esc(l.block)}" list="dl-blocks" placeholder="—" aria-label="Блок" style="width:140px"></td>
-        <td><input type="text" class="w-s" data-f="pair" data-fk="${l.id}:p" value="${esc(l.pair)}" placeholder="${l.hours % 1 ? "авто" : ""}" ${l.hours % 1 ? "" : "disabled"} aria-label="Пара для чергування" title="Однакова мітка в двох рядках класу — ці половинки чергуються в одному уроці; «—» — через тиждень уроку немає"></td>
-        <td style="text-align:center"><input type="checkbox" data-f="double" ${l.double ? "checked" : ""} aria-label="Спарені уроки" title="Уроки спарені: ставити два поспіль"></td>
+        <td><input type="text" class="w-s" data-f="pair" data-fk="${l.id}:p" value="${esc(l.pair)}" placeholder="${l.hours % 1 ? "авто" : ""}" ${l.hours % 1 ? "" : "disabled"} aria-label="Чергування" title="Однакова мітка у двох рядках класу: ці предмети чергуються в одному уроці. «—»: через тиждень уроку немає"></td>
+        <td style="text-align:center"><input type="checkbox" data-f="double" ${l.double ? "checked" : ""} aria-label="Здвоєні уроки" title="Ставити два уроки поспіль"></td>
         <td><input type="text" data-f="room" data-fk="${l.id}:r" value="${esc(rn)}" list="dl-rooms" placeholder="—" aria-label="Кабінет" style="width:130px"></td>
         <td><button class="x" type="button" data-act="del-row" aria-label="Видалити рядок">×</button></td>
       </tr>`;
@@ -992,7 +1084,7 @@
     }
     const none = P.load.filter((l) => !l.classes.length);
     if (none.length) body += `<tr class="grp"><td colspan="9">Без класу</td></tr>` + none.map(rowHTML).join("");
-    return head + dl + `<section class="panel"><div class="scroll"><table class="data"><thead><tr><th>Клас(и)</th><th>Предмет</th><th>Вчитель (групи)</th><th>Год/тиж</th><th>Блок</th><th>Пара</th><th>Спар.</th><th>Кабінет</th><th></th></tr></thead><tbody>${body || `<tr><td colspan="9" class="muted" style="padding:16px">Нічого не знайдено.</td></tr>`}</tbody></table></div></section>`;
+    return head + dl + `<section class="panel"><div class="scroll"><table class="data loadt"><thead><tr><th>Клас</th><th>Предмет</th><th>Вчитель</th><th>Годин на тиждень</th><th title="Однакова назва блоку: групи з різними предметами вчаться одночасно">Блок</th><th title="Лише для 0,5 год: з яким предметом чергується через тиждень">Чергу&shy;вання</th><th title="Два уроки поспіль">Здвоєні</th><th title="Лише якщо кабінет обов'язковий">Кабінет</th><th></th></tr></thead><tbody>${body || `<tr><td colspan="9" class="muted" style="padding:16px">Нічого не знайдено.</td></tr>`}</tbody></table></div></section>`;
   }
 
   // Навчальний план: години предмета в кожному класі; клітинку можна змінити (для класу або всієї паралелі)
@@ -1000,7 +1092,7 @@
   function planHTML(L, sortedCls) {
     planExtra = planExtra.filter((id) => P.subjects.some((s) => s.id === id));
     const subjects = P.subjects.filter((s) => P.load.some((l) => l.subject === s.id) || planExtra.includes(s.id));
-    let h = `<section class="panel"><div class="row"><p class="help" style="margin:0 auto 0 0">Години кожного предмета в кожному класі. Клацніть клітинку й змініть години (0,5 — урок через тиждень); порожньо — предмета в класі немає. Новий рядок отримує вчителя з паралелі як підказку або лишається без вчителя — його видно в «Списку». Жовтим — є години без вчителя.</p>
+    let h = `<section class="panel"><div class="row"><p class="help" style="margin:0 auto 0 0">0,5 означає урок через тиждень, порожньо: предмета в класі немає. Жовтим виділено години без вчителя, вписати його можна у «Списку».</p>
       <label class="chk"><input type="checkbox" data-act="plan-par" ${ui.planPar ? "checked" : ""}>однаково для всієї паралелі (5-А і 5-Б)</label></div>
       <div class="scroll" style="margin-top:8px"><table class="pivot"><thead><tr><th>Предмет</th>${sortedCls.map((c) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead><tbody>`;
     for (const s of subjects) {
@@ -1067,7 +1159,7 @@
         const c = P.classes.find((x) => x.name.toLowerCase() === k || M.normClassName(x.name).toLowerCase() === k);
         if (c) ids.push(c.id); else miss.push(n);
       }
-      if (miss.length) { toast(`Немає класу «${miss.join(", ")}» — додайте його у вкладці «Класи»`); render(); return; }
+      if (miss.length) { toast(`Немає класу «${miss.join(", ")}» — додайте його в кроці «Дані» → «Класи»`); render(); return; }
       change(() => { row.classes = uniq(ids); });
     } else if (f === "subject") {
       if (!v) { render(); return; }
@@ -1095,17 +1187,19 @@
     else if (f === "room") change(() => { row.rooms = String(v).split(/[,;+]/).map((x) => x.trim()).filter(Boolean).map((n) => M.addRoom(P, n).id); });
   }
 
-  // ---------- вкладка «Класи» ----------
+  // ---------- розділ «Класи» ----------
   function viewClasses() {
     const L = lk();
     const sorted = P.classes.slice().sort(M.classSort);
     const D = P.settings.days;
-    return `<section class="panel">
-      <div class="row"><h2 style="margin-right:auto">Класи</h2>
-        <button class="btn" type="button" data-act="profile-block">Профільні групи (10–12)…</button>
-        <button class="btn" type="button" data-act="next-year">Наступний навчальний рік…</button>
-        <button class="btn primary" type="button" data-act="add-class">+ Клас</button></div>
-      <p class="help" style="margin-top:8px">Клас без вікон починає з першого уроку (або з вказаного). <b>Максимум уроків на день</b> обмежує найдовший день; дні вирівнюються самі (35 уроків → по 7). Назва — як на сайті: <code>5-А</code> або <code>7</code>, якщо клас у паралелі один.</p>
+    return `${secHead("classes", "Класи", "Які класи є в ліцеї, з якого уроку вони починають і скільки уроків можуть мати на день.",
+      ["<b>Максимум на день</b> обмежує найдовший день. Дні вирівнюються самі: 35 уроків на тиждень дають по 7 на день.",
+        "<b>Перший урок</b> змінюйте, лише якщо клас приходить пізніше (друга зміна).",
+        "<b>Назва</b> така сама, як на сайті: <code>5-А</code> або просто <code>7</code>, якщо клас у паралелі один.",
+        "<b>Наступний навчальний рік</b> створює окремий розклад, де класи вже перейшли на рік вище. Теперішній не змінюється.",
+        "<b>Профільні групи</b> додають приклад для 10–12 класів, де частина уроків іде групами за профілем."],
+      `<button class="btn" type="button" data-act="profile-block">Профільні групи…</button><button class="btn" type="button" data-act="next-year">Наступний навчальний рік…</button><button class="btn primary" type="button" data-act="add-class">+ Клас</button>`)}
+    <section class="panel">
       <datalist id="dl-teachers">${P.teachers.map((t) => `<option value="${esc(t.name)}">`).join("")}</datalist>
       <div class="scroll"><table class="data"><thead><tr><th>Клас</th><th class="num">Годин</th><th class="num">Уроків на тиждень</th><th class="num">У середньому на день</th><th>Максимум на день</th><th>Перший урок</th><th>Класний керівник</th><th></th></tr></thead><tbody>
       ${sorted.map((c) => {
@@ -1127,7 +1221,7 @@
       </tbody></table></div></section>`;
   }
 
-  // ---------- вкладка «Вчителі» ----------
+  // ---------- розділ «Вчителі» ----------
   function availSummary(t) {
     const v = Object.values(t.avail || {}).map(Number);
     const n2 = v.filter((x) => x === 2).length, n1 = v.filter((x) => x === 1).length;
@@ -1143,15 +1237,18 @@
     const D = P.settings.days;
     const mopts = (v) => [["auto", "будь-який"], ...Array.from({ length: D }, (_, d) => [String(d), DAYS[d]]), ["none", "не потрібен"]].map(([k, t]) => `<option value="${k}" ${v === k ? "selected" : ""}>${t}</option>`).join("");
     const off = P.teachers.length - P.teachers.filter((t) => th.get(t.id)).length;
-    return `<section class="panel">
-      <div class="row"><h2 style="margin-right:auto">Вчителі</h2>
-        <label class="chk"><input type="checkbox" data-act="only-loaded" ${ui.onlyLoaded ? "checked" : ""}>лише з навантаженням${off ? ` (сховано ${off})` : ""}</label>
-        <button class="btn primary" type="button" data-act="add-teacher-row">+ Вчитель</button></div>
-      <p class="help" style="margin-top:8px"><b>Методичний день</b>: «будь-який» — планувальник сам знайде вільний день; можна вказати конкретний (напр. однаковий для методичного об'єднання) або «не потрібен». <b>Максимум уроків на день</b> — бажаний (за замовчуванням ${P.settings.teacherMax}). <b>Час</b> — коли вчитель не може (сумісник, навчання) або небажано (напр. не першим уроком).${P.settings.method ? "" : " <span class='tag'>Методичний день вимкнено у «Правилах»</span>"}</p>
-      <div class="scroll"><table class="data"><thead><tr><th>ПІБ</th><th>Посада</th><th class="num">Годин</th><th>Класи</th><th>Методичний день</th><th>Макс. на день</th><th>Час</th><th></th></tr></thead><tbody>
+    return `${secHead("teachers", "Вчителі", "Коли вчитель може працювати: методичний день, найбільше уроків на день, незручний час.",
+      ["<b>Методичний день</b>. «Будь-який»: програма сама знайде вільний день. Можна вибрати конкретний день або «не потрібен».",
+        `<b>Максимум на день</b> бажаний, а не суворий. Якщо порожньо, діє загальний: ${P.settings.teacherMax} (змінюється в кроці «Правила»).`,
+        "<b>Час роботи</b>. Натисніть кнопку й позначте уроки, коли вчитель не може (сумісник, навчання) або коли небажано.",
+        "Предмети й години вчителя вказують у кроці «Навантаження»."],
+      `<label class="chk"><input type="checkbox" data-act="only-loaded" ${ui.onlyLoaded ? "checked" : ""}>лише з годинами${off ? ` (сховано ${off})` : ""}</label><button class="btn primary" type="button" data-act="add-teacher-row">+ Вчитель</button>`)}
+    <section class="panel">
+      ${P.settings.method ? "" : `<div class="issue warn" style="margin-bottom:10px"><span class="dot"></span><span>Методичні дні вимкнено в кроці «Правила».</span></div>`}
+      <div class="scroll"><table class="data"><thead><tr><th>ПІБ</th><th>Посада</th><th class="num">Годин</th><th>Класи</th><th>Методичний день</th><th>Максимум на день</th><th>Час роботи</th><th></th></tr></thead><tbody>
       ${list.map((t) => `<tr data-t="${t.id}">
         <td><input type="text" data-tf="name" data-fk="${t.id}:n" value="${esc(t.name)}" style="min-width:250px" aria-label="ПІБ"></td>
-        <td class="small muted" style="max-width:220px">${esc(t.role)}</td>
+        <td class="small muted" style="min-width:180px;max-width:220px">${esc(t.role)}</td>
         <td class="num">${fmt(th.get(t.id) || 0)}</td>
         <td class="small" style="max-width:200px">${esc([...(classesOf.get(t.id) || [])].sort((a, b) => M.classSort({ name: a }, { name: b })).join(", "))}</td>
         <td><select data-tf="method" aria-label="Методичний день" style="width:150px">${mopts(t.method)}</select></td>
@@ -1190,7 +1287,7 @@
     });
   }
 
-  // ---------- вкладка «Предмети й кабінети» ----------
+  // ---------- розділ «Предмети й кабінети» ----------
   function viewSubjects() {
     const used = new Map();
     for (const l of P.load) used.set(l.subject, (used.get(l.subject) || 0) + 1);
@@ -1199,11 +1296,16 @@
     const roomRows = new Map();
     for (const l of P.load) for (const r of uniq(l.rooms)) roomRows.set(r, (roomRows.get(r) || 0) + 1);
     const subs = P.subjects.slice().sort((a, b) => a.name.localeCompare(b.name, "uk"));
-    return `<div class="grid2">
+    return `${secHead("subjects", "Предмети й кабінети", "Які предмети складні, де вони йдуть і в які дні їх можна ставити. Хто за який кабінет відповідає.",
+      ["<b>Складний</b> предмет краще ставити на 2–4 уроках, не першим і не останнім, як радить санітарний регламент.",
+        "<b>Кабінет предмета</b> вказуйте, якщо предмет завжди йде там (спортзал, лабораторія). Два класи туди одночасно не потраплять.",
+        "<b>Коли</b>: дні й уроки, у які дозволено ставити предмет. Наприклад, «Захист України» лише у вівторок і четвер.",
+        "<b>Місткість кабінету</b>: скільки класів чи груп можуть бути там одночасно. У спортзалі їх може бути кілька.",
+        "<b>Відповідальний</b> веде уроки у своєму кабінеті, коли там вільно. Решта уроків ідуть у класі."])}
+    <div class="grid2">
       <section class="panel">
-        <div class="row"><h2 style="margin-right:auto">Предмети</h2><button class="btn primary" type="button" data-act="add-subject">+ Предмет</button></div>
-        <p class="help" style="margin-top:8px"><b>Складний</b> — краще на 2–4 уроках, не першим і не останнім (як радить санітарний регламент; позначки можна змінити). <b>Кабінет</b> — де предмет іде завжди (спортзал, лабораторія): тоді два класи не потраплять туди одночасно. <b>Коли</b> — заброньовані дні (і, за потреби, уроки) предмета: напр. «Захист України» лише у вівторок і четвер — розклад ставитиме його тільки туди.</p>
-        <div class="scroll"><table class="data"><thead><tr><th>Назва</th><th>Скорочено</th><th>Складний</th><th>Кабінет</th><th>Коли</th><th class="num">Рядків</th><th></th></tr></thead><tbody>
+        <div class="row" style="margin-bottom:8px"><h3 style="margin-right:auto">Предмети</h3><button class="btn primary" type="button" data-act="add-subject">+ Предмет</button></div>
+        <div class="scroll"><table class="data"><thead><tr><th>Назва</th><th>Скорочено</th><th>Складний</th><th>Кабінет</th><th>Коли</th><th class="num" title="У скількох рядках навантаження є цей предмет">Рядків</th><th></th></tr></thead><tbody>
         ${subs.map((s) => `<tr data-sub="${s.id}">
           <td><input type="text" data-sf="name" data-fk="${s.id}:n" value="${esc(s.name)}" style="min-width:200px" aria-label="Назва предмета"></td>
           <td><input type="text" data-sf="short" data-fk="${s.id}:s" value="${esc(s.short)}" placeholder="${esc(M.subjectShort(Object.assign({}, s, { short: "" })))}" style="width:120px" aria-label="Скорочено"></td>
@@ -1216,10 +1318,9 @@
         </tbody></table></div>
       </section>
       <section class="panel">
-        <div class="row"><h2 style="margin-right:auto">Кабінети</h2><button class="btn primary" type="button" data-act="add-room">+ Кабінет</button></div>
-        <p class="help" style="margin-top:8px">Кабінет у навантаженні чи в предмета — обов'язковий: пошук не поставить туди більше класів чи груп, ніж <b>місткість</b> (спортзал — кілька класів одночасно). <b>Відповідальний</b> — його уроки без указаного кабінету йдуть до нього в кабінет, коли там вільно; решта — у своєму класі. Кабінети уроків, місткість і відповідальних бере «Почати з даних сайту» (з теперішнього розкладу й розділу «Кабінети й напрями»).</p>
-        <div class="scroll"><table class="data"><thead><tr><th>Назва</th><th>Місткість</th><th>Відповідальний</th><th class="num">Рядків</th><th></th></tr></thead><tbody>
-        ${P.rooms.map((r) => `<tr data-room="${r.id}"><td><input type="text" data-rf="name" data-fk="${r.id}:n" value="${esc(r.name)}" aria-label="Назва кабінету"></td><td><input type="number" data-rf="cap" data-fk="${r.id}:c" value="${r.cap}" min="1" max="99" style="width:80px" aria-label="Місткість"></td><td><select data-rf="owner" aria-label="Відповідальний за кабінет">${towner(r.owner)}</select></td><td class="num">${roomRows.get(r.id) || 0}</td><td><button class="x" type="button" data-act="del-room" aria-label="Видалити кабінет">×</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted" style="padding:16px">Кабінетів не вказано.</td></tr>`}
+        <div class="row" style="margin-bottom:8px"><h3 style="margin-right:auto">Кабінети</h3><button class="btn primary" type="button" data-act="add-room">+ Кабінет</button></div>
+        <div class="scroll"><table class="data"><thead><tr><th>Назва</th><th>Місткість</th><th>Відповідальний</th><th class="num" title="У скількох рядках навантаження вказано цей кабінет">Рядків</th><th></th></tr></thead><tbody>
+        ${P.rooms.map((r) => `<tr data-room="${r.id}"><td><input type="text" data-rf="name" data-fk="${r.id}:n" value="${esc(r.name)}" style="min-width:170px" aria-label="Назва кабінету"></td><td><input type="number" data-rf="cap" data-fk="${r.id}:c" value="${r.cap}" min="1" max="99" style="width:80px" aria-label="Місткість"></td><td><select data-rf="owner" aria-label="Відповідальний за кабінет">${towner(r.owner)}</select></td><td class="num">${roomRows.get(r.id) || 0}</td><td><button class="x" type="button" data-act="del-room" aria-label="Видалити кабінет">×</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted" style="padding:16px">Кабінетів не вказано.</td></tr>`}
         </tbody></table></div>
       </section></div>`;
   }
@@ -1261,48 +1362,50 @@
     });
   }
 
-  // ---------- вкладка «Правила» ----------
+  // ---------- розділ «Правила» ----------
   const WEIGHTS = [
     ["gap", "Вікна у вчителів", "Довге вікно (1-й і 7-й урок) рахується як кілька коротких."],
     ["method", "Методичний день", "Вільний від уроків день для кожного, кому він потрібен."],
     ["bal", "Рівномірність днів класу", "Щоб у класу не було 8 уроків одного дня і 5 іншого."],
     ["shape", "Найбільше навантаження — у вівторок і середу", "Санітарний регламент (додаток 7): у понеділок і п'ятницю — менше; складний урок рахується за два."],
-    ["rep", "Предмет не двічі на день", "Крім предметів, у яких годин більше, ніж днів, і спарених."],
+    ["rep", "Предмет не двічі на день", "Крім предметів, у яких годин більше, ніж днів, і здвоєних."],
     ["hardSubj", "Складні предмети на 2–4 уроках", "Математика, мови, фізика, хімія тощо — не першим і не пізно; у 1–4 класах — на 2–3 уроках (санітарний регламент)."],
     ["single", "Не один урок на день у вчителя", "Щоб вчитель не приходив до школи заради одного уроку."],
-    ["undes", "Небажаний час вчителя", "Позначки «небажано» у вкладці «Вчителі»."],
+    ["undes", "Небажаний час вчителя", "Позначки «небажано» в розділі «Вчителі»."],
     ["tmax", "Не більше уроків на день, ніж бажано", "Максимум уроків вчителя на день."],
-    ["dbl", "Спарені уроки поруч", "Для рядків з позначкою «Спар.»."],
+    ["dbl", "Здвоєні уроки поруч", "Для рядків навантаження з позначкою «Здвоєні»."],
   ];
   const LEVELS = [[0, "вимкнено"], [0.5, "низька"], [1, "звичайна"], [2, "висока"], [4, "дуже висока"]];
   function viewSettings() {
     const s = P.settings;
     const bells = P.site.bells || [];
-    return `<div class="grid2">
+    return `${secHead("settings", "Правила", "Скільки днів і уроків на тиждень, що важливіше для вчителів і класів, час дзвінків. Якщо не впевнені, лишіть як є.",
+      ["<b>Завжди виконується:</b> немає накладок, у класів немає вікон, уроків на день не більше, ніж дозволено, вчитель не стоїть у час, коли не може, предмет іде лише у дозволені дні.",
+        "<b>Побажання</b> програма зважує за важливістю: що вища важливість, то рідше це правило порушується.",
+        `<b>Навчальні періоди й канікули</b> (${(P.site.terms || []).length} і ${(P.site.holidays || []).length}) беруться з сайту, тут їх змінювати не треба.`])}
+    <div class="grid2">
       <section class="panel">
-        <h2>Тиждень і вчителі</h2>
+        <h3>Тиждень і вчителі</h3>
         <div class="grid2" style="margin-top:12px;gap:12px">
           <label class="field"><span>Навчальних днів</span><select data-set="days"><option value="5" ${s.days === 5 ? "selected" : ""}>5 (пн–пт)</option><option value="6" ${s.days === 6 ? "selected" : ""}>6 (пн–сб)</option></select></label>
           <label class="field"><span>Найбільше уроків на день у школі</span><input type="number" data-set="periods" data-fk="set:p" value="${s.periods}" min="4" max="12"></label>
           <label class="field"><span>Бажаний максимум уроків вчителя на день</span><input type="number" data-set="teacherMax" data-fk="set:t" value="${s.teacherMax}" min="1" max="12"></label>
           <label class="chk"><input type="checkbox" data-set="method" ${s.method ? "checked" : ""}>Методичний день для вчителів</label>
         </div>
-        <h3 style="margin-top:18px">Що важливіше</h3>
-        <p class="help">Жорсткі правила виконуються завжди: немає накладок, у класів немає вікон, не більше уроків на день, ніж дозволено, вчитель не стоїть там, де «не може», предмет іде лише в заброньовані дні. Нижче — побажання: пошук балансує їх за важливістю.</p>
+        <h3 style="margin:18px 0 6px">Що важливіше</h3>
         <table class="data"><tbody>${WEIGHTS.map(([k, t, h]) => `<tr><td><b>${t}</b><div class="small muted">${h}</div></td><td style="width:170px"><select data-w="${k}" aria-label="${esc(t)}">${LEVELS.map(([v, n]) => `<option value="${v}" ${Number(s.weights[k]) === v ? "selected" : ""}>${n}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
       </section>
       <section class="panel">
-        <h2>Дзвінки і сайт</h2>
-        <p class="help" style="margin-top:8px">Дзвінки показуються в розкладі класу й переносяться на сайт. Навчальні періоди й канікули (${(P.site.terms || []).length} і ${(P.site.holidays || []).length}) беруться з сайту і зберігаються в експорті як були.</p>
+        <h3>Дзвінки</h3>
         <table class="data"><thead><tr><th>Урок</th><th>Початок</th><th>Кінець</th><th></th></tr></thead><tbody>
         ${bells.map((b, i) => `<tr data-bell="${i}"><td>${i + 1}</td><td><input type="text" data-bf="from" data-fk="b${i}f" value="${esc(b.from)}" style="width:90px" aria-label="Початок"></td><td><input type="text" data-bf="to" data-fk="b${i}t" value="${esc(b.to)}" style="width:90px" aria-label="Кінець"></td><td><button class="x" type="button" data-act="del-bell" aria-label="Видалити">×</button></td></tr>`).join("")}
         </tbody></table>
         <div class="row" style="margin-top:8px"><button class="btn small" type="button" data-act="add-bell">+ Урок</button></div>
-        <label class="field" style="margin-top:14px"><span>Перший навчальний тиждень (для уроків через тиждень)</span><select data-site="firstVariant"><option value="1" ${P.site.firstVariant !== 2 ? "selected" : ""}>Тиждень 1 (верхній рядок у клітинці)</option><option value="2" ${P.site.firstVariant === 2 ? "selected" : ""}>Тиждень 2</option></select></label>
+        <label class="field" style="margin-top:14px"><span>Перший навчальний тиждень (для уроків через тиждень)</span><select data-site="firstVariant"><option value="1" ${P.site.firstVariant !== 2 ? "selected" : ""}>Варіант 1 (верхній рядок у клітинці)</option><option value="2" ${P.site.firstVariant === 2 ? "selected" : ""}>Варіант 2 (нижній рядок)</option></select></label>
       </section></div>`;
   }
 
-  // ---------- вкладка «Гуртки й ГПД» ----------
+  // ---------- розділ «Гуртки й ГПД» ----------
   // Розклад уроків для перевірки: складений у планувальнику, а якщо його ще немає — опублікований на сайті
   let siteTT = null, siteTTp = null;
   function clubsSrc() {
@@ -1317,9 +1420,8 @@
   const clubsTT = () => { const x = clubsSrc(); return x ? x.tt : null; };
   function viewClubs() {
     if (!P.clubs) {
-      return `<section class="panel"><h2>Гуртки, секції та групи продовженого дня</h2>
-        <p class="help" style="margin-top:8px">Тут заняття гуртків і ГПД ставляться після уроків так, щоб керівник у цей час не мав уроків, а учні вже звільнилися. Потім їх можна опублікувати на сайті: у картках гуртків з'явиться час і місце, а в розділі «Розклад» — блок «Гуртки, секції та ГПД» (його можна приховати).</p>
-        <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-act="cl-import">Взяти гуртки з сайту</button><button class="btn" type="button" data-act="cl-empty">Почати з порожнього списку</button></div></section>`;
+      return `${secHead("clubs", "Гуртки й групи продовженого дня", "Програма знайде час після уроків, коли керівник вільний, а учні вже звільнилися. Це необов'язково: розклад уроків можна складати й без гуртків.")}
+        <div class="row"><button class="btn primary" type="button" data-act="cl-import">Взяти гуртки з сайту</button><button class="btn" type="button" data-act="cl-empty">Почати з порожнього списку</button></div>`;
     }
     const D = P.clubs, src = clubsSrc(), tt = src ? src.tt : null, issues = tt ? K.check(D, tt) : K.check(D, { bells: [], classes: [] });
     const names = P.teachers.map((t) => t.name).sort((a, b) => a.localeCompare(b, "uk"));
@@ -1346,15 +1448,20 @@
         <td><input type="text" data-gp="place" data-fk="gp${gi}p" value="${esc(g.place)}" aria-label="Де" placeholder="кабінет" style="width:110px"></td>
         <td><button class="x" type="button" data-act="gp-del" aria-label="Видалити групу" title="Видалити групу">×</button></td></tr>`).join("");
     const shown = issues.filter((x) => x.level !== "info");
+    const noTime = shown.filter((x) => x.level === "warn" && x.ref && x.ref.club != null && /розставлено \d+ з/.test(x.text));
+    const listed = noTime.length > 1 ? shown.filter((x) => !noTime.includes(x)) : shown;
+    const noTimeHTML = noTime.length > 1 ? `<div class="issue warn"><span class="dot"></span><span>Ще не вистачає часу занять: ${noTime.map((x) => `«${esc(D.items[x.ref.club].title)}»`).join(", ")}. Натисніть «Розставити автоматично» або додайте час у таблиці.</span></div>` : "";
     const wk = tt ? K.week(D, tt) : null;
     const weekGrid = wk ? `<div class="clweek">${[1, 2, 3, 4, 5].map((d) => `<div><h4>${DAYS[d - 1]}</h4>${wk[d].length ? wk[d].map((a) => `<div class="clact ${a.kind}${shown.some((x) => (a.kind === "club" ? x.ref && x.ref.club === a.ci : x.ref && x.ref.gpd === a.gi) && x.level === "error") ? " bad" : ""}"><b>${a.fromHm}–${a.toHm}</b> ${esc(a.title)}<div class="small muted">${esc([a.teacher ? K.shortName(a.teacher) : "", a.kind === "gpd" ? a.classes.join(", ") : a.grades ? a.grades + " кл." : "", a.place].filter(Boolean).join(" · "))}${a.kind === "gpd" && a.auto ? " · одразу після уроків" : ""}</div></div>`).join("") : `<p class="small muted">—</p>`}</div>`).join("")}</div>` : "";
     return `<datalist id="clTeachers">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
-      <section class="panel"><div class="row"><h2 style="margin:0">Гуртки, секції та ГПД</h2><span class="spacer"></span>
-        <label class="chk"><input type="checkbox" data-act="cl-site" ${D.inSchedule ? "checked" : ""}> Показувати на сайті в розділі «Розклад»</label></div>
-        <p class="help" style="margin-top:6px">Час занять перевіряється за розкладом уроків: керівник не має уроку, учні класів «Для кого» вже звільнилися, у тому самому приміщенні нічого не відбувається. «Розставити» добирає час гурткам, яким його бракує; уже вказаний час не змінюється.</p>
-        <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-act="cl-auto" ${tt ? "" : "disabled"}>Розставити автоматично</button><button class="btn" type="button" data-act="cl-publish">Опублікувати на сайті</button><button class="btn ghost" type="button" data-act="cl-import">Оновити з сайту</button></div>
-        ${tt ? `<p class="small muted" style="margin-top:8px">Перевірка — за розкладом уроків ${src.src === "plan" ? "у планувальнику" : "на сайті (у планувальнику розклад ще не складено)"}.</p>` : `<div class="issue warn" style="margin-top:10px"><span class="dot"></span><span>Розкладу уроків немає ні в планувальнику, ні на сайті — накладки з уроками не перевіряються. <button class="lnk" data-act="tab" data-tab="timetable">До розкладу</button></span></div>`}
-        <div class="issues" style="margin-top:12px">${shown.length ? shown.map((x) => `<div class="issue ${x.level === "error" ? "error" : "warn"}"><span class="dot"></span><span>${esc(x.text)}</span></div>`).join("") : tt ? `<div class="issue ok"><span class="dot"></span><span>Накладок немає.</span></div>` : ""}</div></section>
+      ${secHead("clubs", "Гуртки й групи продовженого дня", "Час занять після уроків: коли керівник вільний, а учні вже звільнилися. На сайт гуртки публікуються окремою кнопкою.",
+        ["<b>Розставити автоматично</b> знаходить час гурткам, яким його бракує. Уже вказаний час не змінюється.",
+          "Перевіряється, чи керівник не має уроку, чи звільнилися учні класів «Для кого» і чи вільне приміщення.",
+          "<b>Опублікувати гуртки</b> записує час і місце в картки гуртків на сайті. Фото й описи не змінюються."],
+        `<button class="btn" type="button" data-act="cl-import">Оновити з сайту</button><button class="btn" type="button" data-act="cl-publish">Опублікувати гуртки…</button><button class="btn primary" type="button" data-act="cl-auto" ${tt ? "" : "disabled"}>Розставити автоматично</button>`)}
+      <section class="panel"><label class="chk"><input type="checkbox" data-act="cl-site" ${D.inSchedule ? "checked" : ""}> Показувати блок гуртків на сайті в розділі «Розклад»</label>
+        ${tt ? `<p class="small muted" style="margin-top:8px">Час занять звіряється з розкладом уроків, ${src.src === "plan" ? "складеним у планувальнику" : "який зараз на сайті: у планувальнику розклад ще не складено"}.</p>` : `<div class="issue warn" style="margin-top:10px"><span class="dot"></span><span>Розкладу уроків немає ні в планувальнику, ні на сайті — накладки з уроками не перевіряються. <button class="lnk" data-act="tab" data-tab="timetable">До розкладу</button></span></div>`}
+        <div class="issues" style="margin-top:12px">${shown.length ? noTimeHTML + listed.map((x) => `<div class="issue ${x.level === "error" ? "error" : "warn"}"><span class="dot"></span><span>${esc(x.text)}</span></div>`).join("") : tt ? `<div class="issue ok"><span class="dot"></span><span>Накладок немає.</span></div>` : ""}</div></section>
       <section class="panel"><div class="row"><h3 style="margin:0">Гуртки й секції</h3><span class="spacer"></span><button class="btn small" type="button" data-act="cl-add">+ Гурток</button></div>
         <div class="tablewrap" style="margin-top:8px"><table class="data cltable"><thead><tr><th>Назва</th><th>Керівник</th><th title="Напр. 5–9 або 1-4, 6; порожньо — для всіх">Для кого (класи)</th><th>Занять на тиждень</th><th>Хв</th><th>Де</th><th>Час занять</th><th></th></tr></thead><tbody>${clubRows || `<tr><td colspan="8" class="muted">Гуртків ще немає.</td></tr>`}</tbody></table></div></section>
       <section class="panel"><div class="row"><h3 style="margin:0">Групи продовженого дня</h3><span class="spacer"></span><button class="btn small" type="button" data-act="gp-add">+ Група ГПД</button></div>
@@ -1429,7 +1536,7 @@
     }
   }
 
-  // ---------- вкладка «Типова програма»: звірка й підказки на новий навчальний рік ----------
+  // ---------- розділ «Типова програма»: звірка й підказки на новий навчальний рік ----------
   function viewCurriculum() {
     const R = CU.check(P);
     const lvl = (x) => (x.level === "error" ? "error" : x.level === "warn" ? "warn" : "");
@@ -1463,16 +1570,19 @@
       <tr><th scope="row">Захист України</th>${senior.map((c) => { const h = [...c.hours.entries()].filter(([n]) => /захист україни/i.test(n)).reduce((a, [, x]) => a + x, 0); return `<td class="cu ${h < 2 ? "warn" : ""}"><b>${CU.fmt(h)}</b><small>2</small></td>`; }).join("")}</tr>
       </tbody></table></div></section>` : "";
     const hints = yearHints(R);
-    return `<section class="panel"><h2>Звірка з типовою освітньою програмою</h2>
-        <p class="help" style="margin-top:6px">Години навчального плану (вкладка «Навантаження») за освітніми галузями порівнюються з офіційними таблицями. Урок за групами рахується один раз; у блоці (групи одночасно вчать різні предмети) години діляться порівну між предметами. Наведіть на клітинку — видно, з яких предметів складаються години.</p>
-        <div class="issues" style="margin-top:12px">${issues}</div>
+    return `${secHead("curriculum", "Типова програма", "Чи відповідають години класів типовій освітній програмі та граничному навантаженню. На складання розкладу це не впливає.",
+      ["Години з кроку «Навантаження» складаються за освітніми галузями й порівнюються з офіційними таблицями.",
+        "Урок за групами рахується один раз. У блоці, де групи одночасно вчать різні предмети, години діляться порівну.",
+        "Наведіть на клітинку, і побачите, з яких предметів складаються години."])}
+      <section class="panel">
+        <div class="issues">${issues}</div>
         <details class="srcs" style="margin-top:12px"><summary>Джерела й редакції</summary><ul class="plain small" style="margin-top:6px">${Object.values(CU.SOURCES).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}<li>${esc(CU.NOTES.top59)}</li></ul></details></section>
       ${table(by("primary"), "1–4 класи", "Мінімум — інваріантний складник базового навчального плану; понад нього — варіативний складник (1 год на тиждень).")}
       ${table(by("basic"), "5–9 класи", "Діапазон галузі — мінімум і максимум; друга іноземна мова й курси за вибором — з годин «для перерозподілу» і до максимуму галузі не зараховуються.")}
       ${seniorTable}
       <section class="panel"><h3>Що врахувати в ${hints.year}/${hints.year + 1} навчальному році</h3>
         <ol class="hints">${hints.list.map((h) => `<li class="${h.level || ""}"><b>${esc(h.title)}</b> ${h.html || esc(h.text)}</li>`).join("")}</ol>
-        <div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="next-year">Створити чернетку на ${hints.year}/${hints.year + 1}…</button><button class="btn ghost" type="button" data-act="tab" data-tab="load">До навчального плану</button></div></section>`;
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="next-year">Створити чернетку на ${hints.year}/${hints.year + 1}…</button><button class="btn ghost" type="button" data-act="load-plan">До годин по класах</button></div></section>`;
   }
   // підказки на наступний навчальний рік — за даними проєкту
   function yearHints(R) {
@@ -1485,19 +1595,19 @@
     if (grades.has(4) || grades.has(5) || grades.has(8)) list.push({ title: "5–9 класи: нова редакція типової програми (2026 р.).", text: "Звірка вище — за редакцією 2024 р. (наказ № 1120). Навчальний план на новий рік перевірте за новою редакцією (наказ МОН № 1430): за повідомленнями, фізкультура — 3–5 год, у 8–9 класах ширші межі деяких галузей." });
     if (next) {
       const errs = next.issues.filter((x) => x.level === "error");
-      if (errs.length) list.push({ level: "error", title: `Якщо лишити навчальний план паралелей як зараз, у ${ny}/${ny + 1}:`, text: errs.map((x) => x.text.replace(/\.$/, "")).join("; ") + ". Чернетка наступного року бере години з плану паралелей — виправте «Навчальний план» до складання розкладу." });
+      if (errs.length) list.push({ level: "error", title: `Якщо лишити навчальний план паралелей як зараз, у ${ny}/${ny + 1}:`, text: errs.map((x) => x.text.replace(/\.$/, "")).join("; ") + ". Чернетка наступного року бере години з плану паралелей. Виправте їх у кроці «Навантаження» → «Години по класах» до складання розкладу." });
       else list.push({ title: `Навчальний план паралелей на ${ny}/${ny + 1}`, text: "за теперішніми годинами відповідає типовим програмам і граничному навантаженню." });
     }
     if (grades.has(4)) list.push({ title: "4 → 5 клас.", text: "Теперішні 4 класи переходять у базову школу: замість учительки початкових класів — предметники, нові предмети (природнича й громадянська та історична галузі, «Здоров'я, безпека та добробут», технології). Чернетка підказує вчителів — перевірте їх і навантаження." });
     if (grades.has(1)) list.push({ title: "Новий 1 клас.", text: `Базовий навчальний план — 23 год на тиждень (20 без фізкультури). У чернетці новий 1 клас отримує план теперішнього 1-го.` });
     const terms = (P.site && P.site.terms) || [], lastEnd = terms.map((t) => String(t.to || "")).sort().pop() || "";
     if (!lastEnd || lastEnd < `${ny}-09-01`) list.push({ title: "Семестри й канікули.", html: `Внесіть навчальні періоди й канікули ${ny}/${ny + 1} в адмін-панелі («Розклад уроків» → «Навчальні періоди», «Канікули й вихідні»)${lastEnd ? ` — зараз навчання на сайті закінчується ${esc(lastEnd.split("-").reverse().join("."))}` : ""}: без них сайт і календарі класів не покажуть уроків нового року.` });
-    if (P.clubs && (P.clubs.items.length || P.clubs.gpd.length)) list.push({ title: "Гуртки й ГПД.", text: "Після нового розкладу перевірте час занять (вкладка «Гуртки й ГПД»): накладки з уроками буде видно одразу." });
+    if (P.clubs && (P.clubs.items.length || P.clubs.gpd.length)) list.push({ title: "Гуртки й ГПД.", text: "Після нового розкладу перевірте час занять (крок «Розклад» → «Гуртки й ГПД»): накладки з уроками буде видно одразу." });
     list.push({ title: "Наповнюваність класів і класні керівники", text: "оновіть станом на 1 вересня (адмін-панель → «Класи»)." });
     return { year: ny, list };
   }
 
-  // ---------- вкладка «Перевірка» ----------
+  // ---------- розділ «Перевірка» ----------
   function viewCheck() {
     const v = M.validate(P);
     const L = lk();
@@ -1507,21 +1617,55 @@
     const multi = P.load.filter((l) => l.classes.length > 1 && !l.block).length;
     const groups = P.load.filter((l) => l.teachers.length > 1).length;
     const halves = P.load.filter((l) => l.hours % 1).length;
-    return `<div class="cols"><section class="panel">
-      <h2>Перевірка даних</h2>
-      <div class="issues" style="margin-top:12px">${v.length ? v.map((x) => `<div class="issue ${x.level === "error" ? "error" : x.level === "warn" ? "warn" : ""}"><span class="dot"></span><span>${esc(x.text)}${x.ref && x.ref.tab ? ` <button class="lnk" data-act="goto" data-tab="${x.ref.tab}" data-cls="${esc(x.ref.cls || "")}" data-teacher="${esc(x.ref.teacher || "")}" data-filter="${esc(x.ref.filter || "")}">Перейти</button>` : ""}</span></div>`).join("") : `<div class="issue ok"><span class="dot"></span><span>Зауважень немає — можна складати розклад.</span></div>`}</div>
-      ${(() => { const cu = CU ? CU.check(P).issues.filter((x) => x.level !== "info") : []; return cu.length ? `<div class="issue warn" style="margin-top:12px"><span class="dot"></span><span>Звірка з типовою освітньою програмою: ${cu.length} ${plural(cu.length, "розбіжність", "розбіжності", "розбіжностей")}. <button class="lnk" data-act="tab" data-tab="curriculum">Переглянути</button></span></div>` : ""; })()}
+    return `${secHead("check", "Перевірка", v.some((x) => x.level === "error") ? "Червоне треба виправити, інакше розклад не складеться. Решту варто переглянути, але складати вона не заважає." : v.some((x) => x.level === "warn") ? "Розклад уже можна складати. Перегляньте зауваження: вони не заважають, але можуть вказувати на помилку в даних." : "Помилок немає, можна складати розклад.")}
+    <div class="cols"><section class="panel">
+      <div class="issues">${v.length ? v.map((x) => `<div class="issue ${x.level === "error" ? "error" : x.level === "warn" ? "warn" : ""}"><span class="dot"></span><span>${esc(x.text)}${x.ref && x.ref.tab ? ` <button class="lnk" data-act="goto" data-tab="${x.ref.tab}" data-cls="${esc(x.ref.cls || "")}" data-teacher="${esc(x.ref.teacher || "")}" data-filter="${esc(x.ref.filter || "")}">Перейти</button>` : ""}</span></div>`).join("") : `<div class="issue ok"><span class="dot"></span><span>Зауважень немає.</span></div>`}</div>
+      ${(() => { const cu = CU ? CU.check(P).issues.filter((x) => x.level !== "info") : []; return cu.length ? `<div class="issue warn" style="margin-top:12px"><span class="dot"></span><span>Години й типова освітня програма: ${cu.length} ${plural(cu.length, "розбіжність", "розбіжності", "розбіжностей")}. <button class="lnk" data-act="tab" data-tab="curriculum">Переглянути</button></span></div>` : ""; })()}
     </section>
-    <aside class="panel"><h3>Коротко</h3><table class="data"><tbody>
+    <aside class="panel"><h3>Що внесено</h3><table class="data"><tbody>
       <tr><td>Класів</td><td class="num">${P.classes.length}</td></tr>
-      <tr><td>Вчителів з навантаженням</td><td class="num">${P.teachers.filter((t) => th.get(t.id)).length}</td></tr>
-      <tr><td>Рядків навантаження</td><td class="num">${P.load.length}</td></tr>
-      <tr><td>Годин на тиждень</td><td class="num">${fmt(totalH)}</td></tr>
-      <tr><td>Уроків через тиждень (рядків з 0,5)</td><td class="num">${halves}</td></tr>
-      <tr><td>Поділ на групи (2+ вчителі)</td><td class="num">${groups}</td></tr>
-      <tr><td>Об'єднані класи</td><td class="num">${multi}</td></tr>
-      <tr><td>Блоки паралельних груп</td><td class="num">${blocks}</td></tr>
+      <tr><td>Вчителів з годинами</td><td class="num">${P.teachers.filter((t) => th.get(t.id)).length}</td></tr>
+            <tr><td>Годин на тиждень</td><td class="num">${fmt(totalH)}</td></tr>
+      <tr><td>Предметів через тиждень</td><td class="num">${halves}</td></tr>
+      <tr><td>Предметів з поділом на групи</td><td class="num">${groups}</td></tr>
+      <tr><td>Спільних уроків кількох класів</td><td class="num">${multi}</td></tr>
+      <tr><td>Блоків з різними предметами</td><td class="num">${blocks}</td></tr>
     </tbody></table></aside></div>`;
+  }
+
+  // ---------- крок «На сайт і друк» ----------
+  function viewPublish() {
+    const ready = composed(), v = P.variant, dirty = isDirty(), dis = ready ? "" : "disabled";
+    const bad = ready ? (C.units.length - placedCount()) + (rep.hard > 0 ? 1 : 0) : 0;
+    const line = (cls, text) => `<p class="state ${cls}"><i></i>${text}</p>`;
+    const saved = !v ? line("", "Поки що розклад є лише в цьому браузері.")
+      : dirty ? line("warn", `Є незбережені зміни. Попереднє збереження: ${esc(when(v.saved))}.`)
+      : line("ok", `Збережено ${esc(when(v.saved))}${v.by ? ` (${esc(v.by)})` : ""}.`);
+    const pub = !v || !v.published ? line("", "Цей розклад ще не публікували.")
+      : v.saved > v.published || dirty ? line("warn", `Опубліковано ${esc(when(v.published))}, після того були зміни.`)
+      : line("ok", `Опубліковано ${esc(when(v.published))}${v.publishedBy ? ` (${esc(v.publishedBy)})` : ""}.`);
+    const act = (what, title, note, cls) => `<button class="btn ${cls || ""}" type="button" data-act="${what}" ${dis}><span>${title}<small>${note}</small></span></button>`;
+    return `${secHead("publish", "На сайт і друк", ready ? "Збережіть розклад, опублікуйте його на сайті або роздрукуйте." : "Тут розклад зберігають, публікують на сайті й друкують. Спершу його треба скласти.")}
+    ${ready ? "" : `<div class="issue warn" style="margin-bottom:16px"><span class="dot"></span><span>Розклад ще не складено. <button class="lnk" type="button" data-act="tab" data-tab="timetable">До кроку «Розклад»</button></span></div>`}
+    <div class="grid2 outs">
+      ${VS ? `<section class="panel"><h3>Зберегти</h3>${saved}
+        <p class="help">Збережений розклад відкриється з будь-якого комп'ютера. Його бачать лише ті, хто знає спільний пароль. На сайті нічого не змінюється.</p>
+        <div class="row"><button class="btn ${dirty ? "primary" : ""}" type="button" data-act="save" ${dirty ? "" : "disabled"}>${dirty ? "Зберегти" : "Збережено"}</button><button class="btn" type="button" data-act="save-as">Зберегти окремим варіантом…</button></div>
+        <div class="row"><button class="btn ghost" type="button" data-act="open-variants">Збережені варіанти…</button><button class="btn ghost" type="button" data-act="compare">Порівняти два варіанти…</button></div></section>
+      <section class="panel"><h3>Опублікувати на сайті</h3>${pub}
+        <p class="help">Перед публікацією ви побачите, які уроки зміняться. Сайт оновиться за кілька хвилин: розклад класів, вчителів і календарі. Попередній розклад можна повернути.</p>
+        ${bad ? `<div class="issue warn" style="margin-bottom:10px"><span class="dot"></span><span>У розкладі є нерозставлені уроки або накладки. Краще спершу виправити їх у кроці «Розклад».</span></div>` : ""}
+        <div class="row"><button class="btn primary" type="button" data-act="publish" ${dis}>Опублікувати на сайті…</button></div></section>` : ""}
+      <section class="panel"><h3>Роздрукувати</h3>
+        <p class="help">Можна додати гриф «ЗАТВЕРДЖУЮ» з іменем директора.</p>
+        <div class="choice two">${act("print-overview", "Усі класи разом", "Один зведений розклад, для дошки оголошень")}${act("print-classes", "Кожен клас окремо", "По сторінці на клас")}${act("print-teachers", "Кожен вчитель окремо", "По сторінці на вчителя")}${act("print-matrix", "Усі вчителі разом", "Хто й коли має уроки, одна таблиця")}</div></section>
+      <section class="panel"><h3>Excel і файли</h3>
+        <p class="help">Таблиці для Excel (.csv).</p>
+        <div class="row"><button class="btn" type="button" data-act="csv-classes" ${dis}>Розклад класів</button><button class="btn" type="button" data-act="csv-teachers" ${dis}>Розклад вчителів</button></div>
+        <details class="more" data-help="files" ${ui.help.files ? "open" : ""}><summary>Резервна копія та файл для сайту</summary>
+          <p class="help" style="margin-top:8px"><b>Резервна копія</b> містить усе: класи, вчителів, навантаження й розклад. Відкрити її можна через «Файл» → «Відкрити з файлу». Вона не зашифрована, тож не викладайте її у відкритий доступ.</p>
+          <div class="row"><button class="btn" type="button" data-act="save-file">Завантажити копію</button><button class="btn ghost" type="button" data-act="site-file" ${dis}>Файл rozklad.json для сайту…</button></div></details></section>
+    </div>`;
   }
 
   // ---------- діалоги дій ----------
@@ -1539,14 +1683,20 @@
     p.name = `Розклад ${y}/${y + 1}`;
     const withT = p.load.filter((l) => l.teachers.length).length;
     openProject(p);
-    ui.tab = "load"; render();
-    openDialog("Дані сайту взято", `<p>Класів: <b>${p.classes.length}</b>, предметів: <b>${p.subjects.length}</b>, рядків навантаження: <b>${p.load.length}</b> (${fmt(p.load.reduce((a, l) => a + l.hours, 0))} год на тиждень) — з теперішнього розкладу, разом з уроками через тиждень, групами й кабінетами.</p>
-      <p>Вчителі в розкладі сайту вказані лише для ${withT} рядків. Можна заповнити решту <b>за посадами</b> з розділу «Вчителі» (напр. «Вчитель математики» — алгебра й геометрія). Це лише підказка: такі рядки виділено жовтим, перевірте їх або вставте справжню тарифікацію з Excel.</p>`,
-    [{ label: "Заповню сам" }, { label: "Підказати вчителів", cls: "primary", action: () => { const n = change(() => M.suggestTeachers(P)); toast(`Підказано вчителів у ${n} рядках`); } }]);
+    ui.tab = "classes"; render(); window.scrollTo(0, 0);
+    const left = p.load.length - withT, hours = fmt(p.load.reduce((a, l) => a + l.hours, 0));
+    const errs = M.validate(P).filter((x) => x.level === "error").length;
+    const go = (tab) => () => { ui.tab = tab; render(); window.scrollTo(0, 0); };
+    openDialog("Дані з сайту взято", `<p>${count(p.classes.length, "клас", "класи", "класів")}, ${count(p.subjects.length, "предмет", "предмети", "предметів")}, ${hours} ${plural(p.load.reduce((a, l) => a + l.hours, 0), "година", "години", "годин", "години")} на тиждень. Усе з теперішнього розкладу, разом із групами, кабінетами й уроками через тиждень.</p>
+      ${left ? `<p>Для ${count(left, "рядка", "рядків", "рядків")} навантаження вчителя не вказано. Програма може підказати його за посадою з розділу «Вчителі». Такі рядки буде виділено жовтим, їх треба перевірити.</p>`
+        : errs ? `<p>Вчителі вказані всюди. Перед складанням треба виправити помилки в даних: ${errs}.</p>`
+        : `<p>Вчителі вказані всюди, помилок у даних немає. Можна одразу складати розклад або спершу переглянути дані крок за кроком.</p>`}`,
+    left ? [{ label: "Впишу самостійно", action: go("load") }, { label: "Підказати вчителів", cls: "primary", action: () => { ui.tab = "load"; const n = change(() => M.suggestTeachers(P)); toast(n ? `Підказано вчителів: ${count(n, "рядок", "рядки", "рядків")}` : "За посадами підказати не вдалося"); } }]
+      : [{ label: "Переглянути дані" }, errs ? { label: "До помилок", cls: "primary", action: go("check") } : { label: "До складання розкладу", cls: "primary", action: go("timetable") }]);
   }
 
   function pasteDialog() {
-    openDialog("Вставити навантаження з Excel", `<p class="help">Скопіюйте в Excel чи Google Таблиці колонки <b>Клас, Предмет, Вчитель, Години</b> (і за потреби <b>Блок, Спарені, Кабінет, Пара</b>) і вставте сюди. Заголовок необов'язковий; з ним колонки можна ставити в будь-якому порядку. Кілька класів — через кому (<code>10-А, 10-Б</code>); групи — кілька вчителів через кому; години — <code>3</code>, <code>1,5</code>, <code>0,5</code>; пара — однакова мітка (<code>ч1</code>) у двох половинках, що чергуються щотижня, або <code>—</code>, якщо другого тижня уроку немає. Нові класи, предмети й вчителі додадуться самі.</p>
+    openDialog("Вставити навантаження з Excel", `<p class="help">Скопіюйте в Excel чи Google Таблиці колонки <b>Клас, Предмет, Вчитель, Години</b> (і за потреби <b>Блок, Здвоєні, Кабінет, Чергування</b>) і вставте сюди. Заголовок необов'язковий; з ним колонки можна ставити в будь-якому порядку. Кілька класів — через кому (<code>10-А, 10-Б</code>); групи — кілька вчителів через кому; години — <code>3</code>, <code>1,5</code>, <code>0,5</code>; чергування — однакова мітка (<code>ч1</code>) у двох половинках, що чергуються щотижня, або <code>—</code>, якщо другого тижня уроку немає. Нові класи, предмети й вчителі додадуться самі.</p>
       <p class="help">Можна вставити й таблицю <b>Вчитель, Предмет, Блок, 1, 2-А, … 11</b> (рядок — вчитель і його предмет, у колонці класу — години; блок необов'язковий). Той самий предмет у класі з однаковими годинами в кількох вчителів — урок за групами; однаковий блок — групи одночасно вчать різні предмети (напр. «Німецька мова та інформатика»); пари «через тиждень» лишаються такі, як налаштовані в планувальнику.</p>
       <textarea id="pasteText" placeholder="Клас&#9;Предмет&#9;Вчитель&#9;Години&#10;5-А&#9;Математика&#9;Гецко Марія Михайлівна&#9;4&#10;7&#9;Інформатика&#9;Остолош В. В., Калинич Л. Ю.&#9;1"></textarea>
       <label class="chk"><input type="checkbox" id="pasteReplace"> замінити все навантаження (інакше — додати)</label>
@@ -1569,16 +1719,16 @@
   }
 
   function nextYearDialog() {
-    openDialog("Чернетка на наступний навчальний рік", `<p>Класи перейдуть на рік вище (5-А → 6-А …), випускники вибувають, додається новий 1 клас. Теперішній проєкт лишиться без змін — чернетка відкриється окремим проєктом, розклад у ній треба буде скласти заново.</p>
+    openDialog("Чернетка на наступний навчальний рік", `<p>Класи перейдуть на рік вище (5-А → 6-А …), випускники вибувають, додається новий 1 клас. Теперішній розклад лишиться без змін: чернетка відкриється окремо, і розклад у ній треба буде скласти заново.</p>
       <ul class="plain help" style="padding-left:1.2em;list-style:disc">
         <li><b>Вчителі</b> переходять разом зі своїми класами: хто вів предмет у 6-А, веде його в 7-А.</li>
         <li><b>Класні керівники</b> лишаються зі своїми класами.</li>
-        <li><b>Години</b> беруться з навчального плану паралелі: майбутній 7 клас отримає предмети й години теперішнього 7-го (інформатика 1 год — як була). Змінити їх можна у вкладці «Навантаження» → «Навчальний план».</li>
+        <li><b>Години</b> беруться з навчального плану паралелі: майбутній 7 клас отримає предмети й години теперішнього 7-го (інформатика 1 год — як була). Змінити їх можна в кроці «Навантаження» → «Години по класах».</li>
         <li>Перехід <b>з 4 у 5 клас</b>: вчителька початкових класів лишається в початковій школі й набирає новий 1 клас (підказка), а 5 клас отримує предметників.</li>
         <li>Нові предмети класу (напр. хімія в 7-му) отримують вчителя з паралелі — це <b>підказки</b>, їх видно жовтим.</li>
       </ul>
       <label class="field" style="max-width:420px;margin-top:10px"><span>Останній клас школи</span><select id="lastGrade"><option value="11">11 — як зараз</option><option value="12">12 — повна загальна середня освіта (10–12 профільні)</option></select></label>
-      <p class="help" style="margin-top:12px">Для профільних 10–12 класів предмети профілю й вибіркові курси вчаться групами — у планувальнику це <b>блоки</b> (вкладка «Класи» → «Профільні групи»).</p>`,
+      <p class="help" style="margin-top:12px">Для профільних 10–12 класів предмети профілю й вибіркові курси вчаться групами — у планувальнику це <b>блоки</b> (крок «Дані» → «Класи» → «Профільні групи»).</p>`,
     [{ label: "Скасувати" }, { label: "Створити чернетку", cls: "primary", action: () => {
       const res = M.promote(P, { lastGrade: Number($("#lastGrade").value) });
       delete res.project.variant; // чернетка наступного року — новий проєкт, не той самий варіант
@@ -1589,14 +1739,14 @@
         `<li>Вчителі перейшли разом з класами: <b>${st.kept}</b> ${plural(st.kept, "рядок", "рядки", "рядків")} навантаження.</li>`,
         st.guessed ? `<li>Підказки (перевірте, видно жовтим): <b>${st.guessed}</b> — нові предмети класів, 5 клас, новий 1 клас.</li>` : "",
         st.empty ? `<li class="bad">Без вчителя: <b>${st.empty}</b>.</li>` : "",
-        `<li>Класні керівники лишилися з класами: ${st.headsKept}.${st.headsSuggested.length ? ` Для ${esc(st.headsSuggested.join(", "))} — підказка.` : ""}${st.headsNeeded.length ? ` <b>Треба вибрати</b>: ${esc(st.headsNeeded.join(", "))} (вкладка «Класи»).` : ""}</li>`,
+        `<li>Класні керівники лишилися з класами: ${st.headsKept}.${st.headsSuggested.length ? ` Для ${esc(st.headsSuggested.join(", "))} — підказка.` : ""}${st.headsNeeded.length ? ` <b>Треба вибрати</b>: ${esc(st.headsNeeded.join(", "))} (розділ «Класи»).` : ""}</li>`,
         ...res.warnings.map((w) => `<li>${esc(w)}</li>`),
       ].filter(Boolean);
       setTimeout(() => openDialog("Чернетку створено", `<p>Класи: ${esc(res.project.classes.map((c) => c.name).join(", "))}.</p><ul class="changes">${items.join("")}</ul>
-        <p class="help">Далі: перевірте години в «Навчальному плані» (змінюються клацанням по клітинці), підказки вчителів у «Списку», потім складіть розклад. Попередній проєкт — у меню «Файл → Проєкти в браузері».</p>`,
+        <p class="help">Далі: перевірте години по класах, потім підказки вчителів у «Списку» і складайте розклад. Попередній розклад є в меню «Файл» → «Розклади в цьому браузері».</p>`,
       [{ label: "Що врахувати", action: () => { ui.tab = "curriculum"; saveUi(); render(); window.scrollTo(0, 0); } },
         { label: "Підказки вчителів", action: () => { ui.tab = "load"; ui.loadView = "list"; ui.lf = { cls: "", teacher: "", q: "", none: false, auto: true }; saveUi(); render(); } },
-        { label: "Відкрити навчальний план", cls: "primary", action: () => { ui.tab = "load"; ui.loadView = "plan"; saveUi(); render(); } }]), 60);
+        { label: "Перевірити години", cls: "primary", action: () => { ui.tab = "load"; ui.loadView = "plan"; saveUi(); render(); } }]), 60);
     } }]);
   }
 
@@ -1618,17 +1768,17 @@
   function projectsDialog() {
     const draw = () => {
       const list = listProjects();
-      return `<label class="field"><span>Назва поточного проєкту</span><input type="text" id="pnameInput" value="${esc(P.name)}"></label>
-        <h3 style="margin:16px 0 8px">У цьому браузері</h3>
+      return `<label class="field"><span>Назва відкритого розкладу</span><input type="text" id="pnameInput" value="${esc(P.name)}"></label>
+        <h3 style="margin:16px 0 8px">Усі розклади в цьому браузері</h3>
         <table class="data"><tbody>${list.map((x) => `<tr><td>${x.id === curId ? "<b>" + esc(x.name) + "</b> <span class='tag blue'>відкрито</span>" : esc(x.name)}<div class="small muted">${esc(new Date(x.updated).toLocaleString("uk-UA"))}</div></td><td class="nowrap" style="text-align:right">${x.id === curId ? "" : `<button class="btn small" type="button" data-pa="open" data-id="${esc(x.id)}">Відкрити</button> `}<button class="btn small" type="button" data-pa="copy" data-id="${esc(x.id)}">Копія</button> ${x.id === curId ? "" : `<button class="btn small danger" type="button" data-pa="del" data-id="${esc(x.id)}">Видалити</button>`}</td></tr>`).join("")}</tbody></table>
-        <p class="help" style="margin-top:10px">Проєкти зберігаються лише в цьому браузері на цьому комп'ютері. Щоб не втратити роботу або передати колезі, збережіть файл (Файл → Зберегти у файл).</p>`;
+        <p class="help" style="margin-top:10px">Вони є лише на цьому комп'ютері. Щоб відкрити розклад деінде або показати колезі, натисніть «Зберегти» вгорі.</p>`;
     };
-    openDialog("Проєкти", draw(), [{ label: "Готово", cls: "primary", action: () => { const v = $("#pnameInput").value.trim(); if (v && v !== P.name) change(() => { P.name = v; }, "tt"); } }], (d) => {
+    openDialog("Розклади в цьому браузері", draw(), [{ label: "Готово", cls: "primary", action: () => { const v = $("#pnameInput").value.trim(); if (v && v !== P.name) change(() => { P.name = v; }, "tt"); } }], (d) => {
       d.querySelector(".db").onclick = (e) => {
         const b = e.target.closest("[data-pa]");
         if (!b) return;
         const id = b.dataset.id, raw = id === curId ? JSON.stringify(P) : store.get(K_P(id));
-        if (!raw) { toast("Проєкт не знайдено"); return; }
+        if (!raw) { toast("Розклад не знайдено"); return; }
         if (b.dataset.pa === "open") { closeDialog(); openProject(JSON.parse(raw), id); }
         else if (b.dataset.pa === "copy") { const p = JSON.parse(raw); p.name += " (копія)"; delete p.variant; closeDialog(); openProject(p); toast("Створено копію"); }
         else if (b.dataset.pa === "del") { store.del(K_P(id)); store.set(K_LIST, JSON.stringify(listProjects().filter((x) => x.id !== id))); d.querySelector(".db").innerHTML = draw(); }
@@ -1822,8 +1972,8 @@
         : x.saved !== cur.saved ? `<button class="btn small" type="button" data-va="open" data-i="${i}" title="Хтось зберіг новішу версію">Відкрити новішу</button> ` : "";
       return `<tr><td><b>${esc(x.name || "без назви")}</b> ${tags.join(" ")}${meta}<div class="small">${esc(summaryText(x.summary))}</div></td><td class="nowrap" style="text-align:right">${open}${del}</td></tr>`;
     }).join("");
-    openDialog("Варіанти розкладу", `<p class="help">Варіанти зберігаються в репозиторії сайту зашифрованими (окрема гілка <code>${esc(VS.variantsBranch)}</code>, сайт її не використовує) — відкрити їх можуть лише ті, хто знає пароль. Розклад на сайті змінюється тільки після «Опублікувати на сайті».</p>
-      ${items.length ? `<table class="data" style="margin-top:8px"><tbody>${rows}</tbody></table>` : `<p style="margin-top:10px">Збережених варіантів ще немає. Складіть розклад і натисніть «Зберегти» вгорі.</p>`}`,
+    openDialog("Збережені варіанти", `<p class="help">Збережені розклади. Відкрити їх можуть лише ті, хто знає спільний пароль. На сайті розклад змінюється тільки після «Опублікувати на сайті».</p>
+      ${items.length ? `<table class="data" style="margin-top:8px"><tbody>${rows}</tbody></table>` : `<p style="margin-top:10px">Збережених варіантів ще немає. Щоб зберегти перший, натисніть «Зберегти» вгорі сторінки.</p>`}`,
       [...(items.length + (P && placedCount() ? 1 : 0) >= 2 ? [{ label: "Порівняти…", action: () => { compareDialog(items); return false; } }] : []),
         { label: "Змінити пароль…", action: () => { changePasswordDialog(); return false; } },
         { label: "Забути пароль тут", action: () => { VS.forget(); toast("Пароль варіантів забуто на цьому комп'ютері"); } },
@@ -2046,42 +2196,21 @@
 
   function fileMenu(anchor) {
     const items = [];
-    if (VS) {
-      if (P) items.push({ label: "Зберегти варіант (Ctrl+S)", action: () => saveVariant(false) }, { label: "Зберегти як новий варіант…", action: () => saveVariant(true) });
-      items.push({ label: "Варіанти розкладу…", action: variantsDialog }, { label: "Порівняти варіанти…", action: () => compareDialog(null) });
-      if (P) items.push({ label: "Опублікувати на сайті…", action: publishDialog });
-      items.push("-");
-    }
-    items.push(
-      { label: "Новий проєкт з даних сайту", action: importSite },
-      { label: "Відкрити файл проєкту…", action: () => $("#fileInput").click() },
-    );
-    if (P) items.push({ label: "Зберегти у файл", action: () => { const { variant, ...rest } = P; download(`${safeName(P.name)}.json`, JSON.stringify(rest, null, 1)); } });
-    items.push("-");
-    if (P) items.push({ label: "Проєкти в браузері…", action: projectsDialog }, { label: "Наступний навчальний рік…", action: nextYearDialog });
-    items.push({ label: "Порожній проєкт", action: () => openProject(M.newProject("Новий розклад")) });
-    if (VS) items.push("-", { label: "Журнал замін ↗", action: () => window.open("../zaminy/", "_blank", "noopener") });
+    if (P) items.push({ label: "На сайт і друк…", action: () => goTab("publish") }, "-");
+    if (VS) items.push({ label: "Збережені варіанти…", action: variantsDialog });
+    if (P) items.push({ label: "Розклади в цьому браузері…", action: projectsDialog });
+    items.push({ label: "Відкрити з файлу…", action: () => $("#fileInput").click() }, "-",
+      { label: "Новий розклад з даних сайту", action: importSite });
+    if (P) items.push({ label: "Наступний навчальний рік…", action: nextYearDialog });
+    items.push({ label: "Новий порожній розклад", action: () => { openProject(M.newProject("Новий розклад")); goTab("classes"); } });
     openMenu(anchor, items);
   }
+  const saveFile = () => { const { variant, ...rest } = P; download(`${safeName(P.name)}.json`, JSON.stringify(rest, null, 1)); };
   const safeName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim() || "rozklad";
-
-  function exportMenu(anchor) {
-    openMenu(anchor, [
-      ...(VS ? [{ label: "Опублікувати на сайті…", action: publishDialog }] : []),
-      { label: "Завантажити файл data/rozklad.json…", action: exportSiteDialog },
-      { label: "Excel: розклад класів (.csv)", action: () => download(`${safeName(P.name)} — класи.csv`, M.toCSVClasses(P, C, slots), "text/csv") },
-      { label: "Excel: розклад вчителів (.csv)", action: () => download(`${safeName(P.name)} — вчителі.csv`, M.toCSVTeachers(P, C, slots), "text/csv") },
-      "-",
-      { label: "Друк: зведений розклад", action: () => printDialog("overview") },
-      { label: "Друк: кожен клас окремо", action: () => printDialog("classes") },
-      { label: "Друк: кожен вчитель окремо", action: () => printDialog("teachers") },
-      { label: "Друк: зведена по вчителях", action: () => printDialog("matrix") },
-    ]);
-  }
 
   function exportSiteDialog() {
     const json = JSON.stringify(M.toRozklad(P, C, slots), null, 2) + "\n";
-    openDialog("Розклад на сайт", `<ol class="plain help" style="padding-left:1.3em">
+    openDialog("Файл розкладу для сайту", `<p>Зазвичай цей файл не потрібен: кнопка «Опублікувати на сайті» робить усе сама. Він знадобиться, якщо публікація не працює.</p><ol class="plain help" style="padding-left:1.3em">
         <li>Завантажте файл <code>rozklad.json</code> (кнопка нижче).</li>
         <li>На GitHub відкрийте репозиторій сайту → папка <code>data</code> → <b>Add file → Upload files</b>, перетягніть файл і натисніть <b>Commit changes</b> (старий файл заміниться). Або відкрийте <code>data/rozklad.json</code> → олівець ✎ → вставте скопійований текст → Commit.</li>
         <li>За кілька хвилин сайт сам оновить розклад класів, розклад кожного вчителя й календарі. Дрібні правки потім можна робити в адмін-панелі (Розклад уроків).</li>
@@ -2095,9 +2224,9 @@
   const signName = (full) => { const w = String(full || "").trim().split(/\s+/); return w.length >= 2 ? `${w[1]} ${w[0].toLocaleUpperCase("uk-UA")}` : String(full || ""); };
   function printDialog(kind) {
     const pr = P.settings.print;
-    const school = pr.school || ($(".brand span") || {}).textContent || "";
+    const school = pr.school || ($(".adm .brand span") || {}).textContent || "";
     const director = pr.director || signName(P.site.director);
-    const what = { overview: "зведений розклад", classes: "розклад кожного класу", teachers: "розклад кожного вчителя", matrix: "зведена по вчителях" }[kind];
+    const what = { overview: "усі класи разом", classes: "кожен клас окремо", teachers: "кожен вчитель окремо", matrix: "усі вчителі разом" }[kind];
     openDialog(`Друк: ${what}`, `<label class="chk"><input type="checkbox" id="prApprove" ${pr.approve ? "checked" : ""}> Гриф «ЗАТВЕРДЖУЮ» на кожній сторінці</label>
       <div class="grid2" style="gap:10px;margin-top:10px">
         <label class="field"><span>Назва закладу (угорі сторінки)</span><input id="prSchool" value="${esc(school)}"></label>
@@ -2105,7 +2234,7 @@
         <label class="field"><span>Посада</span><input id="prPosition" value="${esc(pr.position)}"></label>
         <label class="field"><span>Ім'я та ПРІЗВИЩЕ</span><input id="prDirector" value="${esc(director)}" placeholder="Яна СНЬОЗИК"></label>
       </div>
-      <p class="help" style="margin-top:10px">Дату й підпис ставлять від руки. Налаштування запам'ятовуються в цьому проєкті.</p>`,
+      <p class="help" style="margin-top:10px">Дату й підпис ставлять від руки. Налаштування запам'ятаються для цього розкладу.</p>`,
     [{ label: "Скасувати" }, { label: "Друкувати", cls: "primary", action: () => {
       const v = (id) => $(id).value.trim();
       const next = { approve: $("#prApprove").checked, school: v("#prSchool"), position: v("#prPosition") || "Директор", director: v("#prDirector"), title: v("#prTitle") === P.name ? "" : v("#prTitle") };
@@ -2169,9 +2298,7 @@
   $("#tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");
     if (!b) return;
-    ui.tab = b.dataset.tab; sel = null; hints = null;
-    render();
-    window.scrollTo({ top: 0 });
+    goTab(b.dataset.tab);
   });
   $("#filemenu").addEventListener("click", (e) => fileMenu(e.currentTarget));
   $("#pname").addEventListener("click", () => P && projectsDialog());
@@ -2224,18 +2351,30 @@
       case "open-file": $("#fileInput").click(); break;
       case "open-variants": variantsDialog(); break;
       case "new-empty": openProject(M.newProject("Новий розклад")); ui.tab = "classes"; render(); break;
-      case "open-saved": { const raw = store.get(K_P(a.dataset.id)); if (raw) openProject(JSON.parse(raw), a.dataset.id); else toast("Проєкт не знайдено"); break; }
-      case "solve": solve("new"); break;
+      case "open-saved": { const raw = store.get(K_P(a.dataset.id)); if (raw) openProject(JSON.parse(raw), a.dataset.id); else toast("Розклад не знайдено"); break; }
+      case "solve":
+        if (!placedCount()) solve("new");
+        else ask("Скласти заново?", "Програма розставить усі уроки з нуля, на місці лишаться тільки закріплені. Якщо теперішній розклад загалом підходить, натисніть натомість «Покращити».", "Скласти заново").then((ok) => ok && solve("new"));
+        break;
       case "improve": solve("improve"); break;
       case "stop": stopSolve(false); toast("Зупиняю… буде збережено найкраще знайдене"); break;
-      case "export": exportMenu(a); break;
       case "view": ui.view = a.dataset.view; sel = null; hints = null; render(); break;
       case "open-class": ui.view = "class"; ui.cls = a.dataset.id; sel = null; render(); break;
       case "open-teacher": ui.tab = "timetable"; ui.view = "teacher"; ui.teacher = a.dataset.id; sel = null; render(); break;
       case "lock": toggleLock(); break;
       case "lock-classes": lockClassesDialog(); break;
       case "unsel": sel = null; hints = null; render(); break;
-      case "tab": ui.tab = a.dataset.tab; render(); break;
+      case "tab": goTab(a.dataset.tab); break;
+      case "load-plan": ui.loadView = "plan"; goTab("load"); break;
+      case "save": saveVariant(false); break;
+      case "save-as": saveVariant(true); break;
+      case "compare": compareDialog(null); break;
+      case "publish": publishDialog(); break;
+      case "print-overview": case "print-classes": case "print-teachers": case "print-matrix": printDialog(act.slice(6)); break;
+      case "csv-classes": download(`${safeName(P.name)} — класи.csv`, M.toCSVClasses(P, C, slots), "text/csv"); break;
+      case "csv-teachers": download(`${safeName(P.name)} — вчителі.csv`, M.toCSVTeachers(P, C, slots), "text/csv"); break;
+      case "save-file": saveFile(); break;
+      case "site-file": exportSiteDialog(); break;
       case "goto": {
         ui.tab = a.dataset.tab;
         if (a.dataset.tab === "load") ui.lf = { cls: a.dataset.cls || "", teacher: "", q: "", none: a.dataset.filter === "noteacher", auto: false };
@@ -2327,6 +2466,8 @@
     }
   });
 
+  main.addEventListener("toggle", (e) => { const k = e.target.dataset && e.target.dataset.help; if (k) { ui.help[k] = e.target.open; saveUi(); } }, true);
+
   main.addEventListener("change", (e) => {
     const t = e.target;
     const act = t.dataset.act;
@@ -2348,7 +2489,7 @@
       return;
     }
     if (t.dataset.pc) { planEdit(t); return; }
-    if (act === "cl-site") { clubsChange((D) => { D.inSchedule = t.checked; }, t.checked ? "Блок буде на сайті після «Опублікувати на сайті»" : "Блок зникне з сайту після «Опублікувати на сайті»"); return; }
+    if (act === "cl-site") { clubsChange((D) => { D.inSchedule = t.checked; }, t.checked ? "Блок з'явиться на сайті після «Опублікувати гуртки»" : "Блок зникне з сайту після «Опублікувати гуртки»"); return; }
     if (t.dataset.cl) {
       const ci = Number(t.closest("tr").dataset.ci), f = t.dataset.cl, v = t.value.trim();
       clubsChange((D) => { const c = D.items[ci]; if (!c) return; if (f === "perWeek" || f === "minutes") c[f] = Number(v) || 0; else if (f === "title") { if (v) c.title = v; } else c[f] = v; });

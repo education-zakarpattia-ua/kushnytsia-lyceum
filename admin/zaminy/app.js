@@ -293,7 +293,7 @@
   }
 
   function topBar() {
-    const seg = `<div class="seg" role="group" aria-label="Розділ"><button type="button" data-act="view" data-view="day" aria-pressed="${ui.view === "day"}">Заміни на день</button><button type="button" data-act="view" data-view="journal" aria-pressed="${ui.view === "journal"}">Журнал</button></div>`;
+    const seg = `<div class="seg" role="group" aria-label="Розділ"><button type="button" data-act="view" data-view="day" aria-pressed="${ui.view === "day"}">Заміни на день</button><button type="button" data-act="view" data-view="journal" aria-pressed="${ui.view === "journal"}">Облік за місяць</button></div>`;
     if (ui.view === "journal") {
       const per = ui.mode === "month"
         ? `<div class="monthpick"><button class="btn icon" type="button" data-act="month-prev" aria-label="Попередній місяць">‹</button><b>${esc(cap(Z.monthName(ui.month)))}</b><button class="btn icon" type="button" data-act="month-next" aria-label="Наступний місяць">›</button></div>`
@@ -304,22 +304,24 @@
     const rel = d === today ? "сьогодні" : d === Z.addDays(today, 1) ? "завтра" : d === Z.addDays(today, -1) ? "учора" : "";
     return `<section class="panel daybar"><div class="row">${seg}
       <div class="datepick"><button class="btn icon" type="button" data-act="prev" title="Попередній навчальний день" aria-label="Попередній навчальний день">‹</button><input type="date" id="date" value="${d}" aria-label="Дата"><button class="btn icon" type="button" data-act="next" title="Наступний навчальний день" aria-label="Наступний навчальний день">›</button></div>
-      <div class="dinfo"><b>${esc(cap(Z.dateLong(d)))}</b>${rel ? ` <span class="tag blue">${rel}</span>` : ""}${school && v && Z.hasVariants(T) ? ` <span class="muted">· варіант ${v}</span>` : ""}${!school ? ` <span class="tag red">${esc(Z.holidayName(T, d) || "уроків немає")}</span>` : ""}${school && Z.shortDay(T, d) ? ` <span class="tag amber">скорочені уроки</span>` : ""}</div>
+      <div class="dinfo"><b>${esc(cap(Z.dateLong(d)))}</b>${rel ? ` <span class="tag blue">${rel}</span>` : ""}${school && v && Z.hasVariants(T) ? ` <span class="muted" title="Уроки, що чергуються через тиждень">· тиждень за варіантом ${v}</span>` : ""}${!school ? ` <span class="tag red">${esc(Z.holidayName(T, d) || "уроків немає")}</span>` : ""}</div>
       ${d !== today && Z.isSchoolDay(T, today) ? `<button class="btn small ghost" type="button" data-act="goto" data-date="${today}">Сьогодні</button>` : ""}
-      ${school ? `<button class="btn small${Z.shortDay(T, d) ? " on" : ""}" type="button" data-act="short" aria-pressed="${!!Z.shortDay(T, d)}" title="Скорочені уроки цього дня: на сайті — скорочені дзвінки й попередження">⏱ Скорочені уроки</button>` : ""}
+      ${school ? `<button class="btn small${Z.shortDay(T, d) ? " on" : ""}" type="button" data-act="short" aria-pressed="${!!Z.shortDay(T, d)}" title="Скорочені уроки цього дня: на сайті будуть скорочені дзвінки й попередження">⏱ ${Z.shortDay(T, d) ? "Уроки скорочені" : "Скорочені уроки…"}</button>` : ""}
     </div></section>`;
   }
 
+  // День — три кроки: хто відсутній → хто замінить → зберегти й роздрукувати
   function dayView() {
     const d = ui.date;
-    const notice = !VS.isOpen() ? `<div class="issue warn" style="margin-bottom:16px"><span class="dot"></span><span>Пароль для журналу замін ще не створено — його попросять під час першого збереження.</span></div>` : "";
     if (!Z.isSchoolDay(T, d)) {
       const nx = Z.nextSchoolDay(T, d, 1);
-      return notice + `<section class="panel"><p>${esc(Z.holidayName(T, d) || "Цього дня уроків немає")}: уроків за розкладом немає.${nx ? ` <button class="btn small" type="button" data-act="goto" data-date="${nx}">Найближчий навчальний день: ${esc(Z.dateLong(nx))}</button>` : ""}</p></section>` + absencesPanel(d, null);
+      return `<section class="panel"><p>${esc(Z.holidayName(T, d) || "Цього дня уроків немає")}: уроків за розкладом немає.${nx ? ` <button class="btn small" type="button" data-act="goto" data-date="${nx}">Найближчий навчальний день: ${esc(Z.dateLong(nx))}</button>` : ""}</p></section>${absencesPanel(d, null)}${isDirty() || sitePending() ? savePanel([], [], 0) : ""}`;
     }
     const plan = Z.dayPlan(T, d), rows = Z.rowsFor(ctx, J, d, plan), issues = Z.check(ctx, J, d, plan, rows);
-    return notice + `<div class="cols"><div>${absencesPanel(d, plan)}${rowsPanel(d, plan, rows)}${dayGridPanel(plan, rows)}</div><aside>${docsPanel(rows)}${checkPanel(issues)}${freePanel(d, plan, rows)}${monthMini(d)}</aside></div>`;
+    return `<div class="cols"><div>${absencesPanel(d, plan)}${rowsPanel(d, plan, rows)}${savePanel(rows, issues, 3)}${dayGridPanel(plan, rows)}</div><aside>${freePanel(d, plan, rows)}${monthMini(d)}</aside></div>`;
   }
+  // заголовок кроку: номер, що зробити, стан, кнопка
+  const stepHead = (n, title, note, btn) => `<div class="ph2">${n ? `<i class="stepn">${n}</i>` : ""}<h2>${title}</h2>${note ? `<span class="muted">${note}</span>` : ""}<span class="spacer"></span>${btn || ""}</div>`;
 
   function rangeText(a) {
     const r = a.from === a.to ? Z.dateShort(a.from) : `${Z.dateShort(a.from)} – ${Z.dateShort(a.to)}`;
@@ -332,15 +334,16 @@
       return `<div class="absrow"><div><b>${esc(a.t)}</b><div class="small muted">${esc(rangeText(a))}${a.why ? ` · ${esc(a.why)}` : ""}${plan ? ` · цього дня ${n ? `${n} ${plural(n, "урок", "уроки", "уроків")}` : "уроків за розкладом немає"}` : ""}</div></div>
         <span class="absbtns"><button class="btn small" type="button" data-act="edit-abs" data-id="${esc(a.id)}">Змінити</button><button class="btn small ghost" type="button" data-act="del-abs" data-id="${esc(a.id)}">Прибрати</button></span></div>`;
     }).join("");
-    return `<section class="panel"><div class="ph2"><h2>Відсутні</h2><span class="spacer"></span><button class="btn${list.length ? "" : " primary"}" type="button" data-act="add-abs">+ Відсутній вчитель</button></div>
-      ${list.length ? `<div class="abslist">${rows}</div>` : `<p class="muted">Нікого не позначено. Додайте відсутнього вчителя — тут з'являться його уроки з підказками, хто може замінити.</p>`}</section>`;
+    return `<section class="panel">${stepHead(plan ? 1 : 0, "Хто відсутній", "", `<button class="btn${list.length ? "" : " primary"}" type="button" data-act="add-abs">+ Відсутній вчитель</button>`)}
+      ${list.length ? `<div class="abslist">${rows}</div>` : `<p class="muted">${plan ? "Додайте відсутніх, і нижче з'являться їхні уроки з підказками, хто може замінити." : "На цей день нікого не позначено."}</p>`}</section>`;
   }
 
   function rowsPanel(d, plan, rows) {
-    if (!rows.length) return J.absences.some((a) => d >= a.from && d <= a.to) ? `<section class="panel"><h2>Уроки на заміну</h2><p class="muted">У відсутніх цього дня уроків за розкладом немає.</p></section>` : "";
+    const away = J.absences.some((a) => d >= a.from && d <= a.to);
+    if (!rows.length) return `<section class="panel${away ? "" : " later"}">${stepHead(2, "Хто замінить")}<p class="muted">${away ? "У відсутніх цього дня уроків за розкладом немає." : "Тут будуть уроки відсутніх і вчителі, які вільні в цей час."}</p></section>`;
     const open = rows.filter((r) => !r.item).length;
-    return `<section class="panel"><div class="ph2"><h2>Уроки на заміну</h2><span class="muted">${rows.length - open} з ${rows.length} ${plural(rows.length, "уроку", "уроків", "уроків")} розв'язано</span><span class="spacer"></span>
-      <button class="btn${open ? " primary" : ""}" type="button" data-act="auto" ${open ? "" : "disabled"} title="Для кожного уроку без заміни обрати найкращого вільного вчителя">Підібрати автоматично</button></div>
+    return `<section class="panel">${stepHead(2, "Хто замінить", open ? `залишилося ${open} з ${rows.length} ${plural(rows.length, "уроку", "уроків", "уроків")}` : `усі уроки розподілено (${rows.length})`,
+      `<button class="btn${open ? " primary" : ""}" type="button" data-act="auto" ${open ? "" : "disabled"} title="Для кожного уроку без заміни програма вибере найкращого вільного вчителя">Підібрати автоматично</button>`)}
       <div class="srows">${rows.map((r) => rowHTML(r, plan)).join("")}</div></section>`;
   }
   function edgeHint(r, plan) {
@@ -352,8 +355,8 @@
     return "";
   }
   function optText(c) {
-    const plus = c.why.filter((w) => w.ok).map((w) => w.t).slice(0, 2).join(", ");
-    return `${short(c.t)} — ${plus || "вільний"}${c.why.some((w) => !w.ok) ? " ⚠" : ""}`;
+    const some = (ok) => c.why.filter((w) => !!w.ok === ok).map((w) => w.t).slice(0, 2).join(", ");
+    return `${short(c.t)} — ${some(true) || "вільний"}${some(false) ? ` (${some(false)})` : ""}`;
   }
   function rowHTML(r, plan) {
     const it = r.item, bell = Z.bellsOn(T, ui.date)[r.n - 1];
@@ -367,7 +370,7 @@
       (top.length ? `<optgroup label="Рекомендовано">${top.map(opt).join("")}</optgroup>` : "") +
       (rest.length ? `<optgroup label="Інші вільні (${rest.length})">${rest.map(opt).join("")}</optgroup>` : "") +
       `<optgroup label="Інше"><option value="__x" ${val === "__x" ? "selected" : ""}>Урок не проводиться</option></optgroup>`;
-    const why = cur ? cur.why.map((w) => `<span class="tag ${w.ok ? "green" : "red"}">${esc(w.t)}</span>`).join("") : "";
+    const why = cur ? cur.why.map((w) => `<span class="tag ${w.ok ? "green" : ""}">${esc(w.t)}</span>`).join("") : "";
     const hint = !it ? edgeHint(r, plan) : "";
     const subj = it && it.t && (!cur || !["same", "fach"].includes(cur.q)) ? subjectSelect(r, it) : "";
     const label = `Хто замінює: ${r.n} урок, ${r.cn}, ${r.part || r.s}`;
@@ -377,7 +380,7 @@
         <div class="small muted">${esc(short(r.was))}${r.part && r.part !== r.s ? ` · ${esc(r.s)}` : ""}${r.grp.length ? ` · група; інша група — ${esc(r.grp.map(short).join(", "))}` : ""}${r.joint.length ? " · спільний урок кількох класів" : ""}${r.room ? ` · ${/^\d/.test(r.room) ? "каб. " : ""}${esc(r.room)}` : ""}</div>
         ${hint ? `<div class="small hint">${esc(hint)}</div>` : ""}</div>
       <div class="who"><select data-act="pick" data-key="${esc(r.key)}" aria-label="${esc(label)}">${options}</select>
-        ${it && it.auto ? `<div><span class="tag">підібрано автоматично — перевірте</span></div>` : ""}
+        ${it && it.auto ? `<div><span class="tag blue">підібрано автоматично, перевірте</span></div>` : ""}
         ${why ? `<div class="why">${why}</div>` : ""}${subj}
         ${it ? `<input class="note" type="text" data-act="note" data-key="${esc(r.key)}" value="${esc(it.note || "")}" maxlength="200" placeholder="Примітка, напр. «у кабінеті 12»" aria-label="Примітка">` : ""}</div>
     </div>`;
@@ -417,34 +420,34 @@
       <div class="legend" style="margin-top:10px"><span><i class="l-sub"></i>заміна</span><span><i class="l-x"></i>не проводиться</span><span><i class="l-open"></i>без заміни</span></div>
       <div class="dgwrap"><table class="dg">${h}</tbody></table></div></details>`;
   }
-  function checkPanel(issues) {
-    return `<section class="panel"><h3>Перевірка</h3><div class="issues">${issues.length ? issues.map((x) => `<div class="issue ${x.level}"><span class="dot"></span><span>${esc(x.text)}${x.key ? ` <button class="lnk" type="button" data-act="rm-item" data-key="${esc(x.key)}">Прибрати</button>` : ""}</span></div>`).join("")
-      : `<div class="issue ok"><span class="dot"></span><span>Накладок немає${J.absences.some((a) => ui.date >= a.from && ui.date <= a.to) ? ", усі уроки розв'язано" : ""}.</span></div>`}</div></section>`;
-  }
-  function docsPanel(rows) {
-    const dirty = isDirty(), pend = sitePending();
-    return `<section class="panel sitebox"><h3>Журнал і документи</h3>
-      <p class="${dirty || pend ? "" : "muted"}">${dirty ? "Є незбережені зміни." : pend ? "Журнал збережено, але сайт ще не оновлено." : base.saved ? `Журнал збережено ${esc(when(base.saved))}.` : "Записів ще немає."}</p>
-      <div class="row"><button class="btn primary" type="button" data-act="save" ${busy || (!dirty && !pend) ? "disabled" : ""}>Зберегти</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn" type="button" data-act="doc-day" ${rows.length ? "" : "disabled"}>Друк і Word: заміни на день</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn" type="button" data-act="share" ${rows.some((r) => r.item) ? "" : "disabled"}>Текст для месенджера</button></div>
-      <p class="help small" style="margin-top:10px">Журнал бачать лише адміністратори (у репозиторії він зашифрований). Показ замін на сайті: <b>${J.settings.site ? "увімкнено" : "вимкнено"}</b> · <button class="lnk" type="button" data-act="site">змінити</button></p></section>`;
+  function savePanel(rows, issues, n) {
+    const dirty = isDirty(), pend = sitePending(), some = rows.length || issues.length;
+    const state = dirty ? ["warn", "Є незбережені зміни."] : pend ? ["warn", "Журнал збережено, але сайт ще не оновлено. Натисніть «Зберегти» ще раз."] : base.saved ? ["ok", `Журнал збережено ${esc(when(base.saved))}.`] : ["", "У журналі ще немає записів."];
+    const check = issues.length ? issues.map((x) => `<div class="issue ${x.level}"><span class="dot"></span><span>${esc(x.text)}${x.key ? ` <button class="lnk" type="button" data-act="rm-item" data-key="${esc(x.key)}">Прибрати</button>` : ""}</span></div>`).join("")
+      : rows.length ? `<div class="issue ok"><span class="dot"></span><span>Накладок немає, усі уроки розподілено.</span></div>` : "";
+    return `<section class="panel${some || dirty || pend ? "" : " later"}">${stepHead(n, "Зберегти й роздрукувати")}
+      ${check ? `<div class="issues" style="margin-bottom:12px">${check}</div>` : ""}
+      <p class="state ${state[0]}"><i></i>${state[1]}</p>
+      <div class="row"><button class="btn primary" type="button" data-act="save" ${busy || (!dirty && !pend) ? "disabled" : ""}>Зберегти</button>
+        <button class="btn" type="button" data-act="doc-day" ${rows.length ? "" : "disabled"} title="Документ «Заміни уроків» на цей день: надрукувати або завантажити Word">Друк і Word…</button>
+        <button class="btn" type="button" data-act="share" ${rows.some((r) => r.item) ? "" : "disabled"} title="Готовий список замін для групи вчителів у Viber чи Telegram">Текст для вчителів…</button></div>
+      <p class="help small" style="margin:12px 0 0">Журнал бачать лише ті, хто знає спільний пароль. ${VS.isOpen() ? "" : "Під час першого збереження програма попросить придумати його. "}На сайті заміни <b>${J.settings.site ? "показуються" : "не показуються"}</b>. <button class="lnk" type="button" data-act="site">Змінити</button></p></section>`;
   }
   // хто з вчителів вільний на вибраному уроці цього дня
   function freePanel(d, plan, rows) {
     const maxN = Math.max(1, ...plan.cls.map((c) => c.lessons.length));
     if (!ui.freeN || ui.freeN > maxN) ui.freeN = (rows.find((r) => !r.item) || rows[0] || { n: 1 }).n;
     const n = ui.freeN, bell = Z.bellsOn(T, d)[n - 1], list = Z.freeAt(ctx, J, d, n, plan);
-    const li = (f) => `<li><b>${esc(short(f.t))}</b> <span class="muted small">${esc(f.subjects.slice(0, 2).join(", "))}</span> ${f.win ? '<span class="tag green">вікно</span>' : f.here ? '<span class="tag blue">у ліцеї</span>' : '<span class="tag">уроків немає</span>'}</li>`;
+    const li = (f) => `<li><span><b>${esc(short(f.t))}</b> <span class="muted small">${esc(f.subjects.slice(0, 2).join(", "))}</span></span>${f.win ? '<span class="tag green">вікно</span>' : f.here ? '<span class="tag blue">у ліцеї</span>' : '<span class="tag">уроків немає</span>'}</li>`;
     return `<section class="panel"><h3>Хто вільний</h3>
       <div class="seg wrap freeseg" role="group" aria-label="Урок">${Array.from({ length: maxN }, (_, i) => `<button type="button" data-act="free" data-n="${i + 1}" aria-pressed="${i + 1 === n}">${i + 1}</button>`).join("")}</div>
-      <p class="small muted" style="margin:8px 0">${n} урок${bell ? ` (${esc(bell[0])}–${esc(bell[1])})` : ""}: вільних вчителів — ${list.length}</p>
+      <p class="small muted" style="margin:8px 0">${n}-й урок${bell ? ` (${esc(bell[0])}–${esc(bell[1])})` : ""}: вільних вчителів ${list.length}</p>
       <ul class="plain freelist">${list.map(li).join("")}</ul></section>`;
   }
   function monthMini(d) {
     const ym = d.slice(0, 7), its = J.items.filter((i) => i.d.slice(0, 7) === ym);
     const sub = its.filter((i) => i.t).length, x = its.filter((i) => i.x).length;
-    return `<section class="panel"><h3>${esc(cap(Z.monthName(ym)))}</h3><p class="muted">${its.length ? `Замін: ${sub}${x ? `, уроків не проводилося: ${x}` : ""}.` : "Замін цього місяця ще немає."}</p><button class="btn small" type="button" data-act="journal-month">Журнал за місяць</button></section>`;
+    return `<section class="panel"><h3>${esc(cap(Z.monthName(ym)))}</h3><p class="muted">${its.length ? `Замін: ${sub}${x ? `, уроків не проводилося: ${x}` : ""}.` : "Замін цього місяця ще немає."}</p><button class="btn small" type="button" data-act="journal-month">Облік за місяць</button></section>`;
   }
 
   // ---------- журнал за період ----------
@@ -455,8 +458,9 @@
     const [from, to] = period();
     const R = Z.periodReport(ctx, J, from, to);
     const tot = R.lines.reduce((a, l) => { if (l.x) a.x++; else if (l.open) a.open++; else a.sub += l.h; return a; }, { sub: 0, x: 0, open: 0 });
-    const head = `<div class="ph2"><h2>Журнал обліку пропущених і заміщених уроків</h2><span class="muted">${esc(Z.periodName(from, to))}</span><span class="spacer"></span>
-      <button class="btn primary" type="button" data-act="doc-journal" ${R.lines.length ? "" : "disabled"}>Друк і Word</button><button class="btn" type="button" data-act="csv" ${R.lines.length ? "" : "disabled"}>Excel (.csv)</button></div>`;
+    const head = `<div class="ph2"><h2>Облік замін</h2><span class="muted">${esc(Z.periodName(from, to))}</span><span class="spacer"></span>
+      <button class="btn primary" type="button" data-act="doc-journal" ${R.lines.length ? "" : "disabled"}>Друк і Word…</button><button class="btn" type="button" data-act="csv" ${R.lines.length ? "" : "disabled"}>Excel (.csv)</button></div>
+      <p class="muted">Хто, коли й кого замінив, та скільки годин провів. Друкується як «Журнал обліку пропущених і заміщених уроків».</p>`;
     if (!R.lines.length) return `<section class="panel">${head}<p class="muted">За цей період записів немає.</p></section>`;
     const ppl = R.people.filter((p) => p.subbed || p.missed);
     return `<section class="panel">${head}
@@ -493,7 +497,7 @@
       }
     };
     walk(staff || {});
-    return { school: (($(".brand span") || {}).textContent || "").trim(), approve: true, dirPos: "Директор", dirName: signName(dir), seal: true, signPos: depPos, signName: signName(dep), sigCol: true };
+    return { school: (($(".adm .brand span") || {}).textContent || "").trim(), approve: true, dirPos: "Директор", dirName: signName(dir), seal: true, signPos: depPos, signName: signName(dep), sigCol: true };
   }
   function docSettings() { let s = null; try { s = JSON.parse(store.get(K_DOC) || "null"); } catch (e) { s = null; } return Object.assign(docDefaults(), s || {}); }
   function docDialog(kind) {
@@ -671,7 +675,7 @@
   }
   function auto() {
     const r = Z.autoAssign(ctx, J, ui.date);
-    if (!r.added) { toast("Для решти уроків вільних вчителів немає — оберіть вручну або «Урок не проводиться»", 5000); return; }
+    if (!r.added) { toast("Для решти уроків вільних вчителів немає. Виберіть вручну або «Урок не проводиться»", 5000); return; }
     change(() => r.journal, `Підібрано замін: ${r.added}. Перевірте й за потреби змініть.`);
   }
 
@@ -720,13 +724,8 @@
   function moreMenu(anchor) {
     if (state !== "ready") return;
     openMenu(anchor, [
-      { label: "Друк і Word: заміни на день…", action: () => docDialog("day") },
-      { label: "Журнал за період…", action: () => { ui.view = "journal"; toJournal(); render(); window.scrollTo(0, 0); } },
-      { label: "Текст для месенджера…", action: shareDialog },
-      "-",
       { label: `Показ замін на сайті: ${J.settings.site ? "увімкнено" : "вимкнено"}…`, action: siteDialog },
       { label: "Оновити розклад із сайту", action: () => start() },
-      { label: "Планувальник розкладу ↗", action: () => window.open("../planner/", "_blank", "noopener") },
     ]);
   }
 

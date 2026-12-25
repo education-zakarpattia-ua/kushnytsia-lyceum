@@ -85,7 +85,7 @@
     const s = document.createElement("script");
     s.src = SCRIPTS[i];
     s.onload = () => load(i + 1);
-    s.onerror = () => { main.innerHTML = `<p class="loading">Не вдалося завантажити ${esc(SCRIPTS[i])}. Оновіть сторінку.</p>`; };
+    s.onerror = () => { main.innerHTML = `<p class="loading">Не вдалося завантажити ${esc(SCRIPTS[i].split("?")[0])}. Оновіть сторінку.</p>`; };
     document.body.appendChild(s);
   }
 

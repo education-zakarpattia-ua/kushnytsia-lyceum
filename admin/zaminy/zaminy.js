@@ -401,24 +401,25 @@
   }
 
   // ---------- перевірка дня ----------
+  const lessonAt = (n, cn) => `${n}-й урок у ${cn} класі`;
   // [{ level: "error" | "warn", text, key? }]
   function check(ctx, J, ymd, plan, rows) {
     plan = plan || dayPlan(ctx.T, ymd);
     rows = rows || rowsFor(ctx, J, ymd, plan);
     const out = [], abs = absentOn(J, ymd);
     const open = rows.filter((r) => !r.item);
-    if (open.length) out.push({ level: "warn", text: `Без заміни: ${open.length} ${plural(open.length, "урок", "уроки", "уроків")} (${open.map((r) => `${r.n} урок, ${r.cn}`).join("; ")}). На сайті вони лишаться як у розкладі.` });
+    if (open.length) out.push({ level: "warn", text: `Без заміни ${open.length} ${plural(open.length, "урок", "уроки", "уроків")}: ${open.map((r) => lessonAt(r.n, r.cn)).join(", ")}.${J.settings && J.settings.site ? ` На сайті ${open.length === 1 ? "він лишиться" : "вони лишаться"} як у розкладі.` : ""}` });
     const by = new Map();
     for (const r of rows) if (r.item && r.item.t) { const k = r.item.t + "|" + r.n; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
     for (const [k, rs] of by) {
       const [t, n] = k.split("|");
       const wasSet = new Set(rs.map((r) => r.was));
-      if (wasSet.size > 1) out.push({ level: "error", text: `${shortName(t)} на ${n} уроці замінює одразу кількох: ${rs.map((r) => r.cn).join(", ")}.` });
+      if (wasSet.size > 1) out.push({ level: "error", text: `${shortName(t)} на ${n}-му уроці замінює одразу кількох: ${rs.map((r) => r.cn).join(", ")}.` });
       const own = (plan.byT.get(t) || []).filter((x) => x.n === +n && !isAbsent(abs, t, x.n) && !rs.some((r) => (r.grp || []).includes(t) && r.c === x.c));
-      if (own.length) out.push({ level: "error", text: `${shortName(t)} на ${n} уроці має свій урок (${own.map((x) => x.cn).join(", ")}), а призначено заміну в ${rs.map((r) => r.cn).join(", ")}.` });
-      if (isAbsent(abs, t, +n)) out.push({ level: "error", text: `${shortName(t)} позначено відсутнім, а призначено на заміну (${n} урок, ${rs.map((r) => r.cn).join(", ")}).` });
+      if (own.length) out.push({ level: "error", text: `${shortName(t)} на ${n}-му уроці має свій урок (${own.map((x) => x.cn).join(", ")}), а призначено заміну в ${rs.map((r) => r.cn).join(", ")}.` });
+      if (isAbsent(abs, t, +n)) out.push({ level: "error", text: `${shortName(t)} позначено відсутнім, а призначено на заміну: ${rs.map((r) => lessonAt(n, r.cn)).join(", ")}.` });
     }
-    for (const it of orphans(ctx, J, ymd, rows)) out.push({ level: "warn", key: keyOf(it), text: `${it.n} урок, ${it.cn || it.c}: заміна вже не відповідає розкладу або відсутності (${shortName(it.was)}). Її можна прибрати.` });
+    for (const it of orphans(ctx, J, ymd, rows)) out.push({ level: "warn", key: keyOf(it), text: `${lessonAt(it.n, it.cn || it.c)}: заміна вже не відповідає розкладу або відсутності (${shortName(it.was)}). Її можна прибрати.` });
     return out;
   }
 
