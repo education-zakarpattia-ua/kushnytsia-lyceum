@@ -11,7 +11,8 @@
  *                        teacher, room — що писати в клітинках зведеного розкладу, крім предмета;
  *                        kinds: { overview | classes | teachers | matrix: — окремо для кожного виду друку
  *                          { levels: ["primary"|"basic"|"senior"|"other"] — які ланки (порожньо — усі), split — кожна ланка на окремих аркушах,
- *                            perPage — розкладів на аркуші (1, 2, 4), paper: "a4" | "a3", orient: "auto" (як краще вміщується) | "land" | "port" } } } },
+ *                            perPage — розкладів на аркуші (1, 2, 4), paper: "a4" | "a3" | плакат з аркушів A4 (ключ POSTERS),
+ *                            orient: "auto" (як краще вміщується) | "land" | "port" } } } },
  *   site:     { bells: [{from,to}], terms, holidays, firstVariant, director } — дзвінки тощо переносяться в експорт для сайту,
  *   classes:  [{ id, name, maxDay, start (номер першого уроку, 1), head (класний керівник) }],
  *   subjects: [{ id, name, short, hard (складний), room (id кабінету за замовчуванням),
@@ -99,6 +100,26 @@
     const l = LEVELS.find((x) => g >= x.from && g <= x.to);
     return l ? l.id : "";
   }
+  // ---------- плакат з аркушів A4 ----------
+  // Принтера A3 немає — великий розклад друкують частинами на A4 і склеюють. На кожному аркуші білі поля edge (до краю принтер не друкує).
+  // Наступний аркуш (праворуч чи нижче) обрізають по пунктиру зліва (зверху) й клеять на біле поле попереднього, тож поля не зменшують плаката.
+  // lap — смужка малюнка, що повторюється під наступним аркушем: неточний зріз не лишить білої щілини. Усе в міліметрах.
+  const POSTERS = { a3x2: { name: "A3", sheets: 2 }, a2x4: { name: "A2", sheets: 4 }, a1x8: { name: "A1", sheets: 8 } };
+  const TILE = { edge: 10, lap: 4 };
+  // Сітка аркушів для плаката key орієнтації orient ("land" | "port"):
+  // { cols, rows, tile — орієнтація аркушів A4, sheet: [ш, в] аркуша, view: [ш, в] — частина малюнка на аркуші,
+  //   step: [x, y] — зсув малюнка від аркуша до аркуша, w, h — розмір малюнка, W, H — розмір склеєного плаката з полями }
+  function posterGrid(key, orient) {
+    const n = POSTERS[key].sheets, land = orient !== "port";
+    const long = n === 8 ? 4 : 2, short = n / long; // довга сторона плаката — 2 чи 4 аркуші
+    const cols = land ? long : short, rows = land ? short : long;
+    // A2 (2 × 2) — з аркушів тієї ж орієнтації; A3 (2 × 1) і A1 (4 × 2) — протилежної
+    const tile = (n === 4) === land ? "land" : "port";
+    const sheet = tile === "land" ? [297, 210] : [210, 297];
+    const view = sheet.map((x) => x - 2 * TILE.edge), step = view.map((x) => x - TILE.lap);
+    const w = (cols - 1) * step[0] + view[0], h = (rows - 1) * step[1] + view[1];
+    return { cols, rows, tile, sheet, view, step, w, h, W: w + 2 * TILE.edge, H: h + 2 * TILE.edge };
+  }
   function classSort(a, b) {
     const x = parseClassName(a.name), y = parseClassName(b.name);
     return x.grade - y.grade || x.letter.localeCompare(y.letter, "uk") || a.name.localeCompare(b.name, "uk");
@@ -146,7 +167,7 @@
       kinds[k] = {
         levels: (Array.isArray(x.levels) ? x.levels : []).filter((v, i, a) => (v === "other" || LEVELS.some((l) => l.id === v)) && a.indexOf(v) === i),
         split: x.split !== false, perPage: [1, 2, 4].includes(Number(x.perPage)) ? Number(x.perPage) : 1,
-        paper: x.paper === "a3" ? "a3" : "a4", orient: ["land", "port"].includes(x.orient) ? x.orient : "auto",
+        paper: x.paper === "a3" || Object.prototype.hasOwnProperty.call(POSTERS, x.paper) ? x.paper : "a4", orient: ["land", "port"].includes(x.orient) ? x.orient : "auto",
       };
     }
     p.settings.print = {
@@ -1222,7 +1243,7 @@
     DAY_NAMES, DAY_SHORT, DAY_KEYS, NONE_SUBJECT, WEIGHT_KEYS, BASE_WEIGHTS,
     newProject, normalize, fromSite, suggestTeachers, validate, compile, storeSlots, grid, teacherGrid, diffRozklad,
     toRozklad, toCSVClasses, toCSVTeachers, parsePaste, promote, exampleProfileRows, lessonText,
-    parseClassName, normClassName, classSort, LEVELS, levelOf, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
+    parseClassName, normClassName, classSort, LEVELS, levelOf, POSTERS, TILE, posterGrid, shortName, subjectShort, classSlots, defaultMaxDay, teacherHours,
     addSubject, addClass, addRoom, findTeacher, newId, blockKey, subjectAllow, bookedLabel, isBooked, autoRooms, unitRooms, GENERIC_ROOM, weekLoad, WEEK_LIMIT,
   };
 });

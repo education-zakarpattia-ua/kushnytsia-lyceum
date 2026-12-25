@@ -1696,7 +1696,7 @@
         ${bad ? `<div class="issue warn" style="margin-bottom:10px"><span class="dot"></span><span>У розкладі є нерозставлені уроки або накладки. Краще спершу виправити їх у кроці «Розклад».</span></div>` : ""}
         <div class="row"><button class="btn primary" type="button" data-act="publish" ${dis}>Опублікувати на сайті…</button></div></section>` : ""}
       <section class="panel"><h3>Роздрукувати</h3>
-        <p class="help">Початкову (1–4), середню (5–9) і старшу (10–12) школу можна друкувати окремо, для різних учительських. Шрифт підбирається сам, щоб аркуш уміщався на сторінку. Можна додати гриф «ЗАТВЕРДЖУЮ» з іменем директора.</p>
+        <p class="help">Початкову (1–4), середню (5–9) і старшу (10–12) школу можна друкувати окремо, для різних учительських. Шрифт підбирається сам, щоб аркуш уміщався на сторінку. Немає принтера A3 — великий плакат (≈A3, ≈A2 чи ≈A1) можна надрукувати частинами на A4 і склеїти. Можна додати гриф «ЗАТВЕРДЖУЮ» з іменем директора.</p>
         <div class="choice two">${act("print-overview", "Усі класи разом", "Зведений розклад для учительської")}${act("print-classes", "Кожен клас окремо", "Клас на аркуші, або по 2 чи 4")}${act("print-teachers", "Кожен вчитель окремо", "Вчитель на аркуші, або по 2 чи 4")}${act("print-matrix", "Усі вчителі разом", "Хто й коли має уроки, одна таблиця")}</div></section>
       <section class="panel"><h3>Excel і файли</h3>
         <p class="help">Таблиці для Excel (.csv).</p>
@@ -2263,10 +2263,17 @@
   const signName = (full) => { const w = String(full || "").trim().split(/\s+/); return w.length >= 2 ? `${w[1]} ${w[0].toLocaleUpperCase("uk-UA")}` : String(full || ""); };
 
   // ---------- друк ----------
-  // Аркуш (розміри книжкового, мм) і поля. Орієнтацію й шрифт кожного аркуша підбирає fitSheets:
-  // найбільший шрифт, з яким усе вміщується на одній сторінці.
-  const PAPER = { a4: { css: "A4", w: 210, h: 297 }, a3: { css: "A3", w: 297, h: 420 } };
+  // Аркуш (розміри книжкового, мм; zoom — у скільки разів більші шапка й найбільший шрифт, ніж на A4) і поля.
+  // Орієнтацію й шрифт кожного аркуша підбирає fitSheets: найбільший шрифт, з яким усе вміщується на одній сторінці.
+  // Плакати з кількох аркушів A4 — M.POSTERS і M.posterGrid.
+  const PAPER = { a4: { css: "A4", w: 210, h: 297, zoom: 1 }, a3: { css: "A3", w: 297, h: 420, zoom: Math.SQRT2 } };
   const PRINT_MARGIN = 10, MM = 96 / 25.4;
+  // малюнок аркуша (чи цілого плаката) орієнтації o: ширина й висота, мм
+  function layoutOf(paper, o) {
+    if (M.POSTERS[paper]) { const g = M.posterGrid(paper, o); return { w: g.w, h: g.h, zoom: Math.sqrt(M.POSTERS[paper].sheets) }; }
+    const x = PAPER[paper] || PAPER.a4, [w, h] = o === "land" ? [x.h, x.w] : [x.w, x.h];
+    return { w: w - 2 * PRINT_MARGIN - 1, h: h - 2 * PRINT_MARGIN - 2, zoom: x.zoom };
+  }
   const PRINT_KIND = { overview: "усі класи разом", classes: "кожен клас окремо", teachers: "кожен вчитель окремо", matrix: "усі вчителі разом" };
 
   // Ланки, які є в розкладі, у порядку 1–4, 5–9, 10–12, інші: [{ id, name, classes: [[клас, індекс]] }]
@@ -2296,12 +2303,49 @@
     };
   }
 
+  // Набори аркушів за вибором ланок: кожна ланка окремо або всі вибрані класи разом. [{ name, label, classes: [[клас, індекс]] }]
+  function printSets(k) {
+    const all = levelGroups(), groups = all.filter((g) => !k.levels.length || k.levels.includes(g.id));
+    if (!groups.length) return [];
+    if (k.split && groups.length > 1) return groups.map((g) => ({ name: g.name, classes: g.classes, label: classesLabel(g.classes) }));
+    const whole = groups.length === all.length, classes = groups.flatMap((g) => g.classes);
+    return [{ name: groups.length === 1 && !whole ? groups[0].name : "", classes, label: whole ? "" : classesLabel(classes), whole, mixed: groups.length > 1 }];
+  }
+  // вчителі, які мають уроки в цих класах (за навантаженням)
+  function teachersOf(classes) {
+    const ids = new Set(classes.map(([c]) => c.id)), out = new Set();
+    for (const l of P.load) if (l.classes.some((c) => ids.has(c))) for (const t of l.teachers) out.add(t);
+    return out;
+  }
+  // вчителі з уроками в розкладі, за абеткою
+  const printTeachers = (TG) => P.teachers.filter((x) => TG.has(x.id)).sort((a, b) => a.name.localeCompare(b.name, "uk"));
+  // скільки вийде аркушів (для плаката — плакатів)
+  function countSheets(kind, k) {
+    const sets = printSets(k);
+    if (kind === "overview" || kind === "matrix") return sets.length;
+    const list = kind === "teachers" ? printTeachers(M.teacherGrid(P, C, slots)) : null;
+    return sets.reduce((n, set) => {
+      const ids = list && teachersOf(set.classes);
+      return n + Math.ceil((list ? list.filter((t) => ids.has(t.id)).length : set.classes.length) / k.perPage);
+    }, 0);
+  }
+
   function printDialog(kind) {
     const pr = P.settings.print;
     const school = pr.school || ($(".adm .brand span") || {}).textContent || "";
     const director = pr.director || signName(P.site.director);
     const groups = levelGroups(), k = pr.kinds[kind];
     const on = (id) => !k.levels.length || k.levels.includes(id);
+    // вибір у діалозі: ланки й аркуш (null — жодної ланки не вибрано)
+    const picked = () => {
+      const lv = $$(".prLevel", dlg).filter((x) => x.checked).map((x) => x.value);
+      if (groups.length > 1 && !lv.length) return null;
+      const radio = (name, def) => { const x = $(`input[name="${name}"]:checked`, dlg); return x ? x.value : def; };
+      return {
+        levels: lv.length < groups.length ? lv : [], split: $("#prSplit") ? $("#prSplit").checked : k.split,
+        perPage: Number(radio("prPer", k.perPage)), paper: radio("prPaper", k.paper), orient: radio("prOrient", k.orient),
+      };
+    };
     const radios = (name, opts, cur) => opts.map(([v, t]) => `<label class="chk"><input type="radio" name="${name}" value="${v}" ${String(cur) === String(v) ? "checked" : ""}> ${t}</label>`).join("");
     openDialog(`Друк: ${PRINT_KIND[kind]}`, `${groups.length > 1 ? `<fieldset class="pick" style="margin-top:0"><legend>Які класи</legend>
         ${groups.map((g) => `<label class="chk"><input type="checkbox" class="prLevel" value="${g.id}" ${on(g.id) ? "checked" : ""}> ${esc(g.name)}: ${esc(classesLabel(g.classes))}</label>`).join("")}
@@ -2311,8 +2355,10 @@
         <label class="chk"><input type="checkbox" id="prRoom" ${pr.room ? "checked" : ""}> кабінет</label></div></fieldset>` : ""}
       <fieldset class="pick"><legend>Аркуш</legend>
         <div class="row"><span class="muted">Розмір:</span>${radios("prPaper", [["a4", "A4"], ["a3", "A3"]], k.paper)}</div>
+        <div class="row"><span class="muted">Плакат, склеєний з аркушів A4:</span>${radios("prPaper", Object.entries(M.POSTERS).map(([id, x]) => [id, `≈${x.name}, ${count(x.sheets, "аркуш", "аркуші", "аркушів")}`]), k.paper)}</div>
         <div class="row"><span class="muted">Орієнтація:</span>${radios("prOrient", [["auto", "сама, як краще вміщується"], ["land", "альбомна"], ["port", "книжкова"]], k.orient)}</div>
-        ${kind === "classes" || kind === "teachers" ? `<div class="row"><span class="muted">На аркуші:</span>${radios("prPer", [[1, kind === "classes" ? "один клас" : "один вчитель"], [2, "по 2"], [4, "по 4"]], k.perPage)}</div>` : ""}</fieldset>
+        ${kind === "classes" || kind === "teachers" ? `<div class="row"><span class="muted">На аркуші:</span>${radios("prPer", [[1, kind === "classes" ? "один клас" : "один вчитель"], [2, "по 2"], [4, "по 4"]], k.perPage)}</div>` : ""}
+        <p class="help" id="prNote" aria-live="polite" style="margin:4px 0 0"></p></fieldset>
       <label class="chk" style="margin-top:6px"><input type="checkbox" id="prApprove" ${pr.approve ? "checked" : ""}> Гриф «ЗАТВЕРДЖУЮ» на кожному аркуші</label>
       <div class="grid2" style="gap:10px;margin-top:6px">
         <label class="field"><span>Назва закладу (угорі сторінки)</span><input id="prSchool" value="${esc(school)}"></label>
@@ -2323,53 +2369,53 @@
       <p class="help" style="margin-top:10px">Шрифт (і орієнтація, якщо вибрано «сама») підбирається так, щоб кожен аркуш уміщався на одну сторінку. Дату й підпис ставлять від руки. Налаштування запам'ятаються для цього розкладу.</p>`,
     [{ label: "Скасувати" }, { label: "Друкувати", cls: "primary", action: () => {
       const v = (id) => $(id).value.trim();
-      const picked = $$(".prLevel", dlg).filter((x) => x.checked).map((x) => x.value);
-      if (groups.length > 1 && !picked.length) { toast("Виберіть, які класи друкувати"); return false; }
-      const radio = (name, def) => { const x = $(`input[name="${name}"]:checked`, dlg); return x ? x.value : def; };
+      if (!picked()) { toast("Виберіть, які класи друкувати"); return false; }
       const next = {
         approve: $("#prApprove").checked, school: v("#prSchool"), position: v("#prPosition") || "Директор", director: v("#prDirector"), title: v("#prTitle") === P.name ? "" : v("#prTitle"),
         teacher: $("#prTeacher") ? $("#prTeacher").checked : pr.teacher,
         room: $("#prRoom") ? $("#prRoom").checked : pr.room,
         // ланки, аркуш і скільки на аркуші — окремо для кожного виду друку
-        kinds: Object.assign({}, pr.kinds, { [kind]: {
-          levels: picked.length && picked.length < groups.length ? picked : [],
-          split: $("#prSplit") ? $("#prSplit").checked : k.split,
-          perPage: Number(radio("prPer", k.perPage)), paper: radio("prPaper", k.paper), orient: radio("prOrient", k.orient),
-        } }),
+        kinds: Object.assign({}, pr.kinds, { [kind]: picked() }),
       };
       if (JSON.stringify(next) !== JSON.stringify(P.settings.print)) change(() => { P.settings.print = next; }, "tt");
       setTimeout(() => printOut(kind), 50);
-    } }]);
+    } }], (d) => {
+      // скільки вийде аркушів, а для плаката — його розмір і як склеювати
+      const note = () => {
+        const x = picked(), el = $("#prNote");
+        if (!x) { el.textContent = ""; return; }
+        const m = countSheets(kind, x), post = M.POSTERS[x.paper];
+        if (!post) { el.textContent = `Аркушів ${x.paper === "a3" ? "A3" : "A4"}: ${m}.${x.paper === "a3" ? " Потрібен принтер, який друкує на A3. Якщо його немає, виберіть плакат, склеєний з аркушів A4." : ""}`; return; }
+        const g = M.posterGrid(x.paper, x.orient);
+        el.innerHTML = `<b>Плакат близько ${Math.round(g.W / 10)} × ${Math.round(g.H / 10)} см</b> з ${post.sheets} аркушів A4${m > 1 ? `; плакатів — ${m}, разом ${count(m * post.sheets, "аркуш", "аркуші", "аркушів")}` : ""}. Як склеїти: де є пунктир, відріжте поле разом із ним. Кожен наступний аркуш клейте на біле поле попереднього, краєм по тонкій лінії. На полях підписано, де який аркуш; на готовому плакаті підписів не видно. У вікні друку лишіть масштаб 100 %.`;
+      };
+      d.querySelector(".db").addEventListener("change", note);
+      note();
+    });
   }
 
-  // Складає аркуші для друку: ланки окремо (або разом), гриф угорі кожного аркуша; далі fitSheets і вікно друку браузера
-  function printOut(kind) {
+  // Складає аркуші для друку: ланки окремо (або разом), гриф угорі кожного аркуша; далі fitSheets,
+  // для плаката — tileSheets, і вікно друку браузера
+  async function printOut(kind) {
     const L = lk();
     const G = cellsByClass();
     const D = C.D, Pn = C.P, S = C.S;
     const bells = P.site.bells || [];
     const pr = P.settings.print;
     const title = esc(pr.title || P.name);
-    const all = levelGroups();
-    const k = pr.kinds[kind];
-    const groups = all.filter((g) => !k.levels.length || k.levels.includes(g.id));
-    if (!groups.length) { toast("Немає класів для друку"); return; }
-    const whole = groups.length === all.length;
-    // набори аркушів: кожна ланка окремо або всі вибрані класи разом
-    const sets = k.split && groups.length > 1 ? groups.map((g) => ({ name: g.name, classes: g.classes, label: classesLabel(g.classes) }))
-      : [{ name: groups.length === 1 && !whole ? groups[0].name : "", classes: groups.flatMap((g) => g.classes), label: whole ? "" : classesLabel(groups.flatMap((g) => g.classes)) }];
+    const k = pr.kinds[kind], sets = printSets(k);
+    if (!sets.length) { toast("Немає класів для друку"); return; }
     // шапка аркуша: заклад і гриф «ЗАТВЕРДЖУЮ» (дата й підпис — від руки)
     const head = pr.approve || pr.school ? `<div class="ph"><div class="ph-school">${esc(pr.school || ($(".adm .brand span") || {}).textContent || "")}</div>${pr.approve ? `<div class="ph-approve"><b>ЗАТВЕРДЖУЮ</b><br>${esc(pr.position || "Директор")}<br>_______________ ${esc(pr.director || signName(P.site.director))}<br>«____» _______________ 20____ р.</div>` : ""}</div>` : "";
     const sheets = [];
     // max — найбільший шрифт, px; group — аркуші з однаковим шрифтом (розклади класів чи вчителів однакові на вигляд)
     // alt — інший варіант розмітки, який fitSheets теж приміряє (inl: вчитель у рядок із предметом)
-    const sheet = (cls, max, inner, group, alt) => sheets.push(`<section class="pp ${cls}" data-max="${max}"${group ? ` data-group="${group}"` : ""}${alt ? ` data-alt="${alt}"` : ""}>${head}${inner}</section>`);
+    // name — як підписати частини плаката на полях
+    const sheet = (cls, max, inner, { group, alt, name } = {}) => sheets.push(`<section class="pp ${cls}" data-max="${max}"${group ? ` data-group="${group}"` : ""}${alt ? ` data-alt="${alt}"` : ""}${name ? ` data-name="${esc(name)}"` : ""}>${head}${inner}</section>`);
     const levelLine = (set, what) => `<div class="sub">${set.name ? `${esc(set.name)} · ` : ""}${what}</div>`;
-    // вчителі, які мають уроки в цих класах (за навантаженням)
-    const teachersOf = (classes) => { const ids = new Set(classes.map(([c]) => c.id)), out = new Set(); for (const l of P.load) if (l.classes.some((c) => ids.has(c))) for (const t of l.teachers) out.add(t); return out; };
     // кілька розкладів на аркуші: нова ланка — з нового аркуша
     const per = kind === "classes" || kind === "teachers" ? k.perPage : 1;
-    const pages = (blocks, group) => { for (let i = 0; i < blocks.length; i += per) sheet(`grid g${per}`, { 1: 20, 2: 15, 4: 12 }[per], `<div class="blks">${blocks.slice(i, i + per).join("")}</div>`, group); };
+    const pages = (blocks, group) => { for (let i = 0; i < blocks.length; i += per) { const part = blocks.slice(i, i + per); sheet(`grid g${per}`, { 1: 20, 2: 15, 4: 12 }[per], `<div class="blks">${part.map((x) => x.html).join("")}</div>`, { group, name: part.map((x) => x.name).join(", ") }); } };
     const lessonTd = (p, full) => `<td class="n">${p + 1}${bells[p] ? `<small>${esc(bells[p].from)}${full ? `–${esc(bells[p].to)}` : ""}</small>` : ""}</td>`;
     const weekTable = (rows) => `<div class="tw"><table><colgroup><col class="cn2">${"<col>".repeat(D)}</colgroup><thead><tr><th>Урок</th>${Array.from({ length: D }, (_, d) => `<th>${DAYS[d]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
     // кабінети коротко («каб. фізики»); «свій клас або вільний кабінет» не пишемо
@@ -2395,7 +2441,7 @@
           body += `<tbody>${ps.map((p, k) => `<tr${k ? "" : ' class="d0"'}>${k ? "" : `<th class="day" rowspan="${ps.length}">${ps.length >= 4 ? DAYS[d] : DSH[d]}</th>`}${lessonTd(p)}${cls.map(([, ci]) => `<td>${G[ci * S + d * Pn + p].map(unit).join("")}</td>`).join("")}</tr>`).join("")}</tbody>`;
         }
         sheet("ov", 16, `<h2>${title}${set.label ? `: ${esc(set.label)}` : ""}</h2>${levelLine(set, "зведений розклад")}
-          <table><colgroup><col class="cday"><col class="cn">${"<col>".repeat(cls.length)}</colgroup><thead><tr><th></th><th>№</th>${cls.map(([c]) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead>${body}</table>`, null, "inl");
+          <table><colgroup><col class="cday"><col class="cn">${"<col>".repeat(cls.length)}</colgroup><thead><tr><th></th><th>№</th>${cls.map(([c]) => `<th>${esc(c.name)}</th>`).join("")}</tr></thead>${body}</table>`, { alt: "inl", name: set.label });
       }
     } else if (kind === "classes") {
       const unit = (u) => { const v = unitView(u, L), one = (x) => (x ? `<b>${esc(x.name)}</b>${lines(x)}` : "<b>—</b>"); return `<div class="u">${v.alt ? `${one(v.a)}<span class="alt">через тиждень:</span>${one(v.b)}` : one(v.a)}</div>`; };
@@ -2403,11 +2449,11 @@
         const maxL = Math.max(...dayLens(G, ci), 1);
         let rows = "";
         for (let p = 0; p < maxL; p++) rows += `<tr>${lessonTd(p, true)}${Array.from({ length: D }, (_, d) => `<td>${G[ci * S + d * Pn + p].map(unit).join("")}</td>`).join("")}</tr>`;
-        return `<div class="blk"><h3>${esc(c.name)} клас</h3><div class="sub">${title}</div>${weekTable(rows)}</div>`;
+        return { name: c.name, html: `<div class="blk"><h3>${esc(c.name)} клас</h3><div class="sub">${title}</div>${weekTable(rows)}</div>` };
       }), "cls");
     } else if (kind === "teachers") {
       const TG = M.teacherGrid(P, C, slots);
-      const list = P.teachers.filter((x) => TG.has(x.id)).sort((a, b) => a.name.localeCompare(b.name, "uk"));
+      const list = printTeachers(TG);
       for (const set of sets) {
         const ids = teachersOf(set.classes);
         pages(list.filter((t) => ids.has(t.id)).map((t) => {
@@ -2419,22 +2465,30 @@
             const v = unitView(e.unit, L), pp = e.week === 1 ? v.b : v.a, rm = roomsTxt(teacherRoom(e, t.id, L));
             return pp ? `<div class="u"><b>${esc(pp.classes.join("+"))}</b> ${esc(pp.name)}${e.week >= 0 ? ` <span class="wk">(${e.week + 1}-й тиж.)</span>` : ""}${rm ? `<span class="r">${esc(rm)}</span>` : ""}</div>` : "";
           }).join("")}</td>`).join("")}</tr>`;
-          return `<div class="blk"><h3>${esc(t.name)}</h3><div class="sub">${title}${set.name && sets.length > 1 ? ` · ${esc(set.name)}` : ""}</div>${weekTable(rows)}</div>`;
+          return { name: M.shortName(t.name), html: `<div class="blk"><h3>${esc(t.name)}</h3><div class="sub">${title}${set.name && sets.length > 1 ? ` · ${esc(set.name)}` : ""}</div>${weekTable(rows)}</div>` };
         }), "tch");
       }
     } else if (kind === "matrix") {
-      for (const set of sets) sheet("mx", 13, `<h2>${title}: вчителі${set.label ? ` · ${esc(set.label)}` : ""}</h2>${levelLine(set, "хто й коли має уроки")}${matrixPrintHTML(L, whole && sets.length === 1 ? null : teachersOf(set.classes))}`);
+      for (const set of sets) sheet("mx", 13, `<h2>${title}: вчителі${set.label ? ` · ${esc(set.label)}` : ""}</h2>${levelLine(set, "хто й коли має уроки")}${matrixPrintHTML(L, set.whole ? null : teachersOf(set.classes))}`, { name: `вчителі${set.label ? ` ${set.label}` : ""}` });
     }
     if (!sheets.length) { toast("Нічого друкувати: у вибраних класах немає уроків"); return; }
-    const root = $("#print");
+    const root = $("#print"), post = M.POSTERS[k.paper];
     root.innerHTML = sheets.join("");
+    root.classList.add("measure");
+    if (document.fonts) { void root.offsetHeight; await document.fonts.ready; } // ширину тексту міряємо, коли шрифт уже завантажено
     const flow = fitSheets(root, k);
+    root.classList.remove("measure");
     // дрібний шрифт (менше 8 px ≈ 6 pt): підказка, як зробити більший (з'являється, коли вікно друку закриють)
     const tiny = [...root.querySelectorAll(".pp:not(.flow)")].map((x) => parseFloat(x.style.getPropertyValue("--fs"))).filter((x) => x < 8);
-    const bigger = [k.paper !== "a3" ? "аркуш A3" : "", kind === "overview" && (pr.teacher || pr.room) ? "без вчителів чи кабінетів у клітинках" : "", per > 1 ? "менше розкладів на аркуші" : "", sets.length === 1 && groups.length > 1 ? "кожна ланка окремо" : ""].filter(Boolean);
+    const bigger = [!post ? "плакат, склеєний з аркушів A4" : post.sheets < 8 ? "більший плакат" : "", kind === "overview" && (pr.teacher || pr.room) ? "без вчителів чи кабінетів у клітинках" : "", per > 1 ? "менше розкладів на аркуші" : "", sets[0].mixed ? "кожна ланка окремо" : ""].filter(Boolean);
+    if (post) {
+      if (flow) { root.innerHTML = ""; toast(`На плакат ≈${post.name} розклад не вміщується навіть дрібним шрифтом, тому друк не почато.${bigger.length ? ` Виберіть: ${bigger.join(" або ")}.` : ""}`, 9000); return; }
+      tileSheets(root, k.paper);
+    }
+    setPrintPage(root, k.paper);
     try { window.print(); } catch (e) { toast("Друк недоступний у цьому вікні"); return; }
-    if (flow) toast(`${count(flow, "аркуш не вмістився", "аркуші не вмістилися", "аркушів не вмістилися")} на одну сторінку навіть дрібним шрифтом і займе кілька сторінок.${bigger.length ? ` Щоб умістився, виберіть ${bigger.join(" або ")}.` : ""}`, 9000);
-    else if (tiny.length && bigger.length) toast(`Шрифт вийшов дрібний (${fmt(Math.min(...tiny))} px). Щоб був більший, виберіть ${bigger.join(" або ")}.`, 9000);
+    if (flow) toast(`${count(flow, "аркуш не вмістився", "аркуші не вмістилися", "аркушів не вмістилися")} на одну сторінку навіть дрібним шрифтом і займе кілька сторінок.${bigger.length ? ` Щоб умістився, виберіть: ${bigger.join(" або ")}.` : ""}`, 9000);
+    else if (tiny.length && bigger.length) toast(`Шрифт вийшов дрібний (${fmt(Math.min(...tiny) * 0.75)} pt). Щоб був більший, виберіть: ${bigger.join(" або ")}.`, 9000);
   }
 
   // Таблиця «Усі вчителі разом» для друку: рядок — вчитель, колонка — урок дня; ids — лише ці вчителі (null — усі)
@@ -2471,28 +2525,29 @@
   // Орієнтація «сама»: кожен аркуш (група) — як вміщується більшим шрифтом; браузер без іменованих сторінок CSS
   // отримує одну орієнтацію на весь друк. data-alt — ще один варіант розмітки (береться, якщо шрифт більший на 10 %).
   // Повертає, скільки аркушів не вмістилося навіть найдрібнішим шрифтом (вони займуть кілька сторінок).
+  // Перед викликом root має клас measure (аркуші розкладено, але не видно).
+  const namedPages = () => !!(window.CSS && CSS.supports && CSS.supports("page", "land"));
   function fitSheets(root, k) {
-    const size = PAPER[k.paper] || PAPER.a4, MIN = 6.5;
-    const dims = { land: [size.h, size.w], port: [size.w, size.h] };
-    const named = !!(window.CSS && CSS.supports && CSS.supports("page", "land"));
+    const MIN = 6.5, SAFE = 0.985; // SAFE — запас: у друці текст може бути на волосину ширший, ніж на екрані
     const orients = k.orient === "land" || k.orient === "port" ? [k.orient] : ["land", "port"];
+    const lay = { land: layoutOf(k.paper, "land"), port: layoutOf(k.paper, "port") };
     const setV = (sh, v) => {
       sh.classList.remove("land", "port", "inl");
       sh.classList.add(v.o);
       if (v.a) sh.classList.add(v.a);
-      sh.style.setProperty("--pw", ((dims[v.o][0] - 2 * PRINT_MARGIN - 1) * MM).toFixed(1) + "px");
-      sh.style.setProperty("--ph", ((dims[v.o][1] - 2 * PRINT_MARGIN - 2) * MM).toFixed(1) + "px");
+      sh.style.setProperty("--pw", (lay[v.o].w * MM).toFixed(1) + "px");
+      sh.style.setProperty("--ph", (lay[v.o].h * MM).toFixed(1) + "px");
+      sh.style.setProperty("--k", lay[v.o].zoom.toFixed(3));
     };
     // найбільший шрифт до cap, з яким аркуш уміщується; 0 — не вміщується навіть найдрібнішим
     const best = (sh, cap) => {
       const at = (fs) => { sh.style.setProperty("--fs", fs + "px"); return sheetFits(sh); };
-      let lo = MIN, hi = Math.min(cap, Number(sh.dataset.max) || 14);
+      let lo = MIN, hi = Math.min(cap, (Number(sh.dataset.max) || 14) * lay.land.zoom);
       if (at(hi)) return hi;
       if (!at(lo)) return 0;
       while (hi - lo > 0.25) { const mid = (lo + hi) / 2; if (at(mid)) lo = mid; else hi = mid; }
       return lo;
     };
-    root.classList.add("measure");
     const groups = new Map();
     [...root.querySelectorAll(".pp")].forEach((sh, i) => { const g = sh.dataset.group || "#" + i; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(sh); });
     // для кожної групи — усі варіанти (орієнтація × розмітка): спільний шрифт і скільки аркушів не вміщується
@@ -2509,7 +2564,7 @@
     const better = (x, y) => (x.flow !== y.flow ? x.flow < y.flow : x.score > y.score + 0.01);
     const pick = (p, o) => p.res.filter((v) => !o || v.o === o).reduce((a, b) => (better(b, a) ? b : a));
     let one = null; // без іменованих сторінок — орієнтація, з якою найдрібніший шрифт усього друку найбільший
-    if (!named && orients.length > 1) {
+    if (!namedPages() && orients.length > 1) {
       one = orients.map((o) => { const vs = plans.map((p) => pick(p, o)); return { o, flow: vs.reduce((n, v) => n + v.flow, 0), score: Math.min(...vs.map((v) => v.score || Infinity)) }; })
         .reduce((a, b) => (better(b, a) ? b : a)).o;
     }
@@ -2519,17 +2574,58 @@
       for (const sh of p.list) {
         setV(sh, v);
         sh.classList.remove("flow");
-        sh.style.setProperty("--fs", (v.fs || 9) + "px");
+        sh.style.setProperty("--fs", (v.fs ? Math.max(MIN, v.fs * SAFE) : 9).toFixed(2) + "px");
         if (!v.fs || !sheetFits(sh)) { sh.classList.add("flow"); sh.style.setProperty("--fs", Math.max(v.fs, 9) + "px"); flow++; }
+        else fillSheet(sh);
       }
     }
-    root.classList.remove("measure");
-    // розмір сторінки для друку: у Chrome і Edge кожен аркуш — своєї орієнтації
+    return flow;
+  }
+  // Унизу лишилося місце — рядки таблиці стають вищими (не більше ніж на 35 %), щоб вона заповнила аркуш
+  function fillSheet(sh) {
+    const tb = sh.querySelector(":scope > table");
+    if (!tb) return;
+    const h = tb.offsetHeight, room = sh.getBoundingClientRect().bottom - tb.getBoundingClientRect().top - 2;
+    const to = Math.min(room, h * 1.35);
+    if (to < h + 4) return;
+    tb.style.height = to.toFixed(1) + "px";
+    if (!sheetFits(sh)) tb.style.height = "";
+  }
+  // Плакат: малюнок кожного аркуша (.pp) ріжеться на аркуші A4 (.tile) за сіткою M.posterGrid. Підписи й лінії — лише на полях,
+  // які відріжуть (зліва, зверху) або заклеють наступним аркушем (праворуч, унизу), тож на готовому плакаті їх не видно.
+  function tileSheets(root, paper) {
+    const { edge } = M.TILE, mm = (x) => `${+x.toFixed(2)}mm`;
+    for (const sh of [...root.children]) {
+      const g = M.posterGrid(paper, sh.classList.contains("port") ? "port" : "land"), [w, h] = g.sheet, n = g.cols * g.rows;
+      const tiles = [];
+      for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+        const no = r * g.cols + c + 1, me = `${sh.dataset.name ? esc(sh.dataset.name) + " · " : ""}<b>аркуш ${no} з ${n}</b>`;
+        const el = document.createElement("section");
+        el.className = `tile ${g.tile}`;
+        el.style.width = mm(w); el.style.height = mm(h - 0.5);
+        const mark = (cls, side, at) => `<i class="${cls}" style="${side}:${mm(at)}"></i>`;
+        const text = (side, t) => `<span class="tl ${side}"><span>${me} — ${t}</span></span>`;
+        el.innerHTML = `<div class="tv" style="left:${mm(edge)};top:${mm(edge)};width:${mm(g.view[0])};height:${mm(g.view[1])}"></div>`
+          + (c ? mark("cut v", "left", edge - 0.3) + text("l", "відріжте це поле разом із пунктиром") : "")
+          + (r ? mark("cut h", "top", edge - 0.3) + text("t", "відріжте це поле разом із пунктиром") : "")
+          + (c < g.cols - 1 ? mark("glue v", "left", edge + g.step[0]) + text("r", `сюди клейте аркуш ${no + 1}, краєм по лінії`) : "")
+          + (r < g.rows - 1 ? mark("glue h", "top", edge + g.step[1]) + text("b", `сюди клейте аркуш ${no + g.cols}, краєм по лінії`) : "");
+        const im = sh.cloneNode(true);
+        im.style.left = mm(-c * g.step[0]); im.style.top = mm(-r * g.step[1]);
+        el.firstChild.appendChild(im);
+        tiles.push(el);
+      }
+      sh.replaceWith(...tiles);
+    }
+  }
+  // Розмір сторінок для друку: у Chrome і Edge кожен аркуш — своєї орієнтації (іменовані сторінки CSS); у частин плаката поля свої, тож поле сторінки 0
+  function setPrintPage(root, paper) {
     let st = $("#printPage");
     if (!st) { st = document.createElement("style"); st.id = "printPage"; document.head.appendChild(st); }
-    const pg = (o) => `size: ${size.css} ${o === "land" ? "landscape" : "portrait"}; margin: ${PRINT_MARGIN}mm;`;
-    st.textContent = `@media print { @page { ${pg(one || orients[0])} } @page land { ${pg("land")} } @page port { ${pg("port")} } #print .pp.land { page: land; } #print .pp.port { page: port; } }`;
-    return flow;
+    const post = !!M.POSTERS[paper], css = post ? "A4" : (PAPER[paper] || PAPER.a4).css, sel = post ? ".tile" : ".pp";
+    const pg = (o) => `{ size: ${css} ${o === "land" ? "landscape" : "portrait"}; margin: ${post ? 0 : PRINT_MARGIN}mm; }`;
+    const first = root.querySelector(sel), o1 = first && first.classList.contains("port") ? "port" : "land";
+    st.textContent = `@media print { @page ${pg(o1)} @page land ${pg("land")} @page port ${pg("port")} #print ${sel}.land { page: land; } #print ${sel}.port { page: port; } }`;
   }
   function sheetFits(sh) {
     if (sh.scrollHeight > sh.clientHeight + 1) return false;

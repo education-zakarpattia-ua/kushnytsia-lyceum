@@ -366,24 +366,26 @@ code { font-family: ui-monospace, 'IBM Plex Mono', Consolas, monospace; font-siz
   .panel > .row > .field[style] { flex: 1 1 140px; width: auto !important; }
 }
 
-/* друк: аркуші (.pp) складає printOut, шрифт кожного аркуша (--fs) підбирає fitSheets */
+/* друк: аркуші (.pp) складає printOut, шрифт кожного аркуша (--fs) підбирає fitSheets;
+   --k — у скільки разів аркуш (плакат) більший за A4: на стільки більші шапка й лінії. Одиниця --u — 1px на A4 */
 .print-only { display: none; }
 #print.measure { display: block; position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; z-index: -1; }
-#print .pp { box-sizing: border-box; width: var(--pw, auto); height: var(--ph, auto); overflow: hidden; display: flex; flex-direction: column; color: #000; background: #fff; font-family: 'Arsenal', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: var(--fs, 11px); line-height: 1.2; }
+#print .pp { --u: calc(1px * var(--k, 1)); box-sizing: border-box; width: var(--pw, auto); height: var(--ph, auto); overflow: hidden; display: flex; flex-direction: column; color: #000; background: #fff; font-family: 'Arsenal', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: var(--fs, 11px); line-height: 1.2; }
 #print .pp.flow { height: auto; overflow: visible; display: block; }
-#print .pp .ph { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 6px; font-size: 12px; line-height: 1.5; }
+#print .pp .ph { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: calc(24 * var(--u)); margin-bottom: calc(6 * var(--u)); font-size: calc(12 * var(--u)); line-height: 1.5; }
 #print .pp .ph-school { font-weight: 700; max-width: 55%; }
-#print .pp .ph-approve { margin-left: auto; min-width: 250px; }
-#print .pp h2 { flex: none; font-size: 18px; line-height: 1.2; margin: 0 0 2px; }
-#print .pp h3 { flex: none; font-size: max(13px, calc(var(--fs) * 1.45)); line-height: 1.15; margin: 0; }
-#print .pp .sub { flex: none; font-size: 11px; color: #333; margin: 1px 0 5px; }
+#print .pp .ph-approve { margin-left: auto; min-width: calc(250 * var(--u)); }
+#print .pp h2 { flex: none; font-size: calc(18 * var(--u)); line-height: 1.2; margin: 0 0 calc(2 * var(--u)); }
+#print .pp h3 { flex: none; font-size: max(calc(13 * var(--u)), calc(var(--fs) * 1.45)); line-height: 1.15; margin: 0; }
+#print .pp .sub { flex: none; font-size: calc(11 * var(--u)); color: #333; margin: var(--u) 0 calc(5 * var(--u)); }
 #print .pp table { border-collapse: collapse; width: 100%; table-layout: fixed; }
-#print .pp th, #print .pp td { border: 1px solid #444; padding: .16em .3em; vertical-align: top; text-align: left; overflow-wrap: normal; }
+#print .pp th, #print .pp td { border: var(--u) solid #444; padding: .16em .3em; vertical-align: top; text-align: left; overflow-wrap: normal; }
 #print .pp thead th { background: #eee; text-align: center; vertical-align: middle; }
-#print .pp td .u + .u { border-top: 1px dotted #666; margin-top: .18em; padding-top: .18em; }
+#print .pp td .u + .u { border-top: var(--u) dotted #666; margin-top: .18em; padding-top: .18em; }
 #print .pp .t, #print .pp .r, #print .pp .alt { display: block; font-size: .86em; }
 #print .pp .alt { font-style: italic; color: #333; }
 #print .pp .wk { font-size: .86em; color: #333; }
+#print .pp.inl td { vertical-align: middle; }
 #print .pp.inl td .t, #print .pp.inl td .r { display: inline; }
 #print .pp.inl td .t::before { content: " "; }
 #print .pp.inl td .r::before { content: " · "; }
@@ -393,11 +395,11 @@ code { font-family: ui-monospace, 'IBM Plex Mono', Consolas, monospace; font-siz
 #print .pp td.n { text-align: center; vertical-align: middle; font-weight: 700; }
 #print .pp td.n small { display: block; font-weight: 400; font-size: .75em; color: #333; }
 #print .pp th.day { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; vertical-align: middle; background: #f2f2f2; padding: .3em .1em; }
-#print .pp tbody tr.d0 > * { border-top: 2px solid #000; }
+#print .pp tbody tr.d0 > * { border-top: calc(2 * var(--u)) solid #000; }
 #print .pp col.cday { width: 1.9em; }
 #print .pp col.cn { width: 2.9em; }
 #print .pp col.cn2 { width: 4.6em; }
-#print .pp .blks { flex: 1 1 auto; min-height: 0; display: grid; gap: 7mm; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+#print .pp .blks { flex: 1 1 auto; min-height: 0; display: grid; gap: calc(7mm * var(--k, 1)); grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 #print .pp.g2.land .blks { grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); }
 #print .pp.g2.port .blks { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr); }
 #print .pp.g4 .blks { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
@@ -409,17 +411,37 @@ code { font-family: ui-monospace, 'IBM Plex Mono', Consolas, monospace; font-siz
 #print .pp table.mx th.nm { text-align: left; white-space: nowrap; font-weight: 400; padding: .14em .3em; }
 #print .pp table.mx col.cname { width: 9.6em; }
 #print .pp table.mx col.csum { width: 2.7em; }
-#print .pp table.mx td.w { background: repeating-linear-gradient(135deg, #c8c8c8 0 3px, #fff 3px 6px); }
+#print .pp table.mx td.w { background: repeating-linear-gradient(135deg, #c8c8c8 0 calc(3 * var(--u)), #fff calc(3 * var(--u)) calc(6 * var(--u))); }
 #print .pp table.mx td.off { background: #eee; }
-#print .pp table.mx .dsep { border-left: 2px solid #000; }
+#print .pp table.mx .dsep { border-left: calc(2 * var(--u)) solid #000; }
+/* плакат з аркушів A4 (tileSheets): .tv — частина малюнка (contain не дає браузеру ділити його на сторінки),
+   .cut — лінія зрізу, .glue — край наступного аркуша, .tl — підпис на полі, яке відріжуть або заклеять */
+#print .tile { position: relative; overflow: hidden; box-sizing: border-box; background: #fff; }
+#print .tile .tv { position: absolute; overflow: hidden; contain: strict; }
+#print .tile .tv > .pp { position: absolute; margin: 0; }
+#print .tile i { position: absolute; display: block; }
+#print .tile i.v { top: 0; bottom: 0; }
+#print .tile i.h { left: 0; right: 0; }
+#print .tile i.cut.v { border-left: .3mm dashed #333; }
+#print .tile i.cut.h { border-top: .3mm dashed #333; }
+#print .tile i.glue.v { border-left: .2mm solid #999; }
+#print .tile i.glue.h { border-top: .2mm solid #999; }
+#print .tile .tl { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font: 11px/1 'Arsenal', 'Segoe UI', Arial, sans-serif; color: #333; white-space: nowrap; }
+#print .tile .tl.l, #print .tile .tl.r { top: 0; bottom: 0; width: 10mm; writing-mode: vertical-rl; transform: rotate(180deg); }
+#print .tile .tl.t, #print .tile .tl.b { left: 0; right: 0; height: 10mm; }
+#print .tile .tl.l { left: 0; padding-right: 4mm; }
+#print .tile .tl.r { right: 0; padding-left: 4mm; }
+#print .tile .tl.t { top: 0; padding-top: 4mm; }
+#print .tile .tl.b { bottom: 0; padding-bottom: 4mm; }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   html, body { margin: 0 !important; padding: 0 !important; background: #fff; color: #000; }
   .adm, .top, .tabs, main, .toast, dialog, .menu { display: none !important; }
   .print-only { display: block; }
   #print .pp, #print .pp * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  #print .pp { break-after: page; page-break-after: always; }
-  #print .pp:last-child { break-after: auto; page-break-after: auto; }
+  #print > .pp { overflow: visible; }
+  #print > .pp, #print > .tile { break-after: page; page-break-after: always; }
+  #print > .pp:last-child, #print > .tile:last-child { break-after: auto; page-break-after: auto; }
   #print .pp.flow tbody, #print .pp.flow tr { break-inside: avoid; }
 }
 /* гуртки й ГПД */
