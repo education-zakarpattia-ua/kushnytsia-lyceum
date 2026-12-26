@@ -12,9 +12,9 @@ export function createFakeGitHub({ repo, branch = "main", token = "test-token", 
   let n = 0;
   const calls = [];
 
-  function commit(filesMap, message, by, parents) {
+  function commit(filesMap, message, by, parents, when) {
     const sha = createHash("sha1").update("commit " + ++n + message).digest("hex");
-    commits.set(sha, { files: filesMap, parents, message, by, date: new Date(Date.UTC(2026, 0, 1, 0, 0, n)).toISOString() });
+    commits.set(sha, { files: filesMap, parents, message, by, date: when || new Date(Date.UTC(2026, 0, 1, 0, 0, n)).toISOString() });
     return sha;
   }
   heads.set(branch, commit(new Map(Object.entries(files)), "початок", "init", []));
@@ -23,10 +23,10 @@ export function createFakeGitHub({ repo, branch = "main", token = "test-token", 
   const resolve = (ref) => (!ref ? heads.get(branch) : heads.has(ref) ? heads.get(ref) : commits.has(ref) ? ref : null);
   const filesAt = (br = branch) => { const sha = heads.get(br); return sha ? commits.get(sha).files : null; };
   // зміна від «іншого адміністратора» напряму в репозиторії
-  function putDirect(path, text, by = "other", br = branch) {
+  function putDirect(path, text, by = "other", br = branch, when) {
     const m = new Map(filesAt(br));
     if (text == null) m.delete(path); else m.set(path, text);
-    heads.set(br, commit(m, "зміна " + path, by, [heads.get(br)]));
+    heads.set(br, commit(m, "зміна " + path, by, [heads.get(br)], when));
   }
 
   function respond(status, body, raw) {
@@ -93,16 +93,17 @@ export function createFakeGitHub({ repo, branch = "main", token = "test-token", 
       }
     }
     if (rest === "/commits" && method === "GET") {
-      const path = u.searchParams.get("path");
-      const out = [];
+      const path = u.searchParams.get("path"), since = u.searchParams.get("since"), until = u.searchParams.get("until");
+      const per = Number(u.searchParams.get("per_page") || 30), skip = (Number(u.searchParams.get("page") || 1) - 1) * per;
+      const out = [], fits = (c) => (!since || c.date >= since) && (!until || c.date <= until);
       for (let sha = resolve(u.searchParams.get("sha")); sha; ) {
         const c = commits.get(sha), parent = c.parents[0];
         const before = parent ? commits.get(parent).files.get(path) : undefined;
-        if (c.files.get(path) !== before) out.push({ sha, commit: { message: c.message, author: { name: c.by, date: c.date }, committer: { date: c.date } }, author: { login: c.by } });
-        if (out.length >= Number(u.searchParams.get("per_page") || 30)) break;
+        if (c.files.get(path) !== before && fits(c)) out.push({ sha, commit: { message: c.message, author: { name: c.by, date: c.date }, committer: { date: c.date } }, author: { login: c.by } });
+        if (out.length >= skip + per) break;
         sha = parent;
       }
-      return respond(200, out);
+      return respond(200, out.slice(skip));
     }
     if (rest.startsWith("/git/ref/heads/") && method === "GET") {
       const br = rest.slice("/git/ref/heads/".length);

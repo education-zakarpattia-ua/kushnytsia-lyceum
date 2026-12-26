@@ -174,4 +174,17 @@ const E = V.create({ repo: REPO, token: () => "test-token", login: () => "e", fe
 assert.equal(await E.status(), "new");
 await E.createPassword("новий-пароль-555", false);
 assert.equal(await E.status(), "open");
+// ---------- історія файла сайту (для звіту «Виконання програм»): дати, сторінки по 100, вміст на той час ----------
+const gh3 = createFakeGitHub({ repo: REPO, files: { "index.html": "x" } }), H = V.create({ repo: REPO, token: () => "test-token", login: () => "h", fetch: gh3.fetch });
+const stamp = (i) => new Date(Date.UTC(2026, 8, 1, 6, i * 60)).toISOString(); // щогодини від 1 вересня
+for (let i = 0; i < 230; i++) { gh3.putDirect("schedule.json", JSON.stringify({ n: i }), "admin", "main", stamp(i)); if (i % 50 === 0) gh3.putDirect("index.html", "y" + i, "admin", "main", stamp(i)); }
+const all = await H.siteHistory("schedule.json");
+assert.deepEqual([all.length, all[0].at, all[229].at], [230, stamp(229), stamp(0)], "усі сторінки, новіші першими, без змін інших файлів");
+const cut = await H.siteHistory("schedule.json", { since: stamp(20), until: stamp(150) });
+assert.deepEqual([cut.length, cut[0].at, cut[cut.length - 1].at], [131, stamp(150), stamp(20)], "лише за вказаний час");
+const one = await H.siteHistory("schedule.json", { until: stamp(41), limit: 1 });
+assert.equal(one.length, 1);
+assert.deepEqual(await H.siteJsonAt("schedule.json", one[0].sha), { n: 41 }, "файл таким, яким був тоді");
+assert.deepEqual([await H.siteHistory("нема.json"), await H.siteHistory("schedule.json", { until: "2026-08-31T00:00:00Z" })], [[], []]);
+console.log("Історія файла сайту — гаразд");
 console.log("Усі перевірки варіантів пройдено.");

@@ -32,7 +32,7 @@
   let live = { sha: null, json: null };                           // zaminy.json на сайті
   let state = "loading", busy = false;
   const undoS = [], redoS = [];
-  const ui = { view: "day", date: "", month: "", mode: "month", from: "", to: "", grid: false, freeN: 0 };
+  const ui = { view: "day", date: "", month: "", mode: "month", from: "", to: "", grid: false, freeN: 0, term: null, whole: null, by: "class", pf: "all", open: new Set(), hist: false };
 
   // ---------- сповіщення, діалоги, меню (як у планувальнику) ----------
   let toastTimer = 0;
@@ -276,6 +276,28 @@
     st.classList.toggle("warn", dirty || pend);
     sv.disabled = busy || (!dirty && !pend);
   }
+  // Оновити сторінку, не замінюючи елементів, що лишилися: інакше після правки поля губиться натиск мишкою в інше поле чи кнопку
+  function morph(a, b) {
+    const id = (x) => (x.nodeType === 1 ? [x.nodeName, x.id, x.dataset.act, x.dataset.key].join() : x.nodeName);
+    let at = a.firstChild;
+    const drop = (end) => { while (at !== end) { const x = at; at = at.nextSibling; x.remove(); } };
+    for (const n of [...b.childNodes]) {
+      // той самий елемент — на своєму місці або далі, якщо перед ним щось прибрали
+      let o = at;
+      if (n.nodeType === 1) while (o && id(o) !== id(n)) o = o.nextSibling;
+      if (!o || id(o) !== id(n)) { a.insertBefore(n, at); continue; }
+      drop(o);
+      at = o.nextSibling;
+      if (n.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; continue; }
+      const typing = o === document.activeElement && o.nodeName === "INPUT" && o.type !== "checkbox" && o.value !== o.defaultValue; // щойно введене не затирати
+      for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name);
+      for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value);
+      const val = n.value, on = n.checked; // до перенесення вмісту: без варіантів список забуває вибране
+      morph(o, n);
+      if (/^(INPUT|SELECT)$/.test(o.nodeName)) { if (o.value !== val && !typing) o.value = val; if (o.checked !== on) o.checked = on; }
+    }
+    drop(null);
+  }
   function render() {
     renderHeader();
     if (state === "locked") {
@@ -286,22 +308,25 @@
     // фокус і прокрутка лишаються на місці після перемальовування
     const a = document.activeElement, focus = a && main.contains(a) && a.dataset ? { act: a.dataset.act, key: a.dataset.key, id: a.id } : null;
     const y = window.scrollY;
-    main.innerHTML = topBar() + (ui.view === "journal" ? journalView() : dayView());
+    const tpl = document.createElement("template");
+    tpl.innerHTML = topBar() + (ui.view === "journal" ? journalView() : ui.view === "prog" ? progView() : dayView());
+    morph(main, tpl.content);
     window.scrollTo(0, y);
-    if (focus) {
+    if (focus && !main.contains(document.activeElement)) {
       const el = focus.id ? $("#" + CSS.escape(focus.id), main) : focus.act ? $(`[data-act="${focus.act}"]${focus.key ? `[data-key="${CSS.escape(focus.key)}"]` : ""}`, main) : null;
       if (el) el.focus({ preventScroll: true });
     }
   }
 
   function topBar() {
-    const seg = `<div class="seg" role="group" aria-label="Розділ"><button type="button" data-act="view" data-view="day" aria-pressed="${ui.view === "day"}">Заміни на день</button><button type="button" data-act="view" data-view="journal" aria-pressed="${ui.view === "journal"}">Облік за місяць</button></div>`;
+    const seg = `<div class="seg" role="group" aria-label="Розділ"><button type="button" data-act="view" data-view="day" aria-pressed="${ui.view === "day"}">Заміни на день</button><button type="button" data-act="view" data-view="journal" aria-pressed="${ui.view === "journal"}">Облік за місяць</button><button type="button" data-act="view" data-view="prog" aria-pressed="${ui.view === "prog"}">Виконання програм</button></div>`;
     if (ui.view === "journal") {
       const per = ui.mode === "month"
         ? `<div class="monthpick"><button class="btn icon" type="button" data-act="month-prev" aria-label="Попередній місяць">‹</button><b>${esc(cap(Z.monthName(ui.month)))}</b><button class="btn icon" type="button" data-act="month-next" aria-label="Наступний місяць">›</button></div>`
         : `<div class="datepick"><label class="small muted" for="jFrom">з</label><input type="date" id="jFrom" value="${ui.from}"><label class="small muted" for="jTo">по</label><input type="date" id="jTo" value="${ui.to}"></div>`;
       return `<section class="panel daybar"><div class="row">${seg}<div class="seg" role="group" aria-label="Період"><button type="button" data-act="mode" data-mode="month" aria-pressed="${ui.mode === "month"}">Місяць</button><button type="button" data-act="mode" data-mode="range" aria-pressed="${ui.mode === "range"}">Інший період</button></div>${per}</div></section>`;
     }
+    if (ui.view === "prog") return `<section class="panel daybar"><div class="row">${seg}${termSeg()}</div></section>`;
     const d = ui.date, school = Z.isSchoolDay(T, d), v = Z.variantOf(T, d), today = Z.todayKyiv();
     const rel = d === today ? "сьогодні" : d === Z.addDays(today, 1) ? "завтра" : d === Z.addDays(today, -1) ? "учора" : "";
     return `<section class="panel daybar"><div class="row">${seg}
@@ -484,6 +509,136 @@
     download(`Журнал замін ${from} — ${to}.csv`, "\ufeff" + rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n", "text/csv");
   }
 
+  // ---------- виконання програм за семестр ----------
+  // Історія розкладу на сайті: чи змінювалися уроки протягом семестру. Початок семестру → { state, tl: Z.ttTimeline, first: розклад з'явився на сайті вже в цьому семестрі, since }
+  const hist = new Map();
+  const terms = () => (T.terms || []).filter((t) => t && t.from <= Z.todayKyiv());
+  // зміна розкладу: справді новий розклад з цього дня чи виправлення, яке діяло весь час. Якщо розклад лише заносили на сайт — виправлення.
+  const isReal = (term, x) => { const tt = ((J.prog || {})[term.from] || {}).tt || {}; return x.from in tt ? !!tt[x.from] : !(hist.get(term.from) || {}).first; };
+  async function loadHist(term) {
+    if (hist.has(term.from)) return;
+    hist.set(term.from, { state: "loading" });
+    try {
+      const F = "schedule.json";
+      const [list, before] = await Promise.all([VS.siteHistory(F, { since: term.from + "T00:00:00Z", until: Z.addDays(term.to, 1) + "T00:00:00Z" }), VS.siteHistory(F, { until: term.from + "T00:00:00Z", limit: 1 })]);
+      // зміна до 10-ї ранку навчального дня діє того ж дня, інша — з наступного навчального; з кількох змін за день береться остання (список — від новіших)
+      const byDay = new Map();
+      for (const c of list) {
+        const at = new Date(c.at), d = Z.todayKyiv(at), eff = Z.minutesKyiv(at) < 600 && Z.isSchoolDay(T, d) ? d : Z.nextSchoolDay(T, d, 1) || Z.addDays(d, 1);
+        if (!byDay.has(eff)) byDay.set(eff, c.sha);
+      }
+      const want = [...(before.length ? [{ at: "", sha: before[0].sha }] : []), ...[...byDay].sort((a, b) => a[0].localeCompare(b[0])).map(([at, sha]) => ({ at, sha }))], got = [];
+      for (let i = 0; i < want.length; i += 6) got.push(...await Promise.all(want.slice(i, i + 6).map(async (w) => ({ at: w.at, T: await VS.siteJsonAt(F, w.sha) }))));
+      const tl = Z.ttTimeline(got).filter((x) => x.from <= term.to);
+      hist.set(term.from, { state: "ok", tl, first: !before.length, since: list.length ? Z.todayKyiv(new Date(list[list.length - 1].at)) : "" });
+    } catch (e) { console.warn(e.message); hist.set(term.from, { state: "fail" }); }
+    if (state === "ready" && ui.view === "prog") render();
+  }
+  function openProg() {
+    const list = terms(), last = list.length - 1;
+    // перші два тижні семестру зазвичай ще потрібен звіт за попередній
+    if (ui.term == null || (ui.term !== "year" && !list[ui.term])) ui.term = last > 0 && Z.addDays(list[last].from, 14) > Z.todayKyiv() ? last - 1 : Math.max(0, last);
+    for (const t of ui.term === "year" ? list : [list[ui.term]]) if (t) loadHist(t);
+  }
+  // Семестр ще триває: рахувати до сьогодні чи до кінця семестру. Звіт готують за кілька днів до канікул, тож за два тижні до кінця типово — весь семестр
+  const running = () => { const l = terms(), t = l[ui.term === "year" ? l.length - 1 : ui.term]; return t && Z.todayKyiv() < t.to ? t : null; };
+  const whole = () => { const t = running(); return !t || (ui.whole == null ? Z.addDays(Z.todayKyiv(), 14) >= t.to : ui.whole); };
+  function termSeg() {
+    const list = terms(), b = (v, t) => `<button type="button" data-act="term" data-term="${v}" aria-pressed="${ui.term === v}">${t}</button>`;
+    const w = (v, t) => `<button type="button" data-act="whole" data-key="${v}" aria-pressed="${whole() === !!v}">${t}</button>`;
+    return list.length ? `<div class="seg" role="group" aria-label="Період">${list.map((t, i) => b(i, esc(Z.termName(T, i)))).join("")}${list.length > 1 ? b("year", "Навчальний рік") : ""}</div>${running() ? `<div class="seg" role="group" aria-label="До якого дня рахувати">${w(0, "до сьогодні")}${w(1, "до кінця семестру")}</div>` : ""}` : "";
+  }
+  const progName = () => (ui.term === "year" ? `за ${Z.schoolYear(T)} навчальний рік` : `за ${Z.termName(T, ui.term)} ${Z.schoolYear(T)} навчального року`);
+  function progData() {
+    const one = (term) => Z.progReport(ctx, J, term, { today: whole() ? "" : Z.todayKyiv(), timeline: (hist.get(term.from) || {}).tl || [], real: (x) => isReal(term, x) });
+    return ui.term === "year" ? Z.progYear(terms().map(one)) : one(terms()[ui.term]);
+  }
+  const FILTERS = [["all", "усі рядки", () => true], ["lost", "з утратами, змінами й примітками", (r) => r.lost.length || r.gain.length || r.fixed || r.note], ["below", "де менше, ніж за планом", (r) => r.diff < 0]];
+  function progView() {
+    if (!terms().length) return `<section class="panel"><p>Навчальні періоди (семестри) не вказано або навчальний рік ще не почався. Їх задають в адмін-панелі: «Розклад уроків» → «Розклад, дзвінки й канікули».</p></section>`;
+    const year = ui.term === "year", term = year ? null : terms()[ui.term], R = progData(), S = R.sum, h = term ? hist.get(term.from) || {} : {}, edit = !year && R.done;
+    const issue = (level, html) => `<div class="issue ${level}"><span class="dot"></span><span>${html}</span></div>`, notes = [];
+    const cal = R.rows.filter(Z.calOnly);
+    if (!R.items && !R.open) notes.push(issue(R.rows.some((r) => r.fixed) ? "" : "warn", `У журналі замін за цей час немає записів, тому враховано лише розклад і канікули.${edit ? ` Щоб отримати справжні години, роздайте вчителям <button class="lnk" type="button" data-act="prog-check">аркуші для звірки</button>, а числа з класних журналів впишіть у колонку «Проведено».` : ""}`));
+    if (running() && whole()) { let n = 0; for (let d = Z.addDays(Z.todayKyiv(), 1); d <= running().to; d = Z.addDays(d, 1)) n += Z.isSchoolDay(T, d); if (n) notes.push(issue("", `Семестр ще триває: ${n} ${plural(n, "навчальний день", "навчальні дні", "навчальних днів")} до його кінця пораховано за розкладом.`)); }
+    if (R.stale.length) notes.push(issue("warn", `Для ${R.stale.length} ${plural(R.stale.length, "виправлення", "виправлень", "виправлень")} у розкладі вже немає рядка — змінилася назва предмета, вчитель чи клас: ${R.stale.map((x) => esc([`${x.cn} клас`, x.s, short(x.t), x.h == null ? "" : `проведено ${Z.num(x.h)}`, x.note].filter(Boolean).join(", "))).join("; ")}. Внесіть їх у потрібні рядки й <button class="lnk" type="button" data-act="prog-stale">приберіть старі</button>.`));
+    if (R.open) notes.push(issue("warn", `${R.open} ${plural(R.open, "урок відсутніх вчителів", "уроки відсутніх вчителів", "уроків відсутніх вчителів")} без заміни пораховано як не проведені. Якщо їх хтось провів, призначте заміну в «Замінах на день».`));
+    if (cal.length && R.short.length && R.weeks === R.planWeeks) notes.push(issue("", `${esc(Z.shortDows(R))}, а тижнів — ${R.weeks}, тому в ${cal.length} ${plural(cal.length, "рядку", "рядках", "рядках")} за розкладом менше годин, ніж за планом. Це через календар, а не через заміни.`));
+    if (h.first && h.since) notes.push(issue("", `Розклад з'явився на сайті вже під час семестру, ${esc(Z.dateShort(h.since))}. ${h.tl.slice(1).some((x) => isReal(term, x)) ? "Раніші тижні пораховано за ним же." : "Увесь семестр пораховано за остаточним, виправленим розкладом."}`));
+    if (h.state === "fail") notes.push(issue("warn", "Не вдалося прочитати історію змін розкладу. Увесь період пораховано за теперішнім розкладом."));
+    const groups = (ui.by === "teacher" ? R.teachers : R.classes), f = FILTERS.find((x) => x[0] === ui.pf)[2];
+    const shown = groups.map((g) => ({ g, rows: g.rows.filter(f) })).filter((x) => x.rows.length);
+    return `<section class="panel"><div class="ph2"><h2>Виконання навчальних програм</h2><span class="muted">${esc(progName())}${R.done ? "" : `, станом на ${esc(Z.dateShort(R.to))}`}</span><span class="spacer"></span>
+        <button class="btn primary" type="button" data-act="prog-doc">Друк і Word…</button>${edit ? `<button class="btn" type="button" data-act="prog-check">Аркуші для звірки…</button>` : ""}<button class="btn" type="button" data-act="prog-csv">Excel (.csv)</button></div>
+      <p class="muted">Скільки уроків мало бути за навчальним планом і скільки проведено: за розкладом, канікулами, чергуванням тижнів і журналом замін.</p>
+      <div class="kpis" style="margin:12px 0"><span class="kpi"><b>${!edit ? R.planWeeks : `<input class="wk" type="number" min="1" max="45" id="progWeeks" value="${R.planWeeks}" title="За планом. Якщо у вашому навчальному плані інше число тижнів, впишіть його" aria-label="Навчальних тижнів за планом">`}</b> ${plural(R.planWeeks, "тиждень", "тижні", "тижнів")}</span>
+        <span class="kpi"><b>${R.days}</b> навчальних днів</span><span class="kpi"><b>${Z.big(S.plan)}</b> год за планом</span><span class="kpi"><b>${Z.big(S.held)}</b> год проведено</span><span class="kpi ${S.held / S.plan < 0.95 ? "warn" : "good"}"><b>${Z.pct(S)}&nbsp;%</b> плану</span>${S.lost ? `<span class="kpi warn"><b>${S.lost}</b> ${plural(S.lost, "урок утрачено", "уроки втрачено", "уроків утрачено")}</span>` : ""}</div>
+      ${notes.length ? `<div class="issues">${notes.join("")}</div>` : ""}</section>
+      ${term ? histPanel(term, h) : ""}
+      <section class="panel"><div class="ph2"><div class="seg" role="group" aria-label="Групувати"><button type="button" data-act="prog-by" data-by="class" aria-pressed="${ui.by === "class"}">За класами</button><button type="button" data-act="prog-by" data-by="teacher" aria-pressed="${ui.by === "teacher"}">За вчителями</button></div>
+        <label class="field inline"><span>Показати</span><select data-act="prog-filter">${FILTERS.map(([v, t]) => `<option value="${v}" ${v === ui.pf ? "selected" : ""}>${t}</option>`).join("")}</select></label><span class="spacer"></span>
+        ${ui.pf === "all" ? `<button class="btn small" type="button" data-act="prog-all">${shown.every((x) => ui.open.has(ui.by + x.g.id)) ? "Згорнути всі" : "Розгорнути всі"}</button>` : ""}</div>
+        ${shown.length ? shown.map((x) => progGroup(x.g, x.rows, edit)).join("") : `<p class="muted">Таких рядків немає.</p>`}
+        <p class="help small" style="margin-top:10px">Групи пораховано окремо: у кожної свої сторінки класного журналу. ${edit ? "Число у «Проведено» можна виправити за класним журналом; порожнє поле поверне розрахунок. Примітка в документі замінює автоматичне пояснення. Усе це зберігається разом із журналом замін." : year ? "Години виправляють у звіті за семестр." : "Виправлення за класними журналами — у звіті до кінця семестру."}</p></section>`;
+  }
+  function progGroup(g, rows, edit) {
+    const id = ui.by + g.id, open = ui.pf !== "all" || ui.open.has(id), byT = ui.by === "teacher", d = g.held - g.plan, n = new Set(g.rows.map((r) => (byT ? r.cn : r.s))).size;
+    const head = `<button class="pgh" type="button" data-act="prog-open" data-key="${esc(id)}" aria-expanded="${open}"><b>${esc(byT ? g.name : g.name + " клас")}</b><span class="muted">${n} ${byT ? plural(n, "клас", "класи", "класів") : plural(n, "предмет", "предмети", "предметів")}</span><span class="spacer"></span><span>план ${Z.num(g.plan)}, проведено ${Z.num(g.held)}</span><span class="tag ${g.lost ? "red" : d ? "" : "green"}">${Z.signed(d) || "0"}</span></button>`;
+    if (!open) return `<div class="pg" data-key="${esc(id)}">${head}</div>`;
+    const row = (r) => {
+      const who = `${r.cn}, ${r.s}, ${short(r.t)}`;
+      return `<tr data-key="${esc(r.key)}" class="${r.fixed ? "is-fixed" : ""}"><td>${byT ? `<b>${esc(r.cn)}</b>` : esc(r.s) + (r.grp ? ' <span class="muted small">група</span>' : "")}</td><td${byT ? "" : ' class="nw"'}>${byT ? esc(r.s) + (r.grp ? ' <span class="muted small">група</span>' : "") : esc(short(r.t) || "—")}</td>
+        <td class="num">${Z.num(r.w)}</td><td class="num">${Z.num(r.plan)}</td><td class="num">${Z.num(r.sched)}</td>
+        <td class="num">${!edit ? Z.num(r.held) : `<input class="held" type="text" inputmode="decimal" data-act="held" data-key="${esc(r.key)}" value="${Z.num(r.held)}" aria-label="Проведено: ${esc(who)}">`}</td>
+        <td class="num ${r.lost.length || r.diff < -2 ? "neg" : ""}">${Z.signed(r.diff) || "0"}</td>
+        <td class="why2 small muted">${esc(r.auto)}</td><td class="nt">${!edit ? esc(r.note) : `<input class="note" type="text" maxlength="200" data-act="pnote" data-key="${esc(r.key)}" value="${esc(r.note)}" aria-label="Примітка: ${esc(who)}">`}</td></tr>`;
+    };
+    return `<div class="pg open" data-key="${esc(id)}">${head}<div class="scroll"><table class="data rep prog"><thead><tr><th>${byT ? "Клас" : "Предмет"}</th><th>${byT ? "Предмет" : "Вчитель"}</th><th class="num" title="Годин на тиждень за розкладом">Год/тиж</th><th class="num" title="Годин на тиждень × навчальні тижні">За планом</th><th class="num" title="Скільки уроків припало на навчальні дні">За розкладом</th><th class="num">Проведено</th><th class="num">+/−</th><th>Пояснення</th><th>Примітка</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div></div>`;
+  }
+  // зміни розкладу протягом семестру: нові чи виправлення
+  function histPanel(term, h) {
+    if (h.state === "loading") return `<p class="muted small" style="margin:0 4px 12px">Перевіряю, чи змінювався розклад протягом семестру…</p>`;
+    const ch = (h.tl || []).slice(1);
+    if (!ch.length) return "";
+    const real = ch.filter((x) => isReal(term, x)).length;
+    return `<details class="panel daygrid" data-keep="hist" ${ui.hist ? "open" : ""}><summary><h3>Зміни розкладу за семестр: ${ch.length}</h3><span class="muted small">${!real ? "усі враховано як виправлення" : real === ch.length ? "враховано як новий розклад" : `${real} — новий розклад, решта — виправлення`}</span></summary>
+      <p class="help" style="margin:10px 0">Позначте зміни, після яких справді почав діяти новий розклад: до цього дня уроки рахуються за попереднім. Непозначені — виправлення: виправлений розклад діяв весь час.</p>
+      <ul class="plain ttlist">${ch.map((x) => `<li><label class="chk"><input type="checkbox" data-act="tt" data-key="${x.from}" ${isReal(term, x) ? "checked" : ""}> з ${esc(Z.dateShort(x.from))}: змінено ${x.n} ${plural(x.n, "урок", "уроки", "уроків")} (${x.cls.length === 1 ? `${esc(x.cls[0])} клас` : x.cls.length > 6 ? `${x.cls.length} ${plural(x.cls.length, "клас", "класи", "класів")}` : esc(x.cls.join(", "))})</label></li>`).join("")}</ul></details>`;
+  }
+  // зміна даних звіту за поточний семестр у журналі
+  function setProg(fn, msg) {
+    const from = terms()[ui.term].from;
+    return change((j) => { const prog = JSON.parse(JSON.stringify(j.prog || {})), p = (prog[from] = prog[from] || {}); fn(p); return Object.assign({}, j, { prog }); }, msg);
+  }
+  function setFix(key, patch) {
+    return setProg((p) => { const fix = (p.fix = p.fix || {}), f = Object.assign({}, fix[key], patch); if (f.h == null) delete f.h; if (!f.note) delete f.note; if (Object.keys(f).length) fix[key] = f; else delete fix[key]; });
+  }
+  function onHeld(el) {
+    const raw = el.value.trim().replace(",", "."), n = Number(raw), r = progData().rows.find((x) => x.key === el.dataset.key);
+    if (!r) return;
+    if (raw && !(n >= 0 && n <= 500)) toast("Впишіть число годин, напр. 62 або 15,5");
+    else setFix(r.key, { h: raw === "" || n === r.calc ? null : Math.round(n * 2) / 2 });
+    el.value = el.defaultValue; // «62,0» → «62», порожнє → розрахунок, не число → як було
+  }
+  function csvProgram() {
+    const R = progData(), cell = (x) => { const s = String(x == null ? "" : x).replace(/^[=+@]/, " $&"); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const rows = [["Клас", "Предмет", "Група", "Вчитель", "Годин на тиждень", "За планом", "За розкладом", "Проведено", "Різниця", "Пояснення", "Примітка"],
+      ...R.rows.map((r) => [r.cn, r.s, r.grp ? "так" : "", r.t, Z.num(r.w), Z.num(r.plan), Z.num(r.sched), Z.num(r.held), Z.num(r.diff), r.auto, r.note])];
+    for (const [t, g] of [["Клас", R.classes], ["Вчитель", R.teachers]]) { rows.push([], [t, "", "", "", "", "За планом", "За розкладом", "Проведено", "Різниця", "Виконано, %"]); for (const x of g) rows.push([x.name, "", "", "", "", Z.num(x.plan), Z.num(x.sched), Z.num(x.held), Z.num(x.held - x.plan), Z.pct(x)]); }
+    download(`Виконання програм ${progName()}.csv`.replace("/", "-"), "\ufeff" + rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n", "text/csv");
+  }
+  function checkDialog() {
+    const R = progData(), list = R.teachers.filter((g) => g.id), out = (how) => {
+      const v = $("#ckWho").value, doc = Z.docCheck(ctx, R, { period: progName(), only: v ? [v] : null });
+      if (how === "word") download(`Звірка годин ${progName()}${v ? ", " + short(v) : ""}.docx`.replace("/", "-"), window.ZaminyDocx.build(doc), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      else setTimeout(() => printDoc(doc), 50);
+    };
+    openDialog("Аркуші для звірки", `<p>Кожен вчитель отримує список своїх класів і предметів із розрахованими годинами. Поруч він вписує, скільки уроків проведено за класним журналом, і розписується. Потім ці числа вносять у колонку «Проведено».</p>
+      <label class="field" style="margin-top:12px"><span>Для кого</span><select id="ckWho"><option value="">усі вчителі (${list.length})</option>${list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("")}</select></label>
+      <p class="help" style="margin-top:8px">На сторінці кілька вчителів, між ними — лінія відрізу.</p>`,
+    [{ label: "Скасувати" }, { label: "Завантажити Word", action: () => { out("word"); } }, { label: "Друкувати", cls: "primary", action: () => { out("print"); } }]);
+  }
+
   // ---------- документи: друк і Word з грифом «ЗАТВЕРДЖУЮ», печаткою й підписом ----------
   const K_DOC = "kushnytsia-zaminy:doc";
   const signName = (full) => { const w = String(full || "").trim().split(/\s+/); return w.length >= 2 ? `${w[1]} ${w[0].toLocaleUpperCase("uk-UA")}` : String(full || ""); };
@@ -499,29 +654,33 @@
       }
     };
     walk(staff || {});
-    return { school: (($(".adm .brand span") || {}).textContent || "").trim(), approve: true, dirPos: "Директор", dirName: signName(dir), seal: true, signPos: depPos, signName: signName(dep), sigCol: true };
+    return { school: (($(".adm .brand span") || {}).textContent || "").trim(), approve: true, dirPos: "Директор", dirName: signName(dir), seal: true, signPos: depPos, signName: signName(dep), sigCol: true, short: false, lag: "" };
   }
   function docSettings() { let s = null; try { s = JSON.parse(store.get(K_DOC) || "null"); } catch (e) { s = null; } return Object.assign(docDefaults(), s || {}); }
   function docDialog(kind) {
     const o = docSettings();
     const [from, to] = period();
-    const what = kind === "day" ? `заміни на ${Z.dateLong(ui.date, true)}` : `журнал ${Z.periodName(from, to)}`;
+    const prog = kind === "prog";
+    const what = prog ? `виконання програм ${progName()}` : kind === "day" ? `заміни на ${Z.dateLong(ui.date, true)}` : `журнал ${Z.periodName(from, to)}`;
     openDialog("Друк і Word", `<p class="help" style="margin-bottom:10px">Документ: <b>${esc(what)}</b>. Його можна надрукувати або завантажити як документ Word, щоб за потреби поправити.</p>
+      ${prog ? `<fieldset class="pick" style="margin:0 0 10px"><legend>Що в документі</legend><label class="chk"><input type="radio" name="dcShort" value="" ${o.short ? "" : "checked"}> підсумок і всі предмети ${ui.by === "teacher" ? "за вчителями" : "за класами"}</label>
+        <label class="chk"><input type="radio" name="dcShort" value="1" ${o.short ? "checked" : ""}> коротко: підсумок і лише предмети з утратами, змінами й примітками</label></fieldset>
+        <label class="field" style="margin-bottom:10px"><span>Примітка там, де годин менше через календар (необов'язково)</span><input id="dcLag" maxlength="120" value="${esc(o.lag)}" placeholder="напр. матеріал ущільнено"></label>` : ""}
       <label class="field"><span>Назва закладу (угорі зліва)</span><input id="dcSchool" value="${esc(o.school)}"></label>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="dcApprove" ${o.approve ? "checked" : ""}> Гриф «ЗАТВЕРДЖУЮ» (угорі справа)</label>
       <div class="grid2" style="gap:10px" id="dcApr"><label class="field"><span>Посада</span><input id="dcDirPos" value="${esc(o.dirPos)}"></label><label class="field"><span>Ім'я та ПРІЗВИЩЕ</span><input id="dcDirName" value="${esc(o.dirName)}" placeholder="Яна СНЬОЗИК"></label></div>
       <label class="chk"><input type="checkbox" id="dcSeal" ${o.seal ? "checked" : ""}> Місце для печатки (М.П.)</label>
       <div class="grid2" style="gap:10px;margin-top:6px"><label class="field"><span>Підпис унизу: посада</span><input id="dcSignPos" value="${esc(o.signPos)}"></label><label class="field"><span>Ім'я та ПРІЗВИЩЕ</span><input id="dcSignName" value="${esc(o.signName)}"></label></div>
-      <label class="chk" style="margin-top:6px"><input type="checkbox" id="dcSig" ${o.sigCol ? "checked" : ""}> Колонка для підписів учителів</label>
+      ${prog ? "" : `<label class="chk" style="margin-top:6px"><input type="checkbox" id="dcSig" ${o.sigCol ? "checked" : ""}> Колонка для підписів учителів</label>`}
       <p class="help" style="margin-top:8px">Налаштування запам'ятовуються на цьому комп'ютері. Дату й підписи ставлять від руки.</p>`,
     [{ label: "Скасувати" }, { label: "Завантажити Word", action: () => { out("word"); } }, { label: "Друкувати", cls: "primary", action: () => { out("print"); } }],
     (d) => { const t = () => { $("#dcApr", d).hidden = !$("#dcApprove", d).checked; }; $("#dcApprove", d).addEventListener("change", t); t(); });
     function out(how) {
       const v = (id) => $(id).value.trim();
-      const s = { school: v("#dcSchool"), approve: $("#dcApprove").checked, dirPos: v("#dcDirPos") || "Директор", dirName: v("#dcDirName"), seal: $("#dcSeal").checked, signPos: v("#dcSignPos"), signName: v("#dcSignName"), sigCol: $("#dcSig").checked };
+      const s = { school: v("#dcSchool"), approve: $("#dcApprove").checked, dirPos: v("#dcDirPos") || "Директор", dirName: v("#dcDirName"), seal: $("#dcSeal").checked, signPos: v("#dcSignPos"), signName: v("#dcSignName"), sigCol: prog ? o.sigCol : $("#dcSig").checked, short: prog ? !!$('input[name="dcShort"]:checked').value : o.short, lag: prog ? v("#dcLag") : o.lag };
       store.set(K_DOC, JSON.stringify(s));
-      const doc = kind === "day" ? Z.docDay(ctx, J, ui.date, s) : Z.docJournal(ctx, J, from, to, s);
-      const name = kind === "day" ? `Заміни уроків ${ui.date}` : `Журнал замін ${from} — ${to}`;
+      const doc = prog ? Z.docProgram(ctx, progData(), Object.assign({}, s, { period: progName(), by: ui.by })) : kind === "day" ? Z.docDay(ctx, J, ui.date, s) : Z.docJournal(ctx, J, from, to, s);
+      const name = prog ? `Виконання програм ${progName()}`.replace("/", "-") : kind === "day" ? `Заміни уроків ${ui.date}` : `Журнал замін ${from} — ${to}`;
       if (how === "word") download(name + ".docx", window.ZaminyDocx.build(doc), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
       else setTimeout(() => printDoc(doc), 50);
     }
@@ -530,12 +689,13 @@
     const lines = (a) => (a || []).filter(Boolean).map((l) => (typeof l === "string" ? `<div>${esc(l)}</div>` : `<div class="${l.bold ? "b" : ""}">${esc(l.text)}</div>`)).join("");
     return blocks.map((b) => {
       if (b.type === "head") return `<div class="zh"><div class="zh-l">${lines(b.left)}</div><div class="zh-r">${lines(b.right)}</div></div>`;
+      if (b.type === "group") return `<div class="zk${b.cut ? " cut" : ""}">${blocksHTML(b.blocks)}</div>`;
       if (b.type === "sign") return `<div class="zs"><span>${esc(b.role)}</span><span>____________</span><span>${esc(b.name)}</span></div>`;
       if (b.type === "table") {
         const sum = b.widths.reduce((a, w) => a + w, 0), al = b.align || [];
         return `<table class="${b.size && b.size < 11 ? "sm" : ""}"><colgroup>${b.widths.map((w) => `<col style="width:${((w / sum) * 100).toFixed(2)}%">`).join("")}</colgroup><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((v, i) => `<td${al[i] && al[i] !== "left" ? ` style="text-align:${al[i]}"` : ""}>${esc(v).replace(/\n/g, "<br>")}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
       }
-      return `<p class="${b.bold ? "b" : ""}" style="text-align:${b.align || "left"};${b.size ? `font-size:${b.size}pt;` : ""}margin:${b.before || 0}pt 0 ${b.after || 0}pt">${esc(b.text)}</p>`;
+      return `<p class="${b.bold ? "b" : ""}" style="text-align:${b.align === "both" ? "justify" : b.align || "left"};${b.size ? `font-size:${b.size}pt;` : ""}margin:${b.before || 0}pt 0 ${b.after || 0}pt">${esc(b.text)}</p>`;
     }).join("");
   }
   function printDoc(doc) {
@@ -775,7 +935,16 @@
     switch (act) {
       case "retry": start(); break;
       case "unlock": openJournal(); break;
-      case "view": ui.view = b.dataset.view; if (ui.view === "journal") toJournal(); render(); window.scrollTo(0, 0); break;
+      case "view": ui.view = b.dataset.view; if (ui.view === "journal") toJournal(); if (ui.view === "prog") openProg(); render(); window.scrollTo(0, 0); break;
+      case "term": ui.term = b.dataset.term === "year" ? "year" : +b.dataset.term; openProg(); render(); break;
+      case "whole": ui.whole = b.dataset.key === "1"; render(); break;
+      case "prog-by": ui.by = b.dataset.by; render(); break;
+      case "prog-open": { const k = b.dataset.key; if (ui.pf !== "all") break; if (ui.open.has(k)) ui.open.delete(k); else ui.open.add(k); render(); break; }
+      case "prog-all": { const R = progData(), ids = (ui.by === "teacher" ? R.teachers : R.classes).map((g) => ui.by + g.id), all = ids.every((k) => ui.open.has(k)); ids.forEach((k) => (all ? ui.open.delete(k) : ui.open.add(k))); render(); break; }
+      case "prog-doc": docDialog("prog"); break;
+      case "prog-check": checkDialog(); break;
+      case "prog-csv": csvProgram(); break;
+      case "prog-stale": { const old = progData().stale.map((x) => x.key); setProg((p) => { for (const k of old) delete p.fix[k]; }, "Старі виправлення прибрано"); break; }
       case "journal-month": ui.view = "journal"; ui.mode = "month"; ui.month = ui.date.slice(0, 7); render(); window.scrollTo(0, 0); break;
       case "mode": ui.mode = b.dataset.mode; if (ui.mode === "range" && !ui.from) [ui.from, ui.to] = Z.monthRange(ui.month); render(); break;
       case "prev": case "next": { const d = Z.nextSchoolDay(T, ui.date, act === "prev" ? -1 : 1); if (d) { ui.date = d; render(); } break; }
@@ -800,13 +969,29 @@
     const t = e.target;
     if (t.id === "date") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { ui.date = t.value; ui.freeN = 0; render(); } return; }
     if (t.id === "jFrom" || t.id === "jTo") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { ui[t.id === "jFrom" ? "from" : "to"] = t.value; render(); } return; }
+    if (t.id === "progWeeks") { const n = Math.round(+t.value), w = progData().weeks; setProg((p) => { if (n > 0 && n <= 45 && n !== w) p.weeks = n; else delete p.weeks; }); t.value = t.defaultValue; return; }
     const act = t.dataset && t.dataset.act;
-    if (act === "pick") onPick(t.dataset.key, t.value);
+    if (act === "held") onHeld(t);
+    else if (act === "pnote") setFix(t.dataset.key, { note: t.value.trim() });
+    else if (act === "prog-filter") { ui.pf = t.value; render(); }
+    else if (act === "tt") setProg((p) => { (p.tt = p.tt || {})[t.dataset.key] = t.checked ? 1 : 0; });
+    else if (act === "pick") onPick(t.dataset.key, t.value);
     else if (act === "subj") onItemField(t.dataset.key, "s", t.value);
     else if (act === "note") onItemField(t.dataset.key, "note", t.value);
   });
+  // Звіт заповнюють підряд: Enter і стрілки — «Проведено» наступного (попереднього) рядка; клацнули в число — воно виділене, можна одразу вводити нове
+  main.addEventListener("keydown", (e) => {
+    const tr = e.target.closest("table.prog tr"), by = { Enter: 1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!tr || !by || e.target.nodeName !== "INPUT") return;
+    e.preventDefault();
+    const list = $$("input.held", main), to = list[list.indexOf($("input.held", tr)) + by];
+    if (to) { to.focus(); to.select(); } else if (e.key === "Enter") e.target.blur();
+  });
+  let fresh = null;
+  main.addEventListener("pointerdown", (e) => { fresh = e.target.matches("input.held") && e.target !== document.activeElement ? e.target : null; });
+  document.addEventListener("click", () => { if (fresh && fresh === document.activeElement) fresh.select(); fresh = null; });
   main.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.act === "note") e.target.blur(); });
-  main.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("daygrid")) ui.grid = e.target.open; }, true);
+  main.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("daygrid")) ui[e.target.dataset.keep || "grid"] = e.target.open; }, true);
   $("#undo").addEventListener("click", undo);
   $("#redo").addEventListener("click", redo);
   $("#more").addEventListener("click", (e) => moreMenu(e.currentTarget));
@@ -814,7 +999,7 @@
   document.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || dlg.open) return;
     const k = e.key.toLowerCase();
-    if (k === "s") { e.preventDefault(); save(); return; }
+    if (k === "s") { e.preventDefault(); if (main.contains(document.activeElement)) document.activeElement.blur(); save(); return; } // спершу взяти щойно введене
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
     if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
     else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
