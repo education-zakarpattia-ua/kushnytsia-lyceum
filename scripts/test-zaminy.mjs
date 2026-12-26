@@ -252,8 +252,8 @@ console.log(`Документи: заміни на день (${tday.rows.length}
   const c2 = Z.prepare(T2, staff, classesInfo);
   const J2 = Z.normalize({ absences: [{ t: "Будул Мар'яна Іванівна", from: "2027-01-21", to: "2027-01-21" }], items: [] });
   const doc = Z.docDay(c2, J2, "2027-01-21", {});
-  const tbl = doc.blocks.find((x) => x.type === "table"), sub = doc.blocks.find((x) => x.type === "p" && /^на /.test(x.text));
-  assert.ok(/\(скорочені уроки\)/.test(sub.text), "у документі позначено скорочені уроки");
+  const tbl = doc.blocks.find((x) => x.type === "table");
+  assert.ok(!/скороч/i.test(JSON.stringify(doc)), "документ не згадує, що уроки скорочені");
   assert.ok(tbl.rows.every((r) => { const n = Number(r[0].split("\n")[0]); return r[0].includes(Z.shortBells(T2)[n - 1].join("–")); }), "у документі скорочений час уроків");
   console.log(`Скорочені уроки: ${sb.map((b) => b.join("–")).slice(0, 3).join(", ")}…; документ на день — зі скороченим часом`);
 }

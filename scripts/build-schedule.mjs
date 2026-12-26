@@ -13,7 +13,7 @@
 //   terms:    [{ from: "2026-09-01", to: "2026-12-25" }]   навчальні періоди (для календарів)
 //   holidays: [{ name, from, to }]   канікули й вихідні
 //   firstVariant: 1 або 2 — з якого тижня починається перший навчальний тиждень
-//   bellsShort: [{ from, to }]   дзвінки скорочених уроків; shortDays: [{ date, note }] — дні зі скороченими уроками
+//   bellsShort: [{ from, to }]   дзвінки скорочених уроків; shortDays: [{ date }] — дні зі скороченими уроками (без приміток і минулих днів)
 //
 // Якщо в паралелі один клас, він називається номером: «7» (адреса розкладу #rozklad-7, календар calendar/7.ics);
 // якщо кілька — «7-А», «7-Б» (#rozklad-7a, calendar/7a.ics).
@@ -116,7 +116,8 @@ const out = {
   holidays: (src.holidays || []).map((h) => ({ from: date(h.from), to: date(h.to || h.from), ...(str(h.name) && { name: str(h.name) }) })).filter((h) => h.from),
   firstVariant: Number(src.firstVariant) === 2 ? 2 : 1,
   bellsShort,
-  shortDays: (src.shortDays || []).map((x) => ({ date: date(x.date), ...(str(x.note) && { note: str(x.note) }) })).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.date))
+  // лише дати й лише від сьогодні: у відкритому файлі не лишаються ні примітки, ні минулі дні
+  shortDays: (src.shortDays || []).map((x) => ({ date: date(x.date) })).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.date >= new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" }))
     .sort((a, b) => a.date.localeCompare(b.date)).filter((x, i, a) => !i || a[i - 1].date !== x.date),
   calendars: true,
   classes,
