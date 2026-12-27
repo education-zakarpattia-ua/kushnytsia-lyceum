@@ -896,6 +896,6 @@
     keyOf, newId, normalize, empty, absentOn, isAbsent, rowsFor, orphans, candidates, makeItem, setItem, autoAssign, check,
     publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural, clubAt,
     progReport, progYear, progKey, ttTimeline, ttOn, termName, schoolYear, calOnly, shortDows, docProgram, docCheck, signed, num, big, pct,
-    addPart, headBlock, obj,
+    addPart, headBlock, obj, subjRank,
   };
 });
