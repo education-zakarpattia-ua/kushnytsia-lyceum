@@ -295,3 +295,37 @@ ol.ntsteps input[type="text"] { display: block; width: 100%; margin-top: 6px; fo
 .nth { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .ntday summary { cursor: pointer; color: var(--accent); width: max-content; }
 .ntday pre { margin: 6px 0 0; padding: 10px 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 14px; line-height: 1.45; background: var(--surface2); border-radius: 8px; }
+
+/* повідомлення колегам: форма, вигляд у месенджері, список надісланого */
+@media (min-width: 1101px) { .cols.msgcols { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); } }
+.msgform { display: grid; gap: 14px; max-width: 760px; margin-top: 14px; }
+.msgform textarea { min-height: 190px; max-height: 60vh; padding: 8px 10px; font: inherit; line-height: 1.45; resize: vertical; field-sizing: content; }
+.msgform > p, .msgform .field > p { margin: 0; }
+.msgform > p:empty { display: none; }
+.msgdrop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px; border: 1px dashed var(--line); border-radius: 8px; }
+main.msgover .msgdrop { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+ul.msgimgs { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; margin: 0; padding: 0; list-style: none; }
+.msgimgs li { position: relative; }
+.msgimgs img { display: block; width: 104px; height: 104px; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); }
+.msgimgs button { all: unset; box-sizing: border-box; position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(8, 16, 30, .72); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.msgimgs button:hover { background: var(--bad); }
+.msgimgs button:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; }
+@media (hover: none) { .msghint { display: none; } }
+.msgb { width: fit-content; max-width: 100%; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface2); }
+.msgb p { margin: 0; padding: 9px 13px 10px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msgp img { display: block; max-width: 100%; max-height: 420px; margin: 0 auto; }
+.msgp.many { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.msgp.many img { width: 100%; height: 150px; object-fit: cover; }
+#msgView h4, .msgask h4 { margin: 10px 0 6px; font-size: 14px; color: var(--muted); }
+#msgView h4:first-child, .msgask h4:first-child { margin-top: 0; }
+#msgView > :last-child, .msgask > :last-child { margin-bottom: 0; }
+.msgask { max-width: 420px; margin-top: 12px; }
+.msgask .msgp img { max-height: 200px; }
+ul.msglist { margin: 0; padding: 0; list-style: none; }
+.msglist li { border-top: 1px solid var(--line); }
+.msglist li:first-child { border-top: 0; }
+.msgs { all: unset; box-sizing: border-box; display: grid; gap: 1px; width: 100%; padding: 8px 6px; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+.msgs:hover { background: var(--surface2); }
+.msgs:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.msgo { padding: 4px 6px 12px; }
+.msglist + .lnk { margin-top: 8px; }

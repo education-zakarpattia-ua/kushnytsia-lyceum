@@ -7,7 +7,7 @@
  * Решта вкладок — в окремих файлах (tabel-ui.js…): кожна додає до window.ZaminyTabs функцію (A) => вкладка, де A — спільні засоби сторінки.
  * Вкладка може доповнити «Заміни на день»: day(дата) → { html, alert, issues } — блок (alert — показати його серед кроків), share(дата) — рядок у текст для вчителів.
  * Доповнення без label і view вкладкою не стає (nadsylannia-ui.js): state(дата) — рядок стану в третьому кроці, saved() — після «Зберегти»,
- * sender({ day? }) → { label, run(текст), note, bind } — кнопка в текстах для вчителів, menu() → пункти меню «Ще».
+ * sender({ day? }) → { label, run(текст), note, bind } — кнопка в текстах для вчителів, menu() → пункти меню «Ще»; A.notify — підключення для вкладки «Повідомлення».
  * Незбережені зміни зберігаються в цьому браузері й відновлюються після перезавантаження.
  */
 (() => {
@@ -183,7 +183,8 @@
 
   // неопубліковані зміни — у цьому браузері
   const same = (a, b) => JSON.stringify(Z.normalize(a)) === JSON.stringify(Z.normalize(b));
-  const sameWork = (a, b) => same(Object.assign({}, a, { sent: null }), Object.assign({}, b, { sent: null })); // без позначок «надіслано вчителям»: вони — не правка журналу
+  const bare = (j) => Object.assign({}, j, { sent: null, messages: null }); // без того, що вже надіслано вчителям: це не правка журналу
+  const sameWork = (a, b) => same(bare(a), bare(b));
   function restoreDraft() {
     J = Z.normalize(base.data);
     let d = null;
@@ -223,10 +224,10 @@
     if (msg) toast(msg, 4500);
     return true;
   }
-  const past = (json) => Z.normalize(Object.assign(JSON.parse(json), { sent: J.sent })); // що вже надіслано вчителям, скасувати не можна
+  const past = (json) => Z.normalize(Object.assign(JSON.parse(json), { sent: J.sent, messages: J.messages })); // що вже надіслано вчителям, скасувати не можна
   function undo() { if (!undoS.length || busy || state !== "ready") return; redoS.push(JSON.stringify(J)); J = past(undoS.pop()); saveDraft(); render(); toast("Скасовано"); }
   function redo() { if (!redoS.length || busy || state !== "ready") return; undoS.push(JSON.stringify(J)); J = past(redoS.pop()); saveDraft(); render(); toast("Повторено"); }
-  // Позначки «надіслано вчителям»: без «Скасувати» й без «Є незбережені зміни». push — одразу записати їх, якщо іншого незбереженого немає
+  // Позначки «надіслано вчителям» і надіслані повідомлення: без «Скасувати» й без «Є незбережені зміни». push — одразу записати їх, якщо іншого незбереженого немає
   async function quiet(fn, push) {
     const clean = !isDirty();
     J = Z.normalize(fn(J));
@@ -311,7 +312,7 @@
       for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value);
       const val = n.value, on = n.checked; // до перенесення вмісту: без варіантів список забуває вибране
       morph(o, n);
-      if (/^(INPUT|SELECT)$/.test(o.nodeName)) { if (o.value !== val && !typing) o.value = val; if (o.checked !== on) o.checked = on; }
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(o.nodeName)) { if (o.value !== val && !typing) o.value = val; if (o.checked !== on) o.checked = on; }
     }
     drop(null);
   }

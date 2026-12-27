@@ -9,6 +9,7 @@
  *   У k — що саме знають учителі: за цим видно зміни після надсилання. Для минулих днів лишається тільки коли й куди надіслано.
  *
  * Браузер не може звертатися до Telegram і Viber напряму, тому запити передає Cloudflare Worker lyceum-notify (cloudflare/notify-worker.js).
+ * Вільні повідомлення колегам (вкладка «Повідомлення») — povidomlennia.js; надсилає їх той самий client.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./zaminy.js"));
@@ -16,6 +17,7 @@
 })(typeof self !== "undefined" ? self : this, function (Z) {
   "use strict";
   const KINDS = { telegram: "Telegram", viber: "Viber" }, KEEP = 60; // скільки днів пам'ятати, коли надіслано
+  const SIZE = { telegram: 4000, viber: 6500 }; // скільки знаків в одному повідомленні
   const TOKEN = { telegram: /^\d{5,16}:[\w-]{30,60}$/, viber: /^[\w-]{30,100}$/ };
   const obj = Z.obj, str = (x) => (typeof x === "string" ? x.trim() : ""), isYmd = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x);
   const take = (x, keys) => Object.fromEntries(keys.filter((k) => str(x[k])).map((k) => [k, str(x[k])]));
@@ -123,29 +125,50 @@
     if (n === 401 || n === 404) return "Telegram не прийняв токен бота. Скопіюйте його ще раз із листування з @BotFather.";
     if (n === 409) return "Цього бота вже використовує інший сервіс. Створіть для замін окремого бота.";
     if (n === 429) return `Telegram просить зачекати ${obj(r.parameters).retry_after || 30} с і надіслати ще раз.`;
-    if (n === 403 || /chat not found|not a member|kicked|rights|CHAT_WRITE_FORBIDDEN|deactivated|CHAT_ADMIN_REQUIRED/i.test(t)) return "Бот не може писати в цю групу: його вилучено або йому не дозволено надсилати повідомлення.";
+    if (n === 403 || /chat not found|not a member|kicked|rights|_FORBIDDEN|deactivated|CHAT_ADMIN_REQUIRED/i.test(t)) return "Бот не може писати в цю групу: його вилучено або йому не дозволено надсилати повідомлення.";
+    if (/HTTP URL|web page content|PHOTO_|IMAGE_PROCESS|MEDIA_|WEBPAGE_/i.test(t)) return "Telegram не зміг узяти зображення. Спробуйте ще раз або надішліть без нього.";
     return "Telegram: " + (t || "невідома помилка");
   }
-  function vbError(r) {
+  function vbError(r, photo) {
     if (r.status === 2) return "Viber не прийняв маркер каналу. Скопіюйте його ще раз з інформації про канал.";
     if (r.status === 12) return "Viber просить зачекати: забагато повідомлень за короткий час.";
+    if (photo && [1, 3, 4].includes(r.status)) return `Viber не прийняв зображення (${r.status_message || r.status}). Спробуйте інше або надішліть без нього.`;
     return "Viber: " + (r.status_message || r.status);
   }
   // o: { url: адреса Worker'а, token: () => токен входу в адмін-панель, fetch? }
   function client(o) {
-    async function call(kind, method, token, body) {
+    async function ask(path, type, body) {
       let r;
       try {
-        r = await (o.fetch || fetch)(`${o.url}/${kind}/${method}`, { method: "POST", headers: { Authorization: "Bearer " + o.token(), "Content-Type": "application/json" }, body: JSON.stringify({ token, body: body || {} }) });
+        r = await (o.fetch || fetch)(o.url + path, { method: "POST", headers: { Authorization: "Bearer " + o.token(), "Content-Type": type }, body });
       } catch (e) { throw fail("relay", "Сервіс надсилання недоступний. Перевірте інтернет. Якщо він є, адміністратору сайту варто перевірити Cloudflare Worker «lyceum-notify»."); }
       if (r.status === 401) throw fail("auth", "Вхід в адмін-панель застарів. Увійдіть ще раз і повторіть надсилання.");
       if (r.status === 403) throw fail("noperm", "Надсилати вчителям може лише той, хто має право змінювати сайт.");
+      return r;
+    }
+    async function call(kind, method, token, body) {
+      const r = await ask(`/${kind}/${method}`, "application/json", JSON.stringify({ token, body: body || {} }));
       if (!r.ok) throw fail("relay", r.status === 502 ? `${KINDS[kind]} зараз не відповідає. Спробуйте за хвилину.` : `Сервіс надсилання відповів помилкою ${r.status}.`);
       return r.json();
     }
     const tg = async (token, method, body) => { const r = await call("telegram", method, token, body); if (!r.ok) throw fail("telegram", tgError(r), r); return r.result; };
-    const vb = async (token, method, body) => { const r = await call("viber", method, token, body); if (r.status !== 0) throw fail("viber", vbError(r), r); return r; };
+    const vb = async (token, method, body) => { const r = await call("viber", method, token, body); if (r.status !== 0) throw fail("viber", vbError(r, obj(body).type === "picture"), r); return r; };
     const calm = { link_preview_options: { is_disabled: true } }; // без картки сайту під текстом
+    // одна частина повідомлення (див. post) мовою кожного месенджера
+    async function vbPart(cfg, p) {
+      const body = Object.assign({ from: cfg.from }, p.img ? { type: "picture", text: p.text || "", media: p.img[0] } : { type: "text", text: p.text }), post = () => vb(cfg.token, "post", body);
+      try { await post(); } catch (e) { if (!e.res || e.res.status !== 10) throw e; await vb(cfg.token, "set_webhook"); await post(); } // Viber забув адресу для службових подій
+      return {};
+    }
+    async function tgPart(cfg, p, chat) {
+      const bold = p.bold ? [{ type: "bold", offset: 0, length: p.bold }] : [], cap = p.text ? { caption: p.text, caption_entities: bold } : {};
+      const [method, body] = !p.img ? ["sendMessage", Object.assign({ text: p.text }, bold.length ? { entities: bold } : {}, p.card ? {} : calm)]
+        : p.img.length === 1 ? ["sendPhoto", Object.assign({ photo: p.img[0] }, cap)] : ["sendMediaGroup", { media: p.img.map((media, i) => Object.assign({ type: "photo", media }, i ? {} : cap)) }];
+      const post = () => tg(cfg.token, method, Object.assign({ chat_id: +chat }, body));
+      let m;
+      try { m = await post(); } catch (e) { const to = obj(obj(e.res).parameters).migrate_to_chat_id; if (!to) throw e; chat = String(to); m = await post(); }
+      return { id: `${chat}/${(Array.isArray(m) ? m[0] : m).message_id}`, chat };
+    }
     return {
       bot: async (token) => (await tg(token, "getMe")).username || "",
       chats: async (token) => chatsOf(await tg(token, "getUpdates", { allowed_updates: ["message", "channel_post", "my_chat_member"], limit: 100 })),
@@ -157,28 +180,31 @@
         return { title: r.name || "канал", from: a.id, count: r.subscribers_count || 0 };
       },
       hook: (token) => vb(token, "set_webhook"),
-      // → { id: "група/повідомлення" (Telegram, якщо повідомлення одне), chat: нова адреса групи, якщо Telegram її змінив }
+      // зображення (JPEG) → посилання на нього: Viber і Telegram беруть фото лише за посиланням
+      async image(blob) {
+        const r = await ask("/image", "image/jpeg", blob);
+        if (r.status === 404 || r.status === 501) throw fail("noimage", "Сервіс надсилання ще не приймає зображень. Адміністратору сайту: оновіть Cloudflare Worker «lyceum-notify» і під'єднайте сховище (README, «Надсилання вчителям»). Без зображення повідомлення надійде.");
+        if (!r.ok) throw fail("relay", r.status === 413 ? "Зображення завелике." : `Зображення не збереглося: помилка ${r.status}. Спробуйте ще раз.`);
+        return (await r.json()).url;
+      },
+      // Надіслати частинами, кожна — окреме повідомлення: { text, bold: скільки перших знаків жирні (лише Telegram), img: [посилання], card: 1 — з карткою посилання }.
+      // from — з якої частини почати. → { id: "група/повідомлення" першої частини, chat: адреса групи } (Telegram). Якщо перервалося, e.done — скільки частин уже надійшло.
+      async post(kind, cfg, parts, from) {
+        const out = kind === "viber" ? {} : { id: "", chat: cfg.chat };
+        for (let i = from || 0; i < parts.length; i++) {
+          try { const r = await (kind === "viber" ? vbPart(cfg, parts[i]) : tgPart(cfg, parts[i], out.chat)); if (r.chat) { out.chat = r.chat; out.id = out.id || r.id; } }
+          catch (e) { throw Object.assign(e, { done: i }); }
+        }
+        return out;
+      },
+      // простий текст → { id: "група/повідомлення" (Telegram, якщо повідомлення одне), chat: нова адреса групи, якщо Telegram її змінив }
       async send(kind, cfg, text) {
-        if (kind === "viber") {
-          for (const part of chunks(text, 6500)) {
-            const post = () => vb(cfg.token, "post", { from: cfg.from, type: "text", text: part });
-            try { await post(); } catch (e) { if (!e.res || e.res.status !== 10) throw e; await vb(cfg.token, "set_webhook"); await post(); }
-          }
-          return {};
-        }
-        let chat = cfg.chat, id = "";
-        const parts = chunks(text, 4000);
-        for (const part of parts) {
-          const post = () => tg(cfg.token, "sendMessage", Object.assign({ chat_id: +chat, text: part }, calm));
-          let m;
-          try { m = await post(); } catch (e) { const to = obj(obj(e.res).parameters).migrate_to_chat_id; if (!to) throw e; chat = String(to); m = await post(); }
-          if (parts.length === 1) id = `${chat}/${m.message_id}`;
-        }
-        return { id, chat };
+        const parts = chunks(text, SIZE[kind]).map((t) => ({ text: t })), r = await this.post(kind, cfg, parts);
+        return kind === "viber" ? r : { id: parts.length === 1 ? r.id : "", chat: r.chat };
       },
       edit: (cfg, id, text) => { const [chat, n] = id.split("/"); return tg(cfg.token, "editMessageText", Object.assign({ chat_id: +chat, message_id: +n, text: text.slice(0, 4000) }, calm)); },
     };
   }
 
-  return { KINDS, TOKEN, targets, stateOf, dayText, pending, withMark, outdated, chunks, chatsOf, client, tgError, vbError };
+  return { KINDS, SIZE, TOKEN, targets, stateOf, dayText, pending, withMark, outdated, chunks, chatsOf, client, tgError, vbError };
 });
