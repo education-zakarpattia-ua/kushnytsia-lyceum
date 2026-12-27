@@ -15,7 +15,7 @@
 .adm-i:hover { background: rgba(255, 255, 255, .08); }
 .adm-i[aria-current="page"] { color: #fff; font-weight: 700; border-bottom-color: #ffd23f; background: rgba(255, 255, 255, .1); }
 .adm a:focus-visible { outline: 3px solid #ffd23f; outline-offset: -3px; }
-@media (max-width: 1180px) { .adm-full, .adm .brand span { display: none; } .adm .brand { margin-right: 4px; } }
+@media (max-width: 1180px) { .adm .brand span { display: none; } .adm .brand { margin-right: 4px; } }
 @media (max-width: 860px) {
   .adm { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; height: 54px; padding: 0; }
   .adm .brand, .adm-t { display: none; }

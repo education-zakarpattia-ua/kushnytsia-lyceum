@@ -7,7 +7,7 @@
   const admin = new URL(".", me.src).href; // …/admin/
   const ITEMS = [
     { id: "admin", path: "", name: "Адмін-панель", short: "Панель", hint: "Новини, вчителі, документи та решта вмісту сайту", icon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>' },
-    { id: "planner", path: "planner/", name: "Планувальник", full: " розкладу", short: "Розклад", hint: "Скласти розклад уроків, зберегти, опублікувати на сайті й роздрукувати", icon: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9.3 10v10M14.7 10v10M4 15h16"/>' },
+    { id: "planner", path: "planner/", name: "Розклад", hint: "Скласти розклад уроків, зберегти, опублікувати на сайті й роздрукувати", icon: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9.3 10v10M14.7 10v10M4 15h16"/>' },
     { id: "zaminy", path: "zaminy/", name: "Завуч", hint: "Заміни вчителів, чергування, контрольні роботи, повідомлення колегам, виконання програм, табель", icon: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>' },
     { id: "onovyty", path: "onovyty/", name: "Що оновити", short: "Оновити", hint: "Які документи й розділи сайту застаріли або порожні", icon: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v4M12 18v.01"/>' },
     { id: "stats", path: "stats/", name: "Статистика", hint: "Скільки людей заходить на сайт і що дивляться", icon: '<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>' },
@@ -17,7 +17,7 @@
   nav.className = "adm";
   nav.setAttribute("aria-label", "Керування сайтом ліцею");
   nav.innerHTML = '<a class="brand" href="' + admin + '../" title="Відкрити сайт ліцею" target="_blank" rel="noopener"><img src="' + admin + '../brand/logo-96.png" alt="" width="30" height="30"><span>Кушницький ліцей</span></a>'
-    + ITEMS.map((x) => '<a class="adm-i" href="' + admin + x.path + '" title="' + x.hint + '" data-id="' + x.id + '"' + (x.id === here ? ' aria-current="page"' : "") + ">" + svg(x.icon) + '<span class="adm-t">' + x.name + (x.full ? '<span class="adm-full">' + x.full + "</span>" : "") + '</span><span class="adm-s">' + (x.short || x.name) + "</span></a>").join(""); // adm-s — коротка назва для телефона
+    + ITEMS.map((x) => '<a class="adm-i" href="' + admin + x.path + '" title="' + x.hint + '" data-id="' + x.id + '"' + (x.id === here ? ' aria-current="page"' : "") + ">" + svg(x.icon) + '<span class="adm-t">' + x.name + '</span><span class="adm-s">' + (x.short || x.name) + "</span></a>").join(""); // adm-s — коротка назва для телефона
   // Sveltia відкриває посилання на інші сторінки в новій вкладці (ставить їм target на mousedown у <body>); меню — завжди в цій самій
   nav.addEventListener("mousedown", (e) => e.stopPropagation());
   me.after(nav);
