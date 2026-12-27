@@ -6,13 +6,14 @@
  *
  * Журнал замін — робочий документ завуча (у репозиторії зашифрований паролем варіантів розкладу):
  *   { format: "kushnytsia-zaminy", version: 1, settings: { site: показувати заміни на сайті (типово ні) },
- *     absences: [{ id, t: "ПІБ", from: "РРРР-ММ-ДД", to: "РРРР-ММ-ДД", n1?: перший урок, n2?: останній урок, why?: причина }],
+ *     absences: [{ id, t: "ПІБ", from: "РРРР-ММ-ДД", to: "РРРР-ММ-ДД", n1?: перший урок, n2?: останній урок, why?: причина, code?: позначка в табелі, якщо не та, що випливає з причини }],
  *     items:    [{ d: дата, c: id класу, n: № уроку, was: ПІБ відсутнього,
  *                  t?: ПІБ того, хто замінює | x?: 1 — урок не проводиться,
  *                  s0: предмет за розкладом, s?: предмет, який проведуть (якщо інший), cn: назва класу,
  *                  r?: кабінет, note?: примітка для учнів, auto?: 1 — підібрано автоматично }],
  *     prog?:    { "початок семестру": { weeks?: навчальних тижнів за планом, tt?: { "дата зміни розкладу": 1 — новий розклад з цієї дати, 0 — виправлення },
- *                  fix?: { "id класу|Предмет|ПІБ": { h?: проведено уроків за класним журналом, note?: примітка } } } } — звіт «Виконання програм» }
+ *                  fix?: { "id класу|Предмет|ПІБ": { h?: проведено уроків за класним журналом, note?: примітка } } } } — звіт «Виконання програм»,
+ *     …розділи інших вкладок (addPart): tab — табель (tabel.js) }
  * На сайт (zaminy.json) — лише якщо це ввімкнено: заміни від кількох днів тому і далі, без причин і журналу відсутностей.
  */
 (function (root, factory) {
@@ -150,7 +151,7 @@
     const people = new Map();
     const person = (name) => {
       name = str(name);
-      if (!people.has(name)) people.set(name, { name, role: "", staffSubj: "", staffKeys: new Set(), subjects: new Set(), subjNames: new Map(), subjGrades: new Map(), classes: new Set(), teaches: false, primary: false, support: false, ped: false, left: false });
+      if (!people.has(name)) people.set(name, { name, role: "", cat: "", staffSubj: "", staffKeys: new Set(), subjects: new Set(), subjNames: new Map(), subjGrades: new Map(), classes: new Set(), teaches: false, primary: false, support: false, ped: false, left: false });
       return people.get(name);
     };
     const walk = (x) => {
@@ -158,7 +159,7 @@
       else if (x && typeof x === "object") {
         if (x.name && (x.role || x.position || x.subjects)) {
           const p = person(x.name);
-          p.role = str(x.role || x.position); p.staffSubj = str(x.subjects); p.left = !!x.left;
+          p.role = str(x.role || x.position); p.staffSubj = str(x.subjects); p.cat = str(x.category); p.left = !!x.left;
           p.staffSubj.split(/[,;]/).map(subjKey).filter(Boolean).forEach((k) => p.staffKeys.add(k));
         }
         Object.values(x).forEach((v) => { if (v && typeof v === "object") walk(v); });
@@ -227,6 +228,10 @@
   // ---------- журнал ----------
   const keyOf = (it) => `${it.d}|${it.c}|${it.n}|${it.was}`;
   const newId = () => "a-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+  // Розділи журналу, які ведуть інші вкладки: ключ → функція, що перевіряє й упорядковує дані (порожнє — null).
+  // Дані розділу — вкладені об'єкти; прості значення й списки в них зливаються окремо (merge3).
+  const PARTS = new Map(), KNOWN = ["format", "version", "settings", "absences", "items", "prog"];
+  function addPart(key, norm) { PARTS.set(key, norm); }
   function normalize(j) {
     j = j && typeof j === "object" ? j : {};
     const abs = arr(j.absences).filter((a) => a && str(a.t) && isYmd(a.from)).map((a) => {
@@ -235,6 +240,7 @@
       if (n1 > 1) o.n1 = n1;
       if (n2 && n2 >= (n1 || 1)) o.n2 = n2;
       if (str(a.why)) o.why = str(a.why).slice(0, 100);
+      if (/^[А-ЯІЇЄҐ]{1,3}$/.test(str(a.code))) o.code = str(a.code);
       return o;
     });
     const seen = new Set();
@@ -256,6 +262,11 @@
     const out = { format: "kushnytsia-zaminy", version: 1, settings: { site: st.site === true }, absences: abs, items };
     const prog = normProg(j.prog);
     if (prog) out.prog = prog;
+    // розділ, якого ця версія сторінки ще не знає, лишається як був: стара сторінка в браузері колеги його не зітре
+    for (const k of Object.keys(j).filter((x) => !KNOWN.includes(x)).sort()) {
+      const v = PARTS.has(k) ? PARTS.get(k)(obj(j[k])) : j[k];
+      if (v != null && (typeof v !== "object" || Object.keys(v).length)) out[k] = v;
+    }
     return out;
   }
   // виправлення до звіту «Виконання програм»; порожнє не зберігається
@@ -571,6 +582,18 @@
     }
     return out;
   }
+  // Який розклад діяв у який день (tl — ttTimeline, real(зміна) — чи це новий розклад): «виправлення» діяли весь час, тож замість
+  // попереднього розкладу береться виправлений (без історії — теперішній). Останній у переліку — розклад на кінець періоду, а не
+  // теперішній: відтоді він міг змінитися. → (дата) => розклад
+  function ttOn(T, tl, real) {
+    const seg = [];
+    if (tl && tl.length) {
+      const eff = tl.map((x) => x.T);
+      for (let i = tl.length - 1; i > 0; i--) if (!(real ? real(tl[i]) : true)) eff[i - 1] = eff[i];
+      tl.forEach((x, i) => seg.push({ from: i ? x.from : "", T: Object.assign({}, T, { classes: eff[i].classes }) }));
+    } else seg.push({ from: "", T });
+    return (d) => { let r = seg[0].T; for (const x of seg) if (x.from && x.from <= d) r = x.T; return r; };
+  }
   const WD_MANY = ["понеділків", "вівторків", "серед", "четвергів", "п'ятниць"];
   const ddmm = (d) => d.slice(8) + "." + d.slice(5, 7);
   const signed = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + num(Math.abs(x));
@@ -600,15 +623,7 @@
     const P = (done && J.prog && J.prog[term.from]) || {}, fix = P.fix || {};
     // тиждень, що ще триває: за планом — лише ті уроки, які вже мали бути
     const now = !done && [1, 2, 3, 4].some((i) => addDays(to, i) < addDays(monday(to), 5) && isSchoolDay(T, addDays(to, i))) ? monday(to) : "";
-    // який розклад діяв у який день: «виправлення» діяли весь час, тож замість попереднього розкладу береться виправлений
-    // (без історії — теперішній). Останній у переліку — розклад на кінець періоду, а не теперішній: відтоді він міг змінитися.
-    const tl = o.timeline || [], seg = [];
-    if (tl.length) {
-      const eff = tl.map((x) => x.T);
-      for (let i = tl.length - 1; i > 0; i--) if (!(o.real ? o.real(tl[i]) : true)) eff[i - 1] = eff[i];
-      tl.forEach((x, i) => seg.push({ from: i ? x.from : "", T: Object.assign({}, T, { classes: eff[i].classes }) }));
-    } else seg.push({ from: "", T });
-    const at = (d) => { let r = seg[0].T; for (const x of seg) if (x.from && x.from <= d) r = x.T; return r; };
+    const at = ttOn(T, o.timeline, o.real);
 
     const rows = new Map(), names = new Map((T.classes || []).map((c) => [c.id, c.name]));
     const row = (c, cn, u) => {
@@ -861,7 +876,18 @@
     const flat = (j) => Object.entries(j.prog || {}).flatMap(([t, v]) => [...(v.weeks ? [{ k: [t, "weeks"], v: v.weeks }] : []), ...["tt", "fix"].flatMap((p) => Object.entries(v[p] || {}).map(([k, x]) => ({ k: [t, p, k], v: x })))]);
     const prog = {};
     for (const { k: [t, p, k], v } of list(flat(base), flat(mine), flat(theirs), (x) => JSON.stringify(x.k))) { const o = (prog[t] = prog[t] || {}); if (p === "weeks") o.weeks = v; else (o[p] = o[p] || {})[k] = v; }
-    return normalize({ settings, absences: list(base.absences, mine.absences, theirs.absences, (a) => a.id), items: list(base.items, mine.items, theirs.items, keyOf), prog });
+    // решта розділів — за кожним значенням окремо
+    const parts = {}, isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+    const leaves = (v, path) => (isObj(v) ? Object.entries(v).flatMap(([k, x]) => leaves(x, path.concat(k))) : [{ k: path, v }]);
+    for (const key of new Set([base, mine, theirs].flatMap((j) => Object.keys(j)).filter((k) => !KNOWN.includes(k)))) {
+      const of = (j) => (j[key] === undefined ? [] : leaves(j[key], [key]));
+      for (const { k, v } of list(of(base), of(mine), of(theirs), (x) => JSON.stringify(x.k))) {
+        let o = parts;
+        k.slice(0, -1).forEach((x) => { o = o[x] = isObj(o[x]) ? o[x] : {}; });
+        o[k[k.length - 1]] = v;
+      }
+    }
+    return normalize({ ...parts, settings, absences: list(base.absences, mine.absences, theirs.absences, (a) => a.id), items: list(base.items, mine.items, theirs.items, keyOf), prog });
   }
 
   return {
@@ -869,6 +895,7 @@
     dateLong, dateShort, monthName, pick, roomOf, gradeOf, classSort, shortName, subjKey, partsOf, prepare, qualified, dayPlan,
     keyOf, newId, normalize, empty, absentOn, isAbsent, rowsFor, orphans, candidates, makeItem, setItem, autoAssign, check,
     publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural, clubAt,
-    progReport, progYear, progKey, ttTimeline, termName, schoolYear, calOnly, shortDows, docProgram, docCheck, signed, num, big, pct,
+    progReport, progYear, progKey, ttTimeline, ttOn, termName, schoolYear, calOnly, shortDows, docProgram, docCheck, signed, num, big, pct,
+    addPart, headBlock, obj,
   };
 });

@@ -4,6 +4,7 @@
  * журнал — у репозиторії, зашифрований паролем варіантів розкладу (PlannerVariants, ../planner/variants.js);
  * документи для друку й Word (docx.js) — з грифом «ЗАТВЕРДЖУЮ», місцем для печатки й підписом.
  * На сайт (zaminy.json у main) — лише якщо показ увімкнено (типово вимкнено).
+ * Решта вкладок — в окремих файлах (tabel-ui.js…): кожна додає до window.ZaminyTabs функцію (A) => вкладка, де A — спільні засоби сторінки.
  * Незбережені зміни зберігаються в цьому браузері й відновлюються після перезавантаження.
  */
 (() => {
@@ -25,6 +26,7 @@
   const VS = window.PlannerVariants.create({ repo: GH.repo, branch: GH.branch, token: GH.token, login: GH.login, store });
   const K_DRAFT = "kushnytsia-zaminy:draft:" + GH.repo;
   const main = $("#main");
+  let TABS = []; // інші вкладки (наприкінці файла)
 
   let T = null, ctx = null, staff = null;
   let J = Z.empty();                                              // робоча копія журналу
@@ -173,7 +175,8 @@
     }
     ready();
   }
-  function ready() { state = "ready"; restoreDraft(); render(); }
+  function ready() { state = "ready"; restoreDraft(); openView(location.hash.slice(1) || ui.view); render(); }
+  window.addEventListener("hashchange", () => { if (state === "ready") { openView(location.hash.slice(1)); render(); } });
 
   // неопубліковані зміни — у цьому браузері
   const same = (a, b) => JSON.stringify(Z.normalize(a)) === JSON.stringify(Z.normalize(b));
@@ -309,7 +312,7 @@
     const a = document.activeElement, focus = a && main.contains(a) && a.dataset ? { act: a.dataset.act, key: a.dataset.key, id: a.id } : null;
     const y = window.scrollY;
     const tpl = document.createElement("template");
-    tpl.innerHTML = topBar() + (ui.view === "journal" ? journalView() : ui.view === "prog" ? progView() : dayView());
+    tpl.innerHTML = topBar() + (tab() ? tab().view() : ui.view === "journal" ? journalView() : ui.view === "prog" ? progView() : dayView());
     morph(main, tpl.content);
     window.scrollTo(0, y);
     if (focus && !main.contains(document.activeElement)) {
@@ -318,8 +321,21 @@
     }
   }
 
+  const views = () => [["day", "Заміни на день"], ["journal", "Облік за місяць"], ["prog", "Виконання програм"], ...TABS.map((t) => [t.id, t.label])];
+  const tab = () => TABS.find((t) => t.id === ui.view);
+  // вкладка — в адресі сторінки (#tabel): лишається після оновлення, на неї можна дати посилання
+  function openView(id) {
+    if (!views().some((v) => v[0] === id)) id = "day";
+    ui.view = id;
+    if (id === "journal") toJournal();
+    if (id === "prog") openProg();
+    if (tab() && tab().open) tab().open();
+    const h = id === "day" ? "" : "#" + id;
+    if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h);
+  }
   function topBar() {
-    const seg = `<div class="seg" role="group" aria-label="Розділ"><button type="button" data-act="view" data-view="day" aria-pressed="${ui.view === "day"}">Заміни на день</button><button type="button" data-act="view" data-view="journal" aria-pressed="${ui.view === "journal"}">Облік за місяць</button><button type="button" data-act="view" data-view="prog" aria-pressed="${ui.view === "prog"}">Виконання програм</button></div>`;
+    const seg = `<div class="seg vtabs" role="group" aria-label="Розділ">${views().map(([id, t]) => `<button type="button" data-act="view" data-view="${id}" aria-pressed="${ui.view === id}">${esc(t)}</button>`).join("")}</div>`;
+    if (tab()) return `<section class="panel daybar"><div class="row">${seg}${tab().bar ? tab().bar() : ""}</div></section>`;
     if (ui.view === "journal") {
       const per = ui.mode === "month"
         ? `<div class="monthpick"><button class="btn icon" type="button" data-act="month-prev" aria-label="Попередній місяць">‹</button><b>${esc(cap(Z.monthName(ui.month)))}</b><button class="btn icon" type="button" data-act="month-next" aria-label="Наступний місяць">›</button></div>`
@@ -532,7 +548,17 @@
       const tl = Z.ttTimeline(got).filter((x) => x.from <= term.to);
       hist.set(term.from, { state: "ok", tl, first: !before.length, since: list.length ? Z.todayKyiv(new Date(list[list.length - 1].at)) : "" });
     } catch (e) { console.warn(e.message); hist.set(term.from, { state: "fail" }); }
-    if (state === "ready" && ui.view === "prog") render();
+    if (state === "ready" && (ui.view === "prog" || tab())) render();
+  }
+  // розклад, що діяв у день d (за історією змін відповідного семестру): функція (дата) => розклад
+  function timetableOn() {
+    const by = new Map();
+    return (d) => {
+      const term = terms().filter((t) => t.from <= d).pop();
+      if (!term) return T;
+      if (!by.has(term.from)) by.set(term.from, Z.ttOn(T, (hist.get(term.from) || {}).tl, (x) => isReal(term, x)));
+      return by.get(term.from)(d);
+    };
   }
   function openProg() {
     const list = terms(), last = list.length - 1;
@@ -660,49 +686,60 @@
   function docDialog(kind) {
     const o = docSettings();
     const [from, to] = period();
-    const prog = kind === "prog";
-    const what = prog ? `виконання програм ${progName()}` : kind === "day" ? `заміни на ${Z.dateLong(ui.date, true)}` : `журнал ${Z.periodName(from, to)}`;
-    openDialog("Друк і Word", `<p class="help" style="margin-bottom:10px">Документ: <b>${esc(what)}</b>. Його можна надрукувати або завантажити як документ Word, щоб за потреби поправити.</p>
+    const prog = kind === "prog", own = typeof kind === "object" ? kind : null; // own — документ вкладки: { what, name, build(налаштування), extra?: HTML, read?(налаштування) }
+    const what = own ? own.what : prog ? `виконання програм ${progName()}` : kind === "day" ? `заміни на ${Z.dateLong(ui.date, true)}` : `журнал ${Z.periodName(from, to)}`;
+    openDialog("Друк і Word", `<p class="help" style="margin-bottom:10px">Документ: <b>${esc(what.replace(/\.$/, ""))}</b>. Його можна надрукувати або завантажити як документ Word, щоб за потреби поправити.</p>
       ${prog ? `<fieldset class="pick" style="margin:0 0 10px"><legend>Що в документі</legend><label class="chk"><input type="radio" name="dcShort" value="" ${o.short ? "" : "checked"}> підсумок і всі предмети ${ui.by === "teacher" ? "за вчителями" : "за класами"}</label>
         <label class="chk"><input type="radio" name="dcShort" value="1" ${o.short ? "checked" : ""}> коротко: підсумок і лише предмети з утратами, змінами й примітками</label></fieldset>
-        <label class="field" style="margin-bottom:10px"><span>Примітка там, де годин менше через календар (необов'язково)</span><input id="dcLag" maxlength="120" value="${esc(o.lag)}" placeholder="напр. матеріал ущільнено"></label>` : ""}
+        <label class="field" style="margin-bottom:10px"><span>Примітка там, де годин менше через календар (необов'язково)</span><input id="dcLag" maxlength="120" value="${esc(o.lag)}" placeholder="напр. матеріал ущільнено"></label>` : ""}${own && own.extra ? own.extra(o) : ""}
       <label class="field"><span>Назва закладу (угорі зліва)</span><input id="dcSchool" value="${esc(o.school)}"></label>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="dcApprove" ${o.approve ? "checked" : ""}> Гриф «ЗАТВЕРДЖУЮ» (угорі справа)</label>
       <div class="grid2" style="gap:10px" id="dcApr"><label class="field"><span>Посада</span><input id="dcDirPos" value="${esc(o.dirPos)}"></label><label class="field"><span>Ім'я та ПРІЗВИЩЕ</span><input id="dcDirName" value="${esc(o.dirName)}" placeholder="Яна СНЬОЗИК"></label></div>
       <label class="chk"><input type="checkbox" id="dcSeal" ${o.seal ? "checked" : ""}> Місце для печатки (М.П.)</label>
       <div class="grid2" style="gap:10px;margin-top:6px"><label class="field"><span>Підпис унизу: посада</span><input id="dcSignPos" value="${esc(o.signPos)}"></label><label class="field"><span>Ім'я та ПРІЗВИЩЕ</span><input id="dcSignName" value="${esc(o.signName)}"></label></div>
-      ${prog ? "" : `<label class="chk" style="margin-top:6px"><input type="checkbox" id="dcSig" ${o.sigCol ? "checked" : ""}> Колонка для підписів учителів</label>`}
+      ${own && own.extra2 ? own.extra2(o) : ""}${prog || own ? "" : `<label class="chk" style="margin-top:6px"><input type="checkbox" id="dcSig" ${o.sigCol ? "checked" : ""}> Колонка для підписів учителів</label>`}
       <p class="help" style="margin-top:8px">Налаштування запам'ятовуються на цьому комп'ютері. Дату й підписи ставлять від руки.</p>`,
     [{ label: "Скасувати" }, { label: "Завантажити Word", action: () => { out("word"); } }, { label: "Друкувати", cls: "primary", action: () => { out("print"); } }],
     (d) => { const t = () => { $("#dcApr", d).hidden = !$("#dcApprove", d).checked; }; $("#dcApprove", d).addEventListener("change", t); t(); });
     function out(how) {
       const v = (id) => $(id).value.trim();
-      const s = { school: v("#dcSchool"), approve: $("#dcApprove").checked, dirPos: v("#dcDirPos") || "Директор", dirName: v("#dcDirName"), seal: $("#dcSeal").checked, signPos: v("#dcSignPos"), signName: v("#dcSignName"), sigCol: prog ? o.sigCol : $("#dcSig").checked, short: prog ? !!$('input[name="dcShort"]:checked').value : o.short, lag: prog ? v("#dcLag") : o.lag };
+      const s = Object.assign({}, o, { school: v("#dcSchool"), approve: $("#dcApprove").checked, dirPos: v("#dcDirPos") || "Директор", dirName: v("#dcDirName"), seal: $("#dcSeal").checked, signPos: v("#dcSignPos"), signName: v("#dcSignName"), sigCol: prog || own ? o.sigCol : $("#dcSig").checked, short: prog ? !!$('input[name="dcShort"]:checked').value : o.short, lag: prog ? v("#dcLag") : o.lag });
+      if (own && own.read) own.read(s, v);
       store.set(K_DOC, JSON.stringify(s));
-      const doc = prog ? Z.docProgram(ctx, progData(), Object.assign({}, s, { period: progName(), by: ui.by })) : kind === "day" ? Z.docDay(ctx, J, ui.date, s) : Z.docJournal(ctx, J, from, to, s);
-      const name = prog ? `Виконання програм ${progName()}`.replace("/", "-") : kind === "day" ? `Заміни уроків ${ui.date}` : `Журнал замін ${from} — ${to}`;
-      if (how === "word") download(name + ".docx", window.ZaminyDocx.build(doc), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      const doc = own ? own.build(s) : prog ? Z.docProgram(ctx, progData(), Object.assign({}, s, { period: progName(), by: ui.by })) : kind === "day" ? Z.docDay(ctx, J, ui.date, s) : Z.docJournal(ctx, J, from, to, s);
+      const name = own ? own.name : prog ? `Виконання програм ${progName()}`.replace("/", "-") : kind === "day" ? `Заміни уроків ${ui.date}` : `Журнал замін ${from} — ${to}`;
+      if (how === "word") wordFile(name, doc);
       else setTimeout(() => printDoc(doc), 50);
     }
   }
+  const wordFile = (name, doc) => download(name + ".docx", window.ZaminyDocx.build(doc), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   function blocksHTML(blocks) {
     const lines = (a) => (a || []).filter(Boolean).map((l) => (typeof l === "string" ? `<div>${esc(l)}</div>` : `<div class="${l.bold ? "b" : ""}">${esc(l.text)}</div>`)).join("");
     return blocks.map((b) => {
       if (b.type === "head") return `<div class="zh"><div class="zh-l">${lines(b.left)}</div><div class="zh-r">${lines(b.right)}</div></div>`;
       if (b.type === "group") return `<div class="zk${b.cut ? " cut" : ""}">${blocksHTML(b.blocks)}</div>`;
-      if (b.type === "sign") return `<div class="zs"><span>${esc(b.role)}</span><span>____________</span><span>${esc(b.name)}</span></div>`;
+      if (b.type === "sign") return `<div class="zs${b.keep ? " kn" : ""}"><span>${esc(b.role)}</span><span>____________</span><span>${esc(b.name)}</span></div>`;
       if (b.type === "table") {
-        const sum = b.widths.reduce((a, w) => a + w, 0), al = b.align || [];
-        return `<table class="${b.size && b.size < 11 ? "sm" : ""}"><colgroup>${b.widths.map((w) => `<col style="width:${((w / sum) * 100).toFixed(2)}%">`).join("")}</colgroup><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((v, i) => `<td${al[i] && al[i] !== "left" ? ` style="text-align:${al[i]}"` : ""}>${esc(v).replace(/\n/g, "<br>")}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+        const sum = b.widths.reduce((a, w) => a + w, 0), al = b.align || [], heads = Array.isArray(b.head[0]) ? b.head : [b.head];
+        const cell = (tag, c, a) => {
+          const o = c && typeof c === "object" ? c : { t: c }, st = [a && a !== "left" ? `text-align:${a}` : "", o.sh ? `background:#${o.sh}` : ""].filter(Boolean).join(";");
+          return `<${tag}${st ? ` style="${st}"` : ""}${o.cs > 1 ? ` colspan="${o.cs}"` : ""}${o.rs > 1 ? ` rowspan="${o.rs}"` : ""}>${esc(o.t).replace(/\n/g, "<br>")}</${tag}>`;
+        };
+        // рядки, зв'язані об'єднаною клітинкою, — в одному <tbody>: їх не розриває кінець сторінки
+        const bodies = [];
+        let tied = 0;
+        for (const r of b.rows) { if (!tied) bodies.push([]); const rs = Math.max(1, ...r.map((c) => (c && c.rs) || 1)); bodies[bodies.length - 1].push(r); tied = Math.max(tied, rs) - 1; }
+        const span = bodies.some((x) => x.length > 1), tail = new Set(b.tail ? b.rows.slice(-b.tail) : []), tr = (r, first) => { let k = first ? 0 : al.length - r.length; return `<tr${tail.has(r) ? ' class="kn"' : ""}>${r.map((c) => { const h = cell("td", c, al[k]); k += (c && c.cs) || 1; return h; }).join("")}</tr>`; };
+        return `<table class="${[b.size && b.size < 11 ? "sm" : "", b.va === "center" ? "mid" : "", b.tail ? "kn" : ""].filter(Boolean).join(" ")}"${b.pad == null && (!b.size || b.size > 9) ? "" : ` style="--fs:${b.size}pt;--pad:${b.pad == null ? 1 : b.pad}mm"`}><colgroup>${b.widths.map((w) => `<col style="width:${((w / sum) * 100).toFixed(2)}%">`).join("")}</colgroup><thead>${heads.map((h) => `<tr>${h.map((c) => cell("th", c)).join("")}</tr>`).join("")}</thead>${span ? bodies.map((x) => `<tbody class="zk${tail.has(x[0]) ? " kn" : ""}">${x.map((r, i) => tr(r, i === 0)).join("")}</tbody>`).join("") : `<tbody>${b.rows.map((r) => tr(r, true)).join("")}</tbody>`}</table>`;
       }
-      return `<p class="${b.bold ? "b" : ""}" style="text-align:${b.align === "both" ? "justify" : b.align || "left"};${b.size ? `font-size:${b.size}pt;` : ""}margin:${b.before || 0}pt 0 ${b.after || 0}pt">${esc(b.text)}</p>`;
+      return `<p class="${[b.bold ? "b" : "", b.keep ? "kn" : ""].filter(Boolean).join(" ")}" style="text-align:${b.align === "both" ? "justify" : b.align || "left"};${b.size ? `font-size:${b.size}pt;` : ""}margin:${b.before || 0}pt 0 ${b.after || 0}pt">${esc(b.text)}</p>`;
     }).join("");
   }
   function printDoc(doc) {
     let st = $("#pageSize");
     if (!st) { st = document.createElement("style"); st.id = "pageSize"; document.head.appendChild(st); }
     st.textContent = `@media print { @page { size: A4 ${doc.landscape ? "landscape" : "portrait"}; margin: 12mm 10mm 12mm 18mm; } }`;
-    $("#print").innerHTML = `<div class="zp">${blocksHTML(doc.blocks)}</div>`;
+    $("#print").innerHTML = `<div class="zp">${blocksHTML(window.ZaminyDocx.ending(doc.blocks))}</div>`;
     try { window.print(); } catch (e) { toast("Друк недоступний у цьому вікні"); }
   }
 
@@ -726,7 +763,7 @@
 
   // ---------- відсутні ----------
   const lessonsMax = () => Math.max((T.bells || []).length, ...(T.classes || []).map((c) => Math.max(0, ...Object.values(c.days || {}).map((a) => (a || []).length))), 1);
-  const REASONS = ["лікарняний", "відрядження", "курси підвищення кваліфікації", "відпустка", "за власний рахунок", "інше"];
+  const REASONS = ["лікарняний", "відрядження", "курси підвищення кваліфікації", "відпустка", "за власний рахунок", "навчальна відпустка", "відпустка у зв'язку з вагітністю та пологами", "відпустка для догляду за дитиною до 3 років", "військова служба", "інше"];
   // прибрати заміни, яким уже не відповідає відсутність (лише цього вчителя й лише в днях, яких стосувалася зміна)
   function pruneAbsent(j, name, from, to) {
     j = Z.normalize(j);
@@ -736,22 +773,25 @@
     });
     return Object.assign({}, j, { items });
   }
-  function absenceDialog(id) {
+  function absenceDialog(id, preset) {
     const a = id ? J.absences.find((x) => x.id === id) : null;
-    const v = a || { t: "", from: ui.date, to: ui.date, why: "" };
-    const people = [...ctx.people.values()].filter((p) => p.ped && !p.left).sort((x, y) => x.name.localeCompare(y.name, "uk"));
+    const v = a || Object.assign({ t: "", from: ui.date, to: ui.date, why: "" }, preset);
+    const more = TABS.flatMap((t) => (t.people ? t.people() : [])).filter((n) => !ctx.people.has(n)).map((name) => ({ name })); // працівники, яких додано лише в табелі
+    const people = [...ctx.people.values()].filter((p) => !p.left || p.name === v.t).concat(more).sort((x, y) => x.name.localeCompare(y.name, "uk"));
     const opt = (p) => `<option value="${esc(p.name)}" ${p.name === v.t ? "selected" : ""}>${esc(p.name)}</option>`;
     const maxN = lessonsMax();
     const nOpts = (sel) => Array.from({ length: maxN }, (_, i) => `<option value="${i + 1}" ${i + 1 === sel ? "selected" : ""}>${i + 1}${T.bells && T.bells[i] ? ` (${esc(T.bells[i][0])})` : ""}</option>`).join("");
     const part = !!(v.n1 || v.n2);
     const teach = people.filter((p) => p.teaches), other = people.filter((p) => !p.teaches);
-    openDialog(a ? "Змінити відсутність" : "Відсутній вчитель", `
+    const B = window.Tabel, auto = (why) => { const g = B.guessCode(why), i = B.codeInfo(g.c); return `автоматично: ${g.c} — ${i.t}`; };
+    openDialog(a ? "Змінити відсутність" : preset ? "Відсутність" : "Відсутній вчитель", `
       <label class="field"><span>Хто відсутній</span><select id="absT"><option value="">— оберіть —</option><optgroup label="Вчителі">${teach.map(opt).join("")}</optgroup>${other.length ? `<optgroup label="Інші працівники">${other.map(opt).join("")}</optgroup>` : ""}</select></label>
       <div class="grid2" style="gap:10px;margin-top:10px"><label class="field"><span>З дати</span><input type="date" id="absFrom" value="${esc(v.from)}"></label><label class="field"><span>По дату включно</span><input type="date" id="absTo" value="${esc(v.to)}"></label></div>
       <label class="field" style="margin-top:10px"><span>Причина (необов'язково)</span><input id="absWhy" list="absWhyList" maxlength="100" value="${esc(v.why || "")}" placeholder="лікарняний, курси, відрядження…" autocomplete="off"></label>
       <datalist id="absWhyList">${REASONS.map((r) => `<option value="${esc(r)}">`).join("")}</datalist>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="absPart" ${part ? "checked" : ""}> Лише частину дня (наприклад, з 4-го уроку)</label>
       <div class="grid2" style="gap:10px" id="absLs" ${part ? "" : "hidden"}><label class="field"><span>З уроку</span><select id="absN1">${nOpts(v.n1 || 1)}</select></label><label class="field"><span>До уроку включно</span><select id="absN2">${nOpts(v.n2 || maxN)}</select></label></div>
+      ${B ? `<label class="field" style="margin-top:10px"><span>Позначка в табелі</span><select id="absCode"><option value="">${esc(auto(v.why))}</option>${B.CODES.filter((c) => !/^РВ?$/.test(c.c)).map((c) => `<option value="${c.c}" ${c.c === v.code ? "selected" : ""}>${c.c} — ${esc(c.t)}</option>`).join("")}</select></label>` : ""}
       <p class="small" id="absInfo" style="margin-top:10px"></p>
       <p class="help" style="margin-top:6px">Причину видно лише в журналі для адміністраторів (у репозиторії він зашифрований) і в документах для друку.</p>
       <p id="dlgMsg" class="small" role="status"></p>`,
@@ -759,20 +799,21 @@
     (d) => {
       const upd = () => { $("#absLs", d).hidden = !$("#absPart", d).checked; info(); };
       $$("select, input", $(".db", d)).forEach((x) => x.addEventListener("change", upd));
+      if (B) $("#absWhy", d).addEventListener("input", () => { $("#absCode", d).options[0].textContent = auto($("#absWhy", d).value); });
       $("#absFrom", d).addEventListener("change", () => { const f = $("#absFrom", d), t = $("#absTo", d); if (!t.value || t.value < f.value) t.value = f.value; info(); });
       info();
-      if (!a) $("#absT", d).focus();
+      if (!a) $(preset ? "#absWhy" : "#absT", d).focus();
     });
     function read() {
       const part2 = $("#absPart").checked;
-      return { t: $("#absT").value, from: $("#absFrom").value, to: $("#absTo").value || $("#absFrom").value, why: $("#absWhy").value.trim(), n1: part2 ? +$("#absN1").value : 0, n2: part2 ? +$("#absN2").value : 0 };
+      return { t: $("#absT").value, from: $("#absFrom").value, to: $("#absTo").value || $("#absFrom").value, why: $("#absWhy").value.trim(), code: B ? $("#absCode").value : "", n1: part2 ? +$("#absN1").value : 0, n2: part2 ? +$("#absN2").value : 0 };
     }
     function info() {
       const r = read(), el = $("#absInfo");
       if (!el) return;
       if (!r.t || !r.from || r.to < r.from) { el.textContent = ""; return; }
       let days = 0, n = 0;
-      for (let d = r.from, k = 0; d <= r.to && k < 200; d = Z.addDays(d, 1), k++) {
+      for (let d = r.from, k = 0; d <= r.to && k < 1200; d = Z.addDays(d, 1), k++) {
         if (!Z.isSchoolDay(T, d)) continue;
         days++;
         n += (Z.dayPlan(T, d).byT.get(r.t) || []).filter((x) => x.n >= (r.n1 || 1) && x.n <= (r.n2 || 99)).length;
@@ -784,10 +825,11 @@
       if (!r.t) { dlgMsg("Оберіть, хто відсутній."); return false; }
       if (!r.from) { dlgMsg("Вкажіть дату."); return false; }
       if (r.to < r.from) { dlgMsg("Дата «по» не може бути раніше за «з»."); return false; }
-      if (Z.addDays(r.from, 186) < r.to) { dlgMsg("Задовгий проміжок: щонайбільше пів року."); return false; }
+      if (Z.addDays(r.from, 1100) < r.to) { dlgMsg("Задовгий проміжок: щонайбільше три роки."); return false; }
       if (r.n1 && r.n2 < r.n1) { dlgMsg("Останній урок не може бути раніше за перший."); return false; }
       const rec = { id: a ? a.id : Z.newId(), t: r.t, from: r.from, to: r.to };
       if (r.why) rec.why = r.why;
+      if (r.code && r.code !== B.guessCode(r.why).c) rec.code = r.code;
       if (r.n1 > 1) rec.n1 = r.n1;
       if (r.n2 && r.n2 < maxN) rec.n2 = r.n2;
       const from = a ? (a.from < rec.from ? a.from : rec.from) : rec.from, to = a ? (a.to > rec.to ? a.to : rec.to) : rec.to;
@@ -797,7 +839,7 @@
         if (a && a.t !== rec.t) n = pruneAbsent(n, rec.t, from, to);
         return n;
       }, a ? "Відсутність змінено" : `Додано: ${short(rec.t)}, ${rangeText(rec)}`);
-      if (!(ui.date >= rec.from && ui.date <= rec.to)) { ui.date = Z.isSchoolDay(T, rec.from) ? rec.from : Z.nextSchoolDay(T, rec.from, 1) || rec.from; render(); }
+      if (ui.view === "day" && !(ui.date >= rec.from && ui.date <= rec.to)) { ui.date = Z.isSchoolDay(T, rec.from) ? rec.from : Z.nextSchoolDay(T, rec.from, 1) || rec.from; render(); }
       return true;
     }
   }
@@ -931,11 +973,12 @@
   main.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
-    const act = b.dataset.act;
+    const act = b.dataset.act, own = tab() && tab().click && tab().click[act];
+    if (own) { own(b, e); return; }
     switch (act) {
       case "retry": start(); break;
       case "unlock": openJournal(); break;
-      case "view": ui.view = b.dataset.view; if (ui.view === "journal") toJournal(); if (ui.view === "prog") openProg(); render(); window.scrollTo(0, 0); break;
+      case "view": openView(b.dataset.view); render(); window.scrollTo(0, 0); break;
       case "term": ui.term = b.dataset.term === "year" ? "year" : +b.dataset.term; openProg(); render(); break;
       case "whole": ui.whole = b.dataset.key === "1"; render(); break;
       case "prog-by": ui.by = b.dataset.by; render(); break;
@@ -945,7 +988,7 @@
       case "prog-check": checkDialog(); break;
       case "prog-csv": csvProgram(); break;
       case "prog-stale": { const old = progData().stale.map((x) => x.key); setProg((p) => { for (const k of old) delete p.fix[k]; }, "Старі виправлення прибрано"); break; }
-      case "journal-month": ui.view = "journal"; ui.mode = "month"; ui.month = ui.date.slice(0, 7); render(); window.scrollTo(0, 0); break;
+      case "journal-month": ui.mode = "month"; openView("journal"); render(); window.scrollTo(0, 0); break;
       case "mode": ui.mode = b.dataset.mode; if (ui.mode === "range" && !ui.from) [ui.from, ui.to] = Z.monthRange(ui.month); render(); break;
       case "prev": case "next": { const d = Z.nextSchoolDay(T, ui.date, act === "prev" ? -1 : 1); if (d) { ui.date = d; render(); } break; }
       case "goto": ui.date = b.dataset.date; render(); break;
@@ -970,8 +1013,9 @@
     if (t.id === "date") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { ui.date = t.value; ui.freeN = 0; render(); } return; }
     if (t.id === "jFrom" || t.id === "jTo") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { ui[t.id === "jFrom" ? "from" : "to"] = t.value; render(); } return; }
     if (t.id === "progWeeks") { const n = Math.round(+t.value), w = progData().weeks; setProg((p) => { if (n > 0 && n <= 45 && n !== w) p.weeks = n; else delete p.weeks; }); t.value = t.defaultValue; return; }
-    const act = t.dataset && t.dataset.act;
-    if (act === "held") onHeld(t);
+    const act = t.dataset && t.dataset.act, own = tab() && tab().change && tab().change[act];
+    if (own) own(t, e);
+    else if (act === "held") onHeld(t);
     else if (act === "pnote") setFix(t.dataset.key, { note: t.value.trim() });
     else if (act === "prog-filter") { ui.pf = t.value; render(); }
     else if (act === "tt") setProg((p) => { (p.tt = p.tt || {})[t.dataset.key] = t.checked ? 1 : 0; });
@@ -980,6 +1024,7 @@
     else if (act === "note") onItemField(t.dataset.key, "note", t.value);
   });
   // Звіт заповнюють підряд: Enter і стрілки — «Проведено» наступного (попереднього) рядка; клацнули в число — воно виділене, можна одразу вводити нове
+  main.addEventListener("keydown", (e) => { if (tab() && tab().keydown) tab().keydown(e); });
   main.addEventListener("keydown", (e) => {
     const tr = e.target.closest("table.prog tr"), by = { Enter: 1, ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (!tr || !by || e.target.nodeName !== "INPUT") return;
@@ -988,7 +1033,7 @@
     if (to) { to.focus(); to.select(); } else if (e.key === "Enter") e.target.blur();
   });
   let fresh = null;
-  main.addEventListener("pointerdown", (e) => { fresh = e.target.matches("input.held") && e.target !== document.activeElement ? e.target : null; });
+  main.addEventListener("pointerdown", (e) => { fresh = e.target.matches("input.held, input.numin") && e.target !== document.activeElement ? e.target : null; });
   document.addEventListener("click", () => { if (fresh && fresh === document.activeElement) fresh.select(); fresh = null; });
   main.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.act === "note") e.target.blur(); });
   main.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("daygrid")) ui[e.target.dataset.keep || "grid"] = e.target.open; }, true);
@@ -1006,5 +1051,8 @@
   });
   window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
+  const A = { Z, VS, ui, main, store, SITE, $, $$, esc, cap, uniq, plural, short, toast, openDialog, closeDialog, dlgMsg, onClosed, ask, openMenu, download, copyText, when, fail, change, render, docDialog, docSettings, signName, printDoc, wordFile, absenceDialog, terms, loadHist, timetableOn, openView, stepHead,
+    get T() { return T; }, get ctx() { return ctx; }, get staff() { return staff; }, get J() { return J; } };
+  TABS = (window.ZaminyTabs || []).map((f) => f(A));
   start();
 })();
