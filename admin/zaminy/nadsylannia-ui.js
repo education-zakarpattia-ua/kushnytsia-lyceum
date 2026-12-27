@@ -3,6 +3,7 @@
  * підключення групи чи каналу (меню «Ще»), запитання після «Зберегти», стан у третьому кроці й кнопка «Надіслати» в усіх текстах для вчителів.
  * Без підключення програма все одно пам'ятає, який текст скопійовано, і після змін готує оновлення.
  * Що надіслано й що змінилося — nadsylannia.js; запити до месенджерів передає Cloudflare Worker (cloudflare/notify-worker.js).
+ * Вкладка «Повідомлення» (povidomlennia-ui.js) бере звідси A.notify: те саме підключення й ті самі назви груп.
  */
 (window.ZaminyTabs = window.ZaminyTabs || []).push((A) => {
   "use strict";
@@ -13,6 +14,9 @@
   const to = () => N.targets(A.J), names = (k) => k.map((x) => N.KINDS[x]).join(" і "), label = () => "Надіслати в " + names(to().map((t) => t.kind));
   const stateOf = (d) => N.stateOf(A.ctx, A.J, d, A.extra(d)), stamp = (x) => JSON.stringify([x.k, x.x]);
   const channel = (t) => t.kind === "viber" || t.type === "channel", where = (t) => `${channel(t) ? "каналі" : "групі"} «${t.title || t.name}» (${t.name})`;
+
+  // Telegram дав групі нову адресу — запам'ятати її
+  const moved = (j, chat) => (chat ? Object.assign({}, j, { messenger: Object.assign({}, j.messenger, { telegram: Object.assign({}, j.messenger.telegram, { chat }) }) }) : j);
 
   // ---------- надсилання ----------
   // days — дні, заміни на які є в тексті; kinds — куди (типово всюди, що підключено); sent — куди цей текст уже надійшов
@@ -30,7 +34,7 @@
     if (via.length) {
       A.quiet((j) => {
         if (days.length) j = N.withMark(A.ctx, j, days, { at: new Date().toISOString(), by: GH.login(), via: [...(sent || []), ...via].join(","), id }, o);
-        return chat ? Object.assign({}, j, { messenger: Object.assign({}, j.messenger, { telegram: Object.assign({}, j.messenger.telegram, { chat }) }) }) : j;
+        return moved(j, chat);
       }, true);
     }
     days.forEach((d) => asked.delete(d));
@@ -164,6 +168,7 @@
     draw();
   }
 
+  A.notify = { api, to, names, where, moved, connect: () => settings() };
   return {
     state, sender, saved: () => { saved(); }, click: { share: shareDialog },
     menu: () => [{ label: `Надсилання вчителям: ${to().length ? names(to().map((t) => t.kind)) : "не підключено"}…`, action: () => settings() }],
