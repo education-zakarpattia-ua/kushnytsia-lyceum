@@ -50,6 +50,6 @@ details.panel[open] > summary { margin-bottom: 10px; }
 .done svg { width: 30px; height: 30px; flex: none; fill: none; stroke: var(--good); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .done p { margin: 0; font-size: 18px; }
 
-dialog textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); line-height: 1.45; resize: vertical; }
+dialog textarea { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); line-height: 1.45; resize: vertical; }
 dialog p { text-wrap: pretty; }
 @media (max-width: 700px) { .title { flex-basis: 100%; flex-wrap: wrap; } .actions { width: 100%; } .actions .btn { flex: 1; } }
