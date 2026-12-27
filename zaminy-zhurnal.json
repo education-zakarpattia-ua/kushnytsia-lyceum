@@ -1,0 +1,13 @@
+{
+ "format": "kushnytsia-zaminy-journal",
+ "version": 1,
+ "saved": "2026-12-27T12:51:23.962Z",
+ "by": "ostolosh",
+ "cipher": {
+  "alg": "AES-GCM",
+  "gzip": true,
+  "key": "461lSUnvTquedJlZR5YQ4A==",
+  "iv": "8hid7IlwwUH0BCy+",
+  "data": "lS1ibtGSvX8hCryBNOxqdi27YFG32wNm4qQs3wUvQz2TQV72CXXlExA8fiaK3Kaep3V8rp6GpdVmo8E2Kv9H6gT70HFEMNemDslP6WA3hBNl521RdELkeYuQr/uQ2c/DRa3ZBGoWAlV/OZOBGT/9Zb8KHEpcdRsxnZBSHH4/tjAJlnyZA2Xe9xkcIRBxLuS7Du6NepNlYuCF0OxhGLgpRqZpGGMmfthVVcJdZJyuIiz9yEWtxOyiQTbEKCg0VXBfhv7MTZnznyRJri8xKFZ8YKbSWRu8B8i8oaIpr0klEZfGVM95sxlYkAPK6QVbI4M71e664qqrS3TsFLSj3DPBugx/j7W/ZIViwsbasxgxfEuyRw=="
+ }
+}
