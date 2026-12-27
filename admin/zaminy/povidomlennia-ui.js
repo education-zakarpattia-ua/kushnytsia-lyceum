@@ -21,9 +21,9 @@
 
   // ---------- вигляд ----------
   function view() {
-    const all = S.to(), on = targets();
+    const all = S.to(), on = targets(), more = Object.keys(KINDS).find((k) => !all.some((t) => t.kind === k)); // more — ще не підключений месенджер
     return `<div class="cols msgcols"><div><section class="panel"><h2>Повідомлення колегам</h2>
-      ${all.length ? `<p class="muted">Отримають усі в ${esc(all.map(S.where).join(" і в "))}.</p>`
+      ${all.length ? `<p class="muted">Отримають усі в ${esc(all.map(S.where).join(" і в "))}.${more ? ` <button class="lnk" type="button" data-act="msg-connect" data-key="${more}">Підключити ще й ${KINDS[more]}</button>` : ""}</p>`
         : `<div class="issue warn"><span class="dot"></span><span>Групу чи канал учителів ще не підключено. <button class="lnk" type="button" data-act="msg-connect">Підключити Telegram чи Viber</button></span></div>`}
       <div class="msgform">
         <label class="field"><span>Тема</span><input type="text" id="msgTitle" autocomplete="off" value="${esc(st.title)}"></label>
@@ -161,7 +161,7 @@
   return {
     id: ID, label: "Повідомлення", view,
     click: {
-      "msg-send": send, "msg-clear": () => { clear(); $("#msgTitle").focus(); }, "msg-connect": () => S.connect(),
+      "msg-send": send, "msg-clear": () => { clear(); $("#msgTitle").focus(); }, "msg-connect": (b) => S.connect(b.dataset.key),
       "msg-copy": () => { const t = M.compose(st); if (t) A.copyText(t); else note("Напишіть текст.", true); },
       "msg-pick": () => $("#msgFile").click(),
       "msg-rm": (b) => { const i = st.img.findIndex((x) => String(x.id) === b.dataset.key); drop(st.img.splice(i, i < 0 ? 0 : 1)); note(""); A.render(); },
