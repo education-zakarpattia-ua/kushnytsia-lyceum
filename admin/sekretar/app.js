@@ -319,9 +319,18 @@
       ${cert ? "" : `<label class="field"><span>Хто ознайомлюється з наказом (кожен з нового рядка)</span><textarea id="eack" class="plainta" rows="3">${esc((cur.ack || []).join("\n"))}</textarea></label>`}
       <label class="field"><span>Примітка в журналі</span><input id="enote" value="${esc(cur.note || "")}"></label>`;
   }
+  // у записаному наказі змінили журнал (або вид відпустки, а з ним і журнал): номер і літера — за новим журналом; повернули назад — як було
+  function moved() {
+    const w = cur.was, back = cur.g === w.g;
+    cur.sx = back ? w.sx : sxOf(cur);
+    cur.n = back ? w.n : M.nextNumber(J, cur.g, M.year(cur) || w.y);
+    if ($("#mnum")) $("#mnum").value = cur.n;
+  }
   // перерахувати документ за полями й оновити форму, підказки та аркуш
   function refresh(all) {
+    const g = cur.g;
     Object.assign(cur, M.compose(cur, C));
+    if (cur.mode === "fix" && cur.g !== g) moved();
     const f = $("#form");
     if (f) { const t = document.createElement("div"); t.innerHTML = formHTML(); patch(f, t); }
     $("#tips").innerHTML = (cur.tips || []).map((x) => `<div class="issue"><i class="dot"></i><div>${esc(x)}</div></div>`).join("");
@@ -412,7 +421,7 @@
       if (p.endsWith(".name")) fillRow(getp(cur.f, p.slice(0, -5)));
       const fb = $(".fbtn", el.closest(".fld")); if (fb) fb.hidden = !full(el.value);
       touch(); refresh();
-    } else if (el.id === "mdate") { cur.date = el.value; touch(); refresh(); } else if (el.id === "mnum") { if (cur.mode === "fix") cur.n = Number(el.value) || 0; else cur.num = Number(el.value) || 0; touch(); refreshTop(); paper(); } else if (el.id === "mgr") { cur.g = el.value; cur.gm = true; if (cur.mode === "fix") cur.sx = sxOf(cur); touch(); refresh(); } else if (el.id === "esg") { cur.f.sg = el.value; touch(); refresh(); } else if (el.id === "eack") { cur.f.ack = el.value; touch(); refresh(); } else if (el.id === "enote") { cur.note = el.value; touch(); }
+    } else if (el.id === "mdate") { cur.date = el.value; touch(); refresh(); } else if (el.id === "mnum") { if (cur.mode === "fix") cur.n = Number(el.value) || 0; else cur.num = Number(el.value) || 0; touch(); refreshTop(); paper(); } else if (el.id === "mgr") { cur.g = el.value; cur.gm = true; if (cur.mode === "fix") moved(); touch(); refresh(); } else if (el.id === "esg") { cur.f.sg = el.value; touch(); refresh(); } else if (el.id === "eack") { cur.f.ack = el.value; touch(); refresh(); } else if (el.id === "enote") { cur.note = el.value; touch(); }
   });
   main.addEventListener("change", (e) => {
     const el = e.target;
@@ -435,6 +444,10 @@
     const n = cur.mode === "fix" ? Number(cur.n) : numOf(o), list = M.inBook(J, g, y).filter((r) => r.id !== o.id), sx = cur.mode === "fix" ? cur.sx : sxOf(o);
     if (!(n > 0)) { toast("Вкажіть номер"); $("#mnum").focus(); return; }
     const last = n + (cur.mode === "fix" ? 1 : people(o)) - 1, twin = list.find((r) => r.n >= n && r.n <= last), before = list.filter((r) => r.n < n).sort((a, b) => b.n - a.n)[0], after = list.filter((r) => r.n > last).sort((a, b) => a.n - b.n)[0];
+    if (cur.mode === "fix" && !cert && g !== cur.was.g) {
+      const w = cur.was, hole = M.inBook(J, w.g, w.y).some((r) => r.n > w.n);
+      bad.push(`Наказ перейде в журнал «${esc(M.group(g).name)}»: був № ${esc(M.index(w))}, буде № ${n}${esc(sx || "")}.${hole ? ` У попередньому журналі лишиться пропуск на місці № ${esc(M.index(w))}.` : ""}`);
+    }
     if (twin) bad.push(`Номер ${esc(M.index(twin))} уже є: «${esc(twin.title || twin.who || "")}» від ${M.dmy(twin.date)}.`);
     if (before && before.date > o.date) bad.push(`Дата раніша, ніж у № ${esc(M.index(before))} (${M.dmy(before.date)}).`);
     if (after && after.date < o.date) bad.push(`Дата пізніша, ніж у № ${esc(M.index(after))} (${M.dmy(after.date)}).`);

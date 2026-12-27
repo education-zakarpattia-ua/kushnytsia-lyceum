@@ -2,7 +2,7 @@
  * Аркуш документа на екрані й на папері: ті самі блоки, з яких docx.js складає файл Word (опис блоків — у docx.js).
  * html(doc, { edit }) — розмітка аркуша; з edit заголовок (role: "title") і текст (role: "body") правлять просто на аркуші
  * read(елемент)       — правлений текст: рядок на абзац (заголовок — завжди один рядок)
- * print(doc)          — надрукувати: поля аркуша, номери сторінок із другої
+ * print(doc)          — надрукувати: поля аркуша, номери сторінок із другої, без дати й адреси сайту, які браузер дописує на полях сам
  */
 (function () {
   "use strict";
@@ -45,7 +45,8 @@
     let st = document.getElementById("pageSize");
     if (!st) { st = document.createElement("style"); st.id = "pageSize"; document.head.appendChild(st); }
     const m = (doc.margins || [12, 10, 12, 18]).map((x) => x + "mm").join(" ");
-    st.textContent = `@media print { @page { size: A4 ${doc.landscape ? "landscape" : "portrait"}; margin: ${m}; ${doc.pageNum ? '@top-center { content: counter(page); font: 12pt "Times New Roman", serif; }' : ""} } ${doc.pageNum ? "@page :first { @top-center { content: none; } }" : ""} }`;
+    // порожній рядок угорі й унизу (саме "", а не none) — щоб Chrome не друкував там свою дату, назву сторінки й адресу
+    st.textContent = `@media print { @page { size: A4 ${doc.landscape ? "landscape" : "portrait"}; margin: ${m}; @top-center { content: ${doc.pageNum ? "counter(page)" : '""'}; font: 12pt "Times New Roman", serif; } @bottom-center { content: ""; } } @page :first { @top-center { content: ""; } } }`;
     document.getElementById("print").innerHTML = `<div class="doc">${html(doc)}</div>`;
   }
   function print(doc) { prepare(doc); window.print(); }
