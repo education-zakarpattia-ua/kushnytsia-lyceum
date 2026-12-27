@@ -1,0 +1,17 @@
+{
+  "format": "kushnytsia-planner-key",
+  "version": 1,
+  "note": "Перевірка пароля для варіантів розкладу (data/rozklad-varianty). Самого пароля тут немає.",
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 600000,
+    "salt": "461lSUnvTquedJlZR5YQ4A=="
+  },
+  "check": {
+    "iv": "2/S5e52kvHsm7WJU",
+    "data": "sN5Y7574suEAZrtUBrPCVlO/Za8GnPHfhdTnM79syWjSat/Aj6xqbx/BNNs="
+  },
+  "created": "2026-12-27T12:51:21.711Z",
+  "by": "ostolosh"
+}
