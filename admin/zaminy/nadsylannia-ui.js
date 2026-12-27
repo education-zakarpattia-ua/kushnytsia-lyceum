@@ -146,10 +146,10 @@
       const ready = () => `<p class="state ok" style="margin-top:14px"><i></i><span>Підключено ${channel(Object.assign({ kind: s.kind }, on)) ? "канал" : "групу"} «${esc(on.title || "")}»${on.bot ? `, пише бот @${esc(on.bot)}` : ""}.</span></p>
         <div class="row"><button class="btn small" type="button" id="ntTest">Надіслати пробне повідомлення</button><button class="btn small ghost" type="button" id="ntOff">Від'єднати</button></div>`;
       const dirty = A.isDirty();
-      A.openDialog("Надсилання вчителям", `<p class="help" style="margin-bottom:10px">Після «Зберегти» список замін можна одразу надіслати вчителям: його напише бот. Там лише уроки й хто кого замінює, причин відсутності немає.</p>
+      A.openDialog("Надсилання вчителям", `<p class="help" style="margin-bottom:10px">Сюди надходитимуть і заміни (після «Зберегти»), і те, що ви напишете у вкладці «Повідомлення». У замінах — лише уроки й хто кого замінює, причин відсутності немає.</p>
         <div class="seg" role="group" aria-label="Месенджер">${Object.entries(N.KINDS).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === s.kind}">${t}${M[k] ? " ✓" : ""}</button>`).join("")}</div>
         ${on ? ready() : s.kind === "viber" ? vbSteps() : tgSteps()}
-        ${to().length ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="ntAuto" ${M.auto ? "checked" : ""}> Надсилати одразу після «Зберегти», без запитання</label>` : ""}
+        ${to().length ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="ntAuto" ${M.auto ? "checked" : ""}> Надсилати заміни одразу після «Зберегти», без запитання</label>` : ""}
         <p id="dlgMsg" class="small" role="status"></p>
         <p class="help small" style="margin-top:8px">${on && dirty ? "Щоб підключення запам'яталося, збережіть журнал." : `${s.kind === "viber" ? "Маркер" : "Токен"} зберігається в журналі замін, зашифрованому спільним паролем.`}</p>`,
       on ? (dirty ? [{ label: "Закрити" }, { label: "Зберегти журнал", cls: "primary", action: () => { A.save(); return false; } }] : [{ label: "Гаразд", cls: "primary" }]) : [{ label: "Закрити" }, { label: "Підключити", cls: "primary", action: () => { connect(); return false; } }], (d) => {
@@ -168,7 +168,7 @@
     draw();
   }
 
-  A.notify = { api, to, names, where, moved, connect: () => settings() };
+  A.notify = { api, to, names, where, moved, connect: (kind) => settings(kind) };
   return {
     state, sender, saved: () => { saved(); }, click: { share: shareDialog },
     menu: () => [{ label: `Надсилання вчителям: ${to().length ? names(to().map((t) => t.kind)) : "не підключено"}…`, action: () => settings() }],
