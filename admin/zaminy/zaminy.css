@@ -68,7 +68,7 @@ table.dg td.c-x .s { text-decoration: line-through; }
 /* звіт */
 table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data.rep td { padding: 6px 6px; }
-textarea#shareTa { width: 100%; font: 15px/1.45 inherit; }
+textarea#shareTa { width: 100%; font: inherit; font-size: 15px; line-height: 1.45; }
 
 button.lnk { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; }
 button.lnk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -169,4 +169,50 @@ table.tbpos input.numin { width: 8em; text-align: left; }
   .pwrow { grid-template-columns: minmax(0, 1fr) 40px; }
   .pwrow > * { grid-column: 1; } .pwrow > button { grid-column: 2; grid-row: 1; }
   .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; }
+}
+/* чергування: тиждень — рядок із п'яти днів, у кожному — місця й чергові */
+.dtw { border-top: 1px solid var(--line); padding: 12px 0; }
+.dtw:last-of-type { padding-bottom: 0; }
+.dtwh { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.dtwh h3 { font-variant-numeric: tabular-nums; }
+.dtwh select { min-height: 32px; padding-block: 2px; }
+.dtg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.dth { margin-bottom: 4px; }
+.dtc { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 5.6em) minmax(0, 1fr); gap: 6px; align-items: baseline; width: 100%; padding: 5px 8px; border-top: 1px solid var(--line); cursor: pointer; font-size: 15px; line-height: 1.25; }
+.dtc span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.dtc b { font-weight: 400; }
+.dtc:hover { background: var(--surface2); }
+.dtc:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dtc.is-empty b { color: var(--warn); }
+.dtc.is-bad { background: var(--bad-bg); }
+.dtc.is-bad b { color: var(--bad); font-weight: 700; }
+.dtc.is-x b { text-decoration: underline dotted; text-underline-offset: 3px; }
+.dtc.on { background: var(--sun); }
+.dtc.on b, .dtc.on span { color: var(--sun-ink); font-weight: 700; }
+.dtposts { display: grid; gap: 6px; max-width: 560px; }
+.dtpost { display: grid; grid-template-columns: minmax(0, 1fr) 130px 40px; gap: 6px; }
+table.dtwho td { vertical-align: middle; }
+table.dtwho tr.off b { font-weight: 400; color: var(--muted); }
+table.dtwho select { min-height: 34px; }
+.dtdays { display: inline-flex; gap: 3px; }
+.dtdays button { all: unset; box-sizing: border-box; min-width: 34px; min-height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--muted); text-decoration: line-through; }
+.dtdays button[aria-pressed="true"] { background: var(--good-bg); color: var(--good); border-color: transparent; font-weight: 700; text-decoration: none; }
+.dtdays button:disabled { border-style: dashed; cursor: default; opacity: .55; text-decoration: none; }
+.dtdays button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dtadm { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.dtcls { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+ul.dtlist { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+ul.dtlist li { display: grid; grid-template-columns: 6.6em minmax(0, 1fr) auto auto; gap: 8px; align-items: center; line-height: 1.25; }
+ul.dtlist li > .btn { grid-column: 4; }
+ul.dtlist li.is-away b { color: var(--bad); }
+.tcell label > span > select { display: block; width: 100%; margin-top: 4px; }
+.tcell label > span { flex: 1 1 0; }
+@media (max-width: 980px) { .dtg { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
+@media (max-width: 760px) {
+  table.dtwho thead { display: none; }
+  table.dtwho tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.dtwho td { border: 0; padding: 0; }
+  table.dtwho td:empty { display: none; }
+  table.dtwho td:nth-child(4)::after { content: " р."; }
+  table.dtwho td:nth-child(2) { grid-row: 1; grid-column: 2; }
 }

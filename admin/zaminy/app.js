@@ -5,6 +5,7 @@
  * документи для друку й Word (docx.js) — з грифом «ЗАТВЕРДЖУЮ», місцем для печатки й підписом.
  * На сайт (zaminy.json у main) — лише якщо показ увімкнено (типово вимкнено).
  * Решта вкладок — в окремих файлах (tabel-ui.js…): кожна додає до window.ZaminyTabs функцію (A) => вкладка, де A — спільні засоби сторінки.
+ * Вкладка може доповнити «Заміни на день»: day(дата) → { html, alert, issues } — блок (alert — показати його серед кроків), share(дата) — рядок у текст для вчителів.
  * Незбережені зміни зберігаються в цьому браузері й відновлюються після перезавантаження.
  */
 (() => {
@@ -323,6 +324,8 @@
 
   const views = () => [["day", "Заміни на день"], ["journal", "Облік за місяць"], ["prog", "Виконання програм"], ...TABS.map((t) => [t.id, t.label])];
   const tab = () => TABS.find((t) => t.id === ui.view);
+  const hooks = (k, ...a) => TABS.map((t) => (t[k] ? t[k](...a) : null)).filter(Boolean);
+  const handler = (kind, act) => TABS.map((t) => (t[kind] || {})[act]).find(Boolean);
   // вкладка — в адресі сторінки (#tabel): лишається після оновлення, на неї можна дати посилання
   function openView(id) {
     if (!views().some((v) => v[0] === id)) id = "day";
@@ -360,8 +363,9 @@
       const nx = Z.nextSchoolDay(T, d, 1);
       return `<section class="panel"><p>${esc(Z.holidayName(T, d) || "Цього дня уроків немає")}: уроків за розкладом немає.${nx ? ` <button class="btn small" type="button" data-act="goto" data-date="${nx}">Найближчий навчальний день: ${esc(Z.dateLong(nx))}</button>` : ""}</p></section>${absencesPanel(d, null)}${isDirty() || sitePending() ? savePanel([], [], 0) : ""}`;
     }
-    const plan = Z.dayPlan(T, d), rows = Z.rowsFor(ctx, J, d, plan), issues = Z.check(ctx, J, d, plan, rows);
-    return `<div class="cols"><div>${absencesPanel(d, plan)}${rowsPanel(d, plan, rows)}${savePanel(rows, issues, 3)}${dayGridPanel(plan, rows)}</div><aside>${freePanel(d, plan, rows)}${monthMini(d)}</aside></div>`;
+    const plan = Z.dayPlan(T, d), rows = Z.rowsFor(ctx, J, d, plan), more = hooks("day", d), blocks = (alert) => more.filter((x) => !!x.alert === alert).map((x) => x.html).join("");
+    const issues = Z.check(ctx, J, d, plan, rows).concat(...more.map((x) => x.issues || []));
+    return `<div class="cols"><div>${absencesPanel(d, plan)}${rowsPanel(d, plan, rows)}${blocks(true)}${savePanel(rows, issues, 3)}${dayGridPanel(plan, rows)}</div><aside>${blocks(false)}${freePanel(d, plan, rows)}${monthMini(d)}</aside></div>`;
   }
   // заголовок кроку: номер, що зробити, стан, кнопка
   const stepHead = (n, title, note, btn) => `<div class="ph2">${n ? `<i class="stepn">${n}</i>` : ""}<h2>${title}</h2>${note ? `<span class="muted">${note}</span>` : ""}<span class="spacer"></span>${btn || ""}</div>`;
@@ -686,7 +690,7 @@
   function docDialog(kind) {
     const o = docSettings();
     const [from, to] = period();
-    const prog = kind === "prog", own = typeof kind === "object" ? kind : null; // own — документ вкладки: { what, name, build(налаштування), extra?: HTML, read?(налаштування) }
+    const prog = kind === "prog", own = typeof kind === "object" ? kind : null; // own — документ вкладки: { what, name, build(налаштування), extra?, extra2?: HTML, read?(налаштування), bind?(вікно) }
     const what = own ? own.what : prog ? `виконання програм ${progName()}` : kind === "day" ? `заміни на ${Z.dateLong(ui.date, true)}` : `журнал ${Z.periodName(from, to)}`;
     openDialog("Друк і Word", `<p class="help" style="margin-bottom:10px">Документ: <b>${esc(what.replace(/\.$/, ""))}</b>. Його можна надрукувати або завантажити як документ Word, щоб за потреби поправити.</p>
       ${prog ? `<fieldset class="pick" style="margin:0 0 10px"><legend>Що в документі</legend><label class="chk"><input type="radio" name="dcShort" value="" ${o.short ? "" : "checked"}> підсумок і всі предмети ${ui.by === "teacher" ? "за вчителями" : "за класами"}</label>
@@ -700,17 +704,23 @@
       ${own && own.extra2 ? own.extra2(o) : ""}${prog || own ? "" : `<label class="chk" style="margin-top:6px"><input type="checkbox" id="dcSig" ${o.sigCol ? "checked" : ""}> Колонка для підписів учителів</label>`}
       <p class="help" style="margin-top:8px">Налаштування запам'ятовуються на цьому комп'ютері. Дату й підписи ставлять від руки.</p>`,
     [{ label: "Скасувати" }, { label: "Завантажити Word", action: () => { out("word"); } }, { label: "Друкувати", cls: "primary", action: () => { out("print"); } }],
-    (d) => { const t = () => { $("#dcApr", d).hidden = !$("#dcApprove", d).checked; }; $("#dcApprove", d).addEventListener("change", t); t(); });
+    (d) => { const t = () => { $("#dcApr", d).hidden = !$("#dcApprove", d).checked; }; $("#dcApprove", d).addEventListener("change", t); t(); if (own && own.bind) own.bind(d); });
     function out(how) {
       const v = (id) => $(id).value.trim();
       const s = Object.assign({}, o, { school: v("#dcSchool"), approve: $("#dcApprove").checked, dirPos: v("#dcDirPos") || "Директор", dirName: v("#dcDirName"), seal: $("#dcSeal").checked, signPos: v("#dcSignPos"), signName: v("#dcSignName"), sigCol: prog || own ? o.sigCol : $("#dcSig").checked, short: prog ? !!$('input[name="dcShort"]:checked').value : o.short, lag: prog ? v("#dcLag") : o.lag });
       if (own && own.read) own.read(s, v);
       store.set(K_DOC, JSON.stringify(s));
-      const doc = own ? own.build(s) : prog ? Z.docProgram(ctx, progData(), Object.assign({}, s, { period: progName(), by: ui.by })) : kind === "day" ? Z.docDay(ctx, J, ui.date, s) : Z.docJournal(ctx, J, from, to, s);
+      const doc = own ? own.build(s) : prog ? Z.docProgram(ctx, progData(), Object.assign({}, s, { period: progName(), by: ui.by })) : kind === "day" ? dayDoc(s) : Z.docJournal(ctx, J, from, to, s);
       const name = own ? own.name : prog ? `Виконання програм ${progName()}`.replace("/", "-") : kind === "day" ? `Заміни уроків ${ui.date}` : `Журнал замін ${from} — ${to}`;
       if (how === "word") wordFile(name, doc);
       else setTimeout(() => printDoc(doc), 50);
     }
+  }
+  // «Заміни уроків» і рядки інших вкладок (чергування) над підписом
+  function dayDoc(s) {
+    const doc = Z.docDay(ctx, J, ui.date, s), i = doc.blocks.findIndex((b) => b.type === "sign");
+    doc.blocks.splice(i < 0 ? doc.blocks.length : i, 0, ...hooks("share", ui.date).map((text) => ({ type: "p", text, size: 12, before: 4, after: 4 })));
+    return doc;
   }
   const wordFile = (name, doc) => download(name + ".docx", window.ZaminyDocx.build(doc), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   function blocksHTML(blocks) {
@@ -744,11 +754,16 @@
   }
 
   // ---------- текст для месенджера ----------
-  function shareDialog() {
-    const text = Z.shareText(ctx, J, ui.date, J.settings.site ? SITE + "#rozklad" : "");
+  // Готовий текст, який можна поправити й скопіювати. o: { title, text, help?, extra?: HTML над текстом, bind?: (вікно, поставити інший текст) }
+  function textDialog(o) {
     const canShare = typeof navigator.share === "function";
-    openDialog("Текст для месенджера", `<p class="help" style="margin-bottom:8px">Для групи вчителів у Viber чи Telegram: скопіюйте текст${canShare ? " або натисніть «Поділитися»" : ""}. Його можна поправити перед надсиланням.</p><textarea id="shareTa" rows="12">${esc(text)}</textarea>`,
-      [{ label: "Закрити" }, ...(canShare ? [{ label: "Поділитися…", action: () => { navigator.share({ text: $("#shareTa").value }).catch(() => {}); return false; } }] : []), { label: "Скопіювати", cls: "primary", action: () => { copyText($("#shareTa").value); return false; } }]);
+    openDialog(o.title, `<p class="help" style="margin-bottom:8px">${o.help || "Для групи вчителів у Viber чи Telegram"}: скопіюйте текст${canShare ? " або натисніть «Поділитися»" : ""}. Його можна поправити перед надсиланням.</p>${o.extra || ""}<textarea id="shareTa" rows="12" aria-label="Текст">${esc(o.text)}</textarea>`,
+      [{ label: "Закрити" }, ...(canShare ? [{ label: "Поділитися…", action: () => { navigator.share({ text: $("#shareTa").value }).catch(() => {}); return false; } }] : []), { label: "Скопіювати", cls: "primary", action: () => { copyText($("#shareTa").value); return false; } }],
+      (d) => { if (o.bind) o.bind(d, (t) => { $("#shareTa", d).value = t; }); });
+  }
+  function shareDialog() {
+    const text = [Z.shareText(ctx, J, ui.date, J.settings.site ? SITE + "#rozklad" : ""), ...hooks("share", ui.date)].join("\n\n");
+    textDialog({ title: "Текст для месенджера", text });
   }
 
   // ---------- показ на сайті (необов'язково) ----------
@@ -973,7 +988,7 @@
   main.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
-    const act = b.dataset.act, own = tab() && tab().click && tab().click[act];
+    const act = b.dataset.act, own = handler("click", act);
     if (own) { own(b, e); return; }
     switch (act) {
       case "retry": start(); break;
@@ -1013,7 +1028,7 @@
     if (t.id === "date") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { ui.date = t.value; ui.freeN = 0; render(); } return; }
     if (t.id === "jFrom" || t.id === "jTo") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { ui[t.id === "jFrom" ? "from" : "to"] = t.value; render(); } return; }
     if (t.id === "progWeeks") { const n = Math.round(+t.value), w = progData().weeks; setProg((p) => { if (n > 0 && n <= 45 && n !== w) p.weeks = n; else delete p.weeks; }); t.value = t.defaultValue; return; }
-    const act = t.dataset && t.dataset.act, own = tab() && tab().change && tab().change[act];
+    const act = t.dataset && t.dataset.act, own = handler("change", act);
     if (own) own(t, e);
     else if (act === "held") onHeld(t);
     else if (act === "pnote") setFix(t.dataset.key, { note: t.value.trim() });
@@ -1036,7 +1051,10 @@
   main.addEventListener("pointerdown", (e) => { fresh = e.target.matches("input.held, input.numin") && e.target !== document.activeElement ? e.target : null; });
   document.addEventListener("click", () => { if (fresh && fresh === document.activeElement) fresh.select(); fresh = null; });
   main.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.act === "note") e.target.blur(); });
-  main.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("daygrid")) ui[e.target.dataset.keep || "grid"] = e.target.open; }, true);
+  // розкривні панелі: стан запам'ятовується вже під час натискання (подія toggle приходить пізніше, і панель могла б закритися)
+  const keepOpen = (d, open) => { if (d && d.classList && d.classList.contains("daygrid")) ui[d.dataset.keep || "grid"] = open; };
+  main.addEventListener("click", (e) => { const s = e.target.closest("summary"); if (s) keepOpen(s.parentNode, !s.parentNode.open); });
+  main.addEventListener("toggle", (e) => keepOpen(e.target, e.target.open), true);
   $("#undo").addEventListener("click", undo);
   $("#redo").addEventListener("click", redo);
   $("#more").addEventListener("click", (e) => moreMenu(e.currentTarget));
@@ -1051,7 +1069,7 @@
   });
   window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
-  const A = { Z, VS, ui, main, store, SITE, $, $$, esc, cap, uniq, plural, short, toast, openDialog, closeDialog, dlgMsg, onClosed, ask, openMenu, download, copyText, when, fail, change, render, docDialog, docSettings, signName, printDoc, wordFile, absenceDialog, terms, loadHist, timetableOn, openView, stepHead,
+  const A = { Z, VS, ui, main, store, SITE, $, $$, esc, cap, uniq, plural, short, toast, openDialog, closeDialog, dlgMsg, onClosed, ask, openMenu, download, copyText, when, fail, change, render, docDialog, textDialog, docSettings, signName, printDoc, wordFile, absenceDialog, terms, loadHist, timetableOn, openView, stepHead,
     get T() { return T; }, get ctx() { return ctx; }, get staff() { return staff; }, get J() { return J; } };
   TABS = (window.ZaminyTabs || []).map((f) => f(A));
   start();
