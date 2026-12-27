@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <!-- Дані учнів і працівників не мають куди піти: браузер дозволить цій сторінці звертатися лише до сайту ліцею й до GitHub (перевірка входу) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Секретар: накази й довідки</title>
+  <link rel="icon" href="../../brand/logo-192.png" type="image/png">
+  <link rel="stylesheet" href="../menu.css?v=5">
+  <link rel="stylesheet" href="../planner/planner.css?v=3">
+  <link rel="stylesheet" href="sekretar.css?v=1">
+</head>
+<body>
+  <script src="../menu.js?v=6" data-here="sekretar"></script>
+  <header class="top">
+    <div class="title">
+      <h1>Секретар</h1>
+      <span class="status" id="status" aria-live="polite"></span>
+    </div>
+    <div class="actions" hidden>
+      <button class="btn ghost" id="more" type="button" aria-haspopup="menu">Ще</button>
+    </div>
+  </header>
+  <main id="main"><p class="loading">Перевірка доступу…</p></main>
+  <dialog id="dlg"></dialog>
+  <div id="menu" class="menu" role="menu" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="print" class="print-only"></div>
+  <noscript><p class="loading">Для цієї сторінки потрібен увімкнений JavaScript.</p></noscript>
+  <!-- access.js пускає лише тих, хто увійшов в адмін-панель і може змінювати сайт; потім завантажує скрипти з data-scripts.
+       Число ?v= збільшують після кожної зміни скриптів чи стилів: інакше браузер до 10 хвилин бере старі файли з пам'яті -->
+  <script src="../planner/access.js?v=2" data-title="Секретар" data-scripts="../zaminy/docx.js?v=5 ../zaminy/xlsx.js?v=1 vidminky.js?v=1 sekretar.js?v=1 sklad.js?v=1 arkush.js?v=1 app.js?v=1"></script>
+</body>
+</html>
