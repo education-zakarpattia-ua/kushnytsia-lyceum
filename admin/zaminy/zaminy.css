@@ -68,7 +68,7 @@ table.dg td.c-x .s { text-decoration: line-through; }
 /* звіт */
 table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data.rep td { padding: 6px 6px; }
-textarea#shareTa { width: 100%; font: 15px/1.45 inherit; }
+textarea#shareTa { width: 100%; font: inherit; font-size: 15px; line-height: 1.45; }
 
 button.lnk { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; }
 button.lnk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -89,10 +89,14 @@ ul.freelist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap:
   .zp thead { display: table-header-group; }
   .zp tr { break-inside: avoid; page-break-inside: avoid; }
   .zp th, .zp td { border: 1px solid #000; padding: 2pt 3pt; vertical-align: top; font-size: 11pt; line-height: 1.2; text-align: left; overflow-wrap: anywhere; }
-  .zp table.sm th, .zp table.sm td { font-size: 10pt; }
+  .zp table.sm th, .zp table.sm td { font-size: var(--fs, 10pt); }
+  .zp table[style] th, .zp table[style] td { padding: 1.5pt var(--pad, 1mm); }
+  .zp table.mid td { vertical-align: middle; }
+  .zp th[style], .zp td[style] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .zp th { background: #e7e7e7; text-align: center; vertical-align: middle; font-weight: 700; }
   .zp .zs { display: grid; grid-template-columns: 62% 18% 20%; margin-top: 18pt; }
-  .zp .zk { break-inside: avoid; page-break-inside: avoid; }
+  .zp .zk, .zp .zs { break-inside: avoid; page-break-inside: avoid; }
+  .zp .kn { break-after: avoid; page-break-after: avoid; }
   .zp .zk.cut { border-bottom: 1px dashed #000; padding-bottom: 12pt; margin-bottom: 14pt; }
 }
 /* виконання програм за семестр */
@@ -120,3 +124,174 @@ ul.ttlist { list-style: none; padding: 0; }
 }
 /* скорочені уроки */
 .daybar .btn[data-act="short"][aria-pressed="true"] { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+/* вкладки сторінки: на вузькому екрані — у кілька рядків */
+.seg.vtabs { flex-wrap: wrap; }
+@media (max-width: 760px) { .seg.vtabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .seg.vtabs button { border: 0; border-bottom: 1px solid var(--line); } }
+/* табель */
+input.numin { width: 5em; min-height: 34px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; }
+.tbwrap { overflow: auto; max-height: 76vh; border: 1px solid var(--line); border-radius: 8px; }
+table.tb { border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 100%; }
+table.tb th, table.tb td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 3px 2px; text-align: center; min-width: 29px; height: 34px; background: var(--surface); }
+table.tb thead th { position: sticky; top: 0; z-index: 2; font-weight: 400; color: var(--muted); font-size: 11px; }
+table.tb thead th button { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; line-height: 1.25; }
+table.tb thead th b { display: block; font-size: 14px; color: var(--ink); }
+table.tb thead th.who { font-size: 13px; }
+table.tb thead th button:focus-visible, table.tb td:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+table.tb .who { position: sticky; left: 0; z-index: 1; min-width: 194px; max-width: 194px; padding: 4px 8px; text-align: left; font-weight: 400; line-height: 1.25; }
+table.tb thead th.who { z-index: 3; }
+table.tb .who button { display: block; font-weight: 700; }
+table.tb .who span { color: var(--muted); font-size: 12px; }
+table.tb tr.p2 .who { padding-left: 20px; }
+table.tb td[data-act] { cursor: pointer; }
+table.tb td[data-act]:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+table.tb .we { background: var(--surface2); color: var(--muted); }
+table.tb td.abs { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+table.tb td.trip { background: var(--good-bg); color: var(--good); font-weight: 700; }
+table.tb td.part { background: var(--warn-bg); }
+table.tb td.ask { background: var(--warn-bg); color: var(--warn); }
+table.tb td.fix { font-weight: 700; text-decoration: underline dotted; text-underline-offset: 3px; }
+table.tb .t { min-width: 40px; }
+table.tb .t.m { min-width: 58px; font-size: 12px; }
+table.tbpos td { vertical-align: middle; }
+table.tbpos tr.miss input { border-color: var(--warn); background: var(--warn-bg); }
+table.tbpos input.numin { width: 8em; text-align: left; }
+.tcell { display: grid; gap: 8px; }
+.tcell select { max-width: 100%; min-height: 34px; }
+.pwrow { display: grid; grid-template-columns: minmax(0, 1fr) 190px 110px 40px; gap: 6px; align-items: center; margin-top: 6px; }
+.pwrow .pw { width: 100%; text-align: left; }
+.pwrow .pd { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.pwrow .pd label { font-size: 12px; color: var(--muted); }
+.pwrow .pd input { width: 100%; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) {
+  table.tb .who { min-width: 128px; max-width: 128px; padding: 4px 6px; }
+  table.tb tr.p2 .who { padding-left: 12px; }
+  .pwrow { grid-template-columns: minmax(0, 1fr) 40px; }
+  .pwrow > * { grid-column: 1; } .pwrow > button { grid-column: 2; grid-row: 1; }
+  .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; }
+}
+/* чергування: тиждень — рядок із п'яти днів, у кожному — місця й чергові */
+.dtw { border-top: 1px solid var(--line); padding: 12px 0; }
+.dtw:last-of-type { padding-bottom: 0; }
+.dtwh { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.dtwh h3 { font-variant-numeric: tabular-nums; }
+.dtwh select { min-height: 32px; padding-block: 2px; }
+.dtg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.dth { margin-bottom: 4px; }
+.dtc { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 5.6em) minmax(0, 1fr); gap: 6px; align-items: baseline; width: 100%; padding: 5px 8px; border-top: 1px solid var(--line); cursor: pointer; font-size: 15px; line-height: 1.25; }
+.dtc span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.dtc b { font-weight: 400; }
+.dtc:hover { background: var(--surface2); }
+.dtc:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dtc.is-empty b { color: var(--warn); }
+.dtc.is-bad { background: var(--bad-bg); }
+.dtc.is-bad b { color: var(--bad); font-weight: 700; }
+.dtc.is-x b { text-decoration: underline dotted; text-underline-offset: 3px; }
+.dtc.on { background: var(--sun); }
+.dtc.on b, .dtc.on span { color: var(--sun-ink); font-weight: 700; }
+.dtposts { display: grid; gap: 6px; max-width: 560px; }
+.dtpost { display: grid; grid-template-columns: minmax(0, 1fr) 130px 40px; gap: 6px; }
+table.dtwho td { vertical-align: middle; }
+table.dtwho tr.off b { font-weight: 400; color: var(--muted); }
+table.dtwho select { min-height: 34px; }
+.dtdays { display: inline-flex; gap: 3px; }
+.dtdays button { all: unset; box-sizing: border-box; min-width: 34px; min-height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--muted); text-decoration: line-through; }
+.dtdays button[aria-pressed="true"] { background: var(--good-bg); color: var(--good); border-color: transparent; font-weight: 700; text-decoration: none; }
+.dtdays button:disabled { border-style: dashed; cursor: default; opacity: .55; text-decoration: none; }
+.dtdays button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dtadm { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.dtcls { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+ul.dtlist { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+ul.dtlist li { display: grid; grid-template-columns: 6.6em minmax(0, 1fr) auto auto; gap: 8px; align-items: center; line-height: 1.25; }
+ul.dtlist li > .btn { grid-column: 4; }
+ul.dtlist li.is-away b { color: var(--bad); }
+.tcell label > span > select { display: block; width: 100%; margin-top: 4px; }
+.tcell label > span { flex: 1 1 0; }
+@media (max-width: 980px) { .dtg { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
+@media (max-width: 760px) {
+  table.dtwho thead { display: none; }
+  table.dtwho tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.dtwho td { border: 0; padding: 0; }
+  table.dtwho td:empty { display: none; }
+  table.dtwho td:nth-child(4)::after { content: " р."; }
+  table.dtwho td:nth-child(2) { grid-row: 1; grid-column: 2; }
+}
+/* контрольні: таблиця «предмети × класи», список класу чи вчителя й календар «тижні × дні» */
+table.ktm { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.ktm th, table.ktm td { border: 1px solid var(--line); padding: 0; text-align: center; vertical-align: top; }
+table.ktm thead th { padding: 6px 4px; background: var(--surface2); font-weight: 700; }
+table.ktm th.s { position: sticky; left: 0; z-index: 1; min-width: 150px; max-width: 190px; padding: 6px 8px; text-align: left; vertical-align: middle; font-weight: 400; background: var(--surface); }
+table.ktm thead th.s { background: var(--surface2); }
+table.ktm tfoot th, table.ktm tfoot td { padding: 6px 4px; font-weight: 700; background: var(--surface2); }
+table.ktm i { color: var(--warn); font-style: normal; font-size: 13px; margin-left: 4px; }
+.ktb { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100%; min-width: 52px; min-height: 40px; padding: 4px 3px; cursor: pointer; line-height: 1.25; }
+.ktb i { margin: 0; }
+.ktb:not(.is-miss) i { color: var(--muted); }
+.ktb.is-miss { background: var(--warn-bg); }
+.ktb .past, .ktd.past { color: var(--muted); }
+.ktb .bad { background: var(--bad-bg); color: var(--bad); font-weight: 700; padding: 0 4px; border-radius: 4px; }
+.ktb:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+.ktb:focus-visible, .ktc:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+ul.ktl { list-style: none; margin: 0; padding: 0; }
+.kt2 { display: grid; gap: 18px 28px; }
+@media (min-width: 1100px) { .kt2 { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } .kt2 ul.ktl li { grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto; } }
+ul.ktl li { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); line-height: 1.3; }
+ul.ktl select, .ktsel input, #ktNeed { min-height: 34px; padding-block: 2px; }
+.ktds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ktd { all: unset; box-sizing: border-box; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); cursor: pointer; font-variant-numeric: tabular-nums; }
+.ktd small { color: var(--muted); font-size: 13px; }
+.ktd.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.ktd:hover { border-color: var(--accent); }
+.ktd:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ktcal { display: grid; gap: 4px; max-width: 760px; font-variant-numeric: tabular-nums; }
+.ktw { display: grid; grid-template-columns: 26px repeat(5, minmax(0, 1fr)); gap: 4px; }
+.ktw.hd { color: var(--muted); font-size: 13px; text-align: center; }
+.ktn { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.ktn.bad { color: var(--bad); font-weight: 700; }
+.ktc { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 3px 2px; border: 1px solid var(--line); border-radius: 7px; text-align: center; line-height: 1.2; overflow: hidden; }
+.ktc small { color: var(--muted); font-size: 13px; }
+.ktc b { font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
+button.ktc { cursor: pointer; }
+button.ktc:hover { border-color: var(--accent); }
+.ktc.has { background: color-mix(in srgb, var(--accent) 13%, var(--surface)); border-color: transparent; }
+.ktc.off { border-style: dashed; opacity: .5; }
+.ktc.none, .ktc.busy { background: var(--surface2); border-color: transparent; }
+.ktc.none small { opacity: .6; }
+.ktc.busy b { color: var(--muted); font-weight: 400; font-size: 12px; }
+.ktc.can b { color: var(--accent); font-weight: 400; }
+.ktc.warn { background: var(--warn-bg); }
+.ktc.on { background: var(--accent); border-color: var(--accent); }
+.ktc.on b, .ktc.on small { color: var(--accent-ink); }
+.ktc.on b { font-weight: 700; }
+.ktc.on.warn { box-shadow: inset 0 0 0 2px var(--warn); }
+.ktc.bad { background: var(--bad-bg); }
+.ktc.bad b { color: var(--bad); }
+.ktc.past { opacity: .6; }
+.ktc.now { border: 2px solid var(--accent); }
+ul.ktsel { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+ul.ktsel li { display: grid; grid-template-columns: 9.5em minmax(0, 260px) 40px; gap: 8px; align-items: center; }
+.ktbar { position: sticky; top: -16px; z-index: 2; padding: 6px 0 4px; background: var(--surface); }
+table.ktset { width: auto; min-width: min(100%, 640px); }
+table.ktset td { vertical-align: middle; }
+table.ktset tr.grp label { margin-left: 14px; font-weight: 400; }
+ul.ktday { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+ul.ktday li { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; line-height: 1.3; }
+ul.ktday li.is-away b { color: var(--bad); }
+@media (max-width: 760px) {
+  table.ktm th.s { min-width: 104px; max-width: 104px; padding: 4px 6px; font-size: 13px; }
+  ul.ktl li { grid-template-columns: minmax(0, 1fr) auto; }
+  ul.ktl li > .ktds { grid-column: 1 / -1; grid-row: 2; }
+  .ktc { min-height: 48px; } .ktc b { font-size: 12px; }
+  ul.ktsel li { grid-template-columns: 7.4em minmax(0, 1fr) 40px; }
+  ul.ktday li { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* надсилання вчителям */
+.state + .state { font-weight: 400; margin-top: -2px; }
+ol.ntsteps { margin: 14px 0 0; padding-left: 1.4em; display: grid; gap: 12px; }
+ol.ntsteps input[type="text"] { display: block; width: 100%; margin-top: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+.ntchats { display: grid; gap: 2px; margin-top: 8px; }
+.ntday { padding: 6px 0 8px; border-top: 1px solid var(--line); }
+.nth { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.ntday summary { cursor: pointer; color: var(--accent); width: max-content; }
+.ntday pre { margin: 6px 0 0; padding: 10px 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 14px; line-height: 1.45; background: var(--surface2); border-radius: 8px; }

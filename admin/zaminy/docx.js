@@ -6,10 +6,13 @@
  * build({ landscape, blocks: [
  *   { type: "head", left: [рядки], right: [рядки] }        — дві колонки без рамок (заклад | гриф «ЗАТВЕРДЖУЮ»)
  *   { type: "p", text, bold, size (пт), align: "left|center|right", before, after (пт) }
- *   { type: "table", widths: [частки], head: [клітинки], rows: [[клітинки]], size (пт), align: [вирівнювання колонок] }
+ *   { type: "table", widths: [частки], head: [клітинки] | [[клітинки]] — кілька рядків, rows: [[клітинки]], size (пт), align: [вирівнювання колонок],
+ *     pad (мм) — поля клітинок ліворуч і праворуч, va: "center" — посередині рядка }
+ *     клітинка — текст або { t: текст, cs: на скільки колонок, rs: на скільки рядків, sh: заливка «EDEDED» }; клітинок, які закрито сусідніми, у рядку немає
  *   { type: "sign", role, name }                            — «Посада ____________ Ім'я ПРІЗВИЩЕ»
  *   { type: "group", blocks: [блоки], cut }                 — не ділити між сторінками (заголовок із таблицею); cut — лінія відрізу під ним
  * ] }) → Uint8Array
+ * Підписи наприкінці документа не лишаються на сторінці самі: разом із ними переходять два останні рядки таблиці (ending).
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -66,11 +69,30 @@
   const BORDERS = (sz) => `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((b) => `<w:${b} w:val="${sz ? "single" : "nil"}" w:sz="${sz || 0}" w:space="0" w:color="000000"/>`).join("")}</w:tblBorders>`;
   function table(t, width) {
     const sum = t.widths.reduce((a, b) => a + b, 0), cols = t.widths.map((w) => Math.floor((w / sum) * width));
-    const size = t.size || 10, al = t.align || [];
-    const cell = (v, i, head, keep) => `<w:tc><w:tcPr><w:tcW w:w="${cols[i]}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="E7E7E7"/>' : ""}<w:vAlign w:val="${head ? "center" : "top"}"/></w:tcPr>${para(v, { size, bold: head, align: head ? "center" : al[i], keep })}</w:tc>`;
-    const row = (r, head, keep) => `<w:tr><w:trPr><w:cantSplit/>${head ? "<w:tblHeader/>" : ""}</w:trPr>${r.map((v, i) => cell(v, i, head, keep)).join("")}</w:tr>`;
-    return `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/>${BORDERS(t.borders === false ? 0 : 4)}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="57" w:type="dxa"/><w:right w:w="57" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
-      `<w:tblGrid>${cols.map((c) => `<w:gridCol w:w="${c}"/>`).join("")}</w:tblGrid>${t.head ? row(t.head, true, t.keep) : ""}${t.rows.map((r, i) => row(r, false, t.keep && (i < t.rows.length - 1 || !t.last))).join("")}</w:tbl>`;
+    const size = t.size || 10, al = t.align || [], pad = t.pad == null ? 57 : Math.round(t.pad * 56.7), N = cols.length;
+    const cell = (c, i, cs, vm, head, keep) => {
+      const o = c && typeof c === "object" ? c : { t: c }, sh = o.sh || (head ? "E7E7E7" : "");
+      return `<w:tc><w:tcPr><w:tcW w:w="${cols.slice(i, i + cs).reduce((a, b) => a + b, 0)}" w:type="dxa"/>${cs > 1 ? `<w:gridSpan w:val="${cs}"/>` : ""}${vm ? `<w:vMerge${vm === "start" ? ' w:val="restart"' : ""}/>` : ""}${sh ? `<w:shd w:val="clear" w:color="auto" w:fill="${sh}"/>` : ""}<w:vAlign w:val="${head || t.va === "center" ? "center" : "top"}"/></w:tcPr>${para(vm === "go" ? "" : o.t, { size, bold: head, align: head ? "center" : al[i], keep })}</w:tc>`;
+    };
+    // рядки з об'єднаними клітинками: у Word закриті зверху клітинки пишуть окремо (vMerge)
+    const lines = (rows, head, keep) => {
+      const open = Array(N).fill(null); // { left: скільки ще рядків, cs }
+      return rows.map((r, k) => {
+        const cells = [], q = [...r];
+        let tied = false;
+        for (let i = 0; i < N;) {
+          if (open[i]) { const x = open[i]; if (--x.left) tied = true; else open[i] = null; cells.push([null, i, x.cs, "go"]); i += x.cs; continue; }
+          const c = q.length ? q.shift() : "", cs = (c && c.cs) || 1, rs = (c && c.rs) || 1;
+          if (rs > 1) { open[i] = { left: rs - 1, cs }; tied = true; }
+          cells.push([c, i, cs, rs > 1 ? "start" : ""]);
+          i += cs;
+        }
+        return `<w:tr><w:trPr><w:cantSplit/>${head ? "<w:tblHeader/>" : ""}</w:trPr>${cells.map(([c, i, cs, vm]) => cell(c, i, cs, vm, head, tied || keep(k))).join("")}</w:tr>`;
+      }).join("");
+    };
+    const heads = t.head ? (Array.isArray(t.head[0]) ? t.head : [t.head]) : [];
+    return `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/>${BORDERS(t.borders === false ? 0 : 4)}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="${pad}" w:type="dxa"/><w:right w:w="${pad}" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+      `<w:tblGrid>${cols.map((c) => `<w:gridCol w:w="${c}"/>`).join("")}</w:tblGrid>${lines(heads, true, () => t.keep)}${lines(t.rows, false, (i) => (t.keep && (i < t.rows.length - 1 || !t.last)) || i >= t.rows.length - (t.tail || 0))}</w:tbl>`;
   }
   function head(h, width) {
     const left = Math.round(width * 0.55), right = width - left;
@@ -81,23 +103,32 @@
   function sign(sg, width) {
     // посада зліва, риска для підпису й ім'я — на табуляціях праворуч
     const p1 = Math.round(width * 0.62), p2 = Math.round(width * 0.8);
-    return para("", { before: 18, tabs: `<w:tabs><w:tab w:val="left" w:pos="${p1}"/><w:tab w:val="left" w:pos="${p2}"/></w:tabs>`,
+    return para("", { before: 18, keep: sg.keep, tabs: `<w:tabs><w:tab w:val="left" w:pos="${p1}"/><w:tab w:val="left" w:pos="${p2}"/></w:tabs>`,
       raw: runs(sg.role || "", { size: 12 }) + "<w:r><w:tab/></w:r>" + runs("____________", { size: 12 }) + "<w:r><w:tab/></w:r>" + runs(sg.name || "", { size: 12 }) });
   }
 
+  // останні блоки — підписи й примітки перед ними — тримаються разом (keep), а з таблиці перед ними — два останні рядки (tail)
+  function ending(blocks) {
+    const out = blocks.slice();
+    let i = out.length - 1;
+    if (i < 0 || out[i].type !== "sign") return out;
+    for (; i >= 0 && (out[i].type === "sign" || out[i].type === "p"); i--) if (i < out.length - 1) out[i] = Object.assign({}, out[i], { keep: true });
+    if (i >= 0 && out[i].type === "table") out[i] = Object.assign({}, out[i], { tail: 2 });
+    return out;
+  }
   function build(doc) {
     const land = !!doc.landscape;
     const W = land ? 16838 : 11906, H = land ? 11906 : 16838, ML = 1134, MR = 567, MT = 850, MB = 850;
     const width = W - ML - MR;
     const block = (b) => {
       if (b.type === "head") return head(b, width) + para("", { after: 4 });
-      if (b.type === "table") return table(b, width) + para("", { keep: b.keep && !b.last });
+      if (b.type === "table") return table(b, width) + para("", { keep: (b.keep && !b.last) || b.tail });
       if (b.type === "sign") return sign(b, width);
       // «не відривати від наступного» в усіх рядках групи, крім останнього
       if (b.type === "group") return b.blocks.map((x, i) => block(Object.assign({}, x, { keep: true, last: i === b.blocks.length - 1 }))).join("") + (b.cut ? para("- ".repeat(66).trim(), { size: 9, align: "center", before: 6, after: 10 }) : "");
       return para(b.text, b);
     };
-    const body = (doc.blocks || []).map(block).join("");
+    const body = ending(doc.blocks || []).map(block).join("");
     const sect = `<w:sectPr><w:pgSz w:w="${W}" w:h="${H}"${land ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${MT}" w:right="${MR}" w:bottom="${MB}" w:left="${ML}" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr>`;
     const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`;
@@ -115,5 +146,5 @@
     ]);
   }
 
-  return { build, zip, crc32 };
+  return { build, ending, zip, crc32 };
 });

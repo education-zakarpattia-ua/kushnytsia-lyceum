@@ -1,0 +1,55 @@
+/* Що оновити: доповнення до стилів планувальника (../planner/planner.css) */
+main { max-width: 1100px; }
+.lead { margin: 0 0 14px; }
+.who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.who button { min-height: 38px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.who button:hover { border-color: var(--accent); color: var(--ink); }
+.who button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.who b { margin-left: 5px; font-variant-numeric: tabular-nums; }
+
+.panel > h2, summary h2 { font-size: 23px; }
+.cnt { display: inline-block; min-width: 30px; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: var(--surface2); color: var(--muted); font-size: 17px; font-weight: 700; text-align: center; vertical-align: 2px; font-variant-numeric: tabular-nums; }
+.need .cnt { background: var(--bad-bg); color: var(--bad); }
+.soon .cnt { background: var(--warn-bg); color: var(--warn); }
+.panel > .help { margin: -4px 0 6px; max-width: none; }
+
+.its { list-style: none; margin: 0; padding: 0; }
+.it { display: grid; grid-template-columns: 10px minmax(0, 1fr) 210px auto; gap: 4px 14px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.it:first-child { border-top: 0; }
+.it > i { width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--muted); }
+.need .it > i { background: var(--bad); }
+.soon .it > i { background: var(--warn); }
+.look .it > i { background: var(--accent); }
+.good .it > i { background: var(--good); }
+.it b { font-size: 17px; }
+.it p { margin: 1px 0 0; max-width: 72ch; text-wrap: pretty; }
+.it .tag { margin-left: 4px; vertical-align: 2px; font-size: 13px; }
+.own { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.own .btn { border-color: var(--accent); color: var(--accent); }
+.mt { padding-top: 2px; font-size: 15px; }
+.mt span { display: block; color: var(--muted); font-size: 14px; line-height: 1.3; }
+.bt { display: flex; align-items: center; gap: 6px; }
+.bt .btn, .own .btn { min-height: 36px; }
+.bt .btn.icon { width: 36px; font-size: 20px; line-height: 1; }
+.compact .it { grid-template-columns: 10px minmax(0, 1fr) auto; padding: 7px 0; }
+.compact .it b { font-size: 16px; }
+@media (max-width: 760px) {
+  .it, .compact .it { grid-template-columns: 10px minmax(0, 1fr) auto; }
+  .it > .tx:not(:last-child) { grid-column: 2 / -1; }
+  .mt { grid-column: 2; font-size: 14px; line-height: 1.35; }
+  .mt span { display: inline; }
+  .mt span::before { content: " · "; }
+  .bt .btn, .own .btn { min-height: 40px; }
+  .bt .btn.icon { width: 40px; }
+}
+
+details.panel > summary { cursor: pointer; list-style-position: outside; margin-left: 1.1em; }
+details.panel > summary h2 { display: inline; }
+details.panel[open] > summary { margin-bottom: 10px; }
+.done { display: flex; align-items: center; gap: 12px; }
+.done svg { width: 30px; height: 30px; flex: none; fill: none; stroke: var(--good); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.done p { margin: 0; font-size: 18px; }
+
+dialog textarea { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); line-height: 1.45; resize: vertical; }
+dialog p { text-wrap: pretty; }
+@media (max-width: 700px) { .title { flex-basis: 100%; flex-wrap: wrap; } .actions { width: 100%; } .actions .btn { flex: 1; } }
