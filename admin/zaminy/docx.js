@@ -8,6 +8,7 @@
  *   { type: "p", text, bold, size (пт), align: "left|center|right", before, after (пт) }
  *   { type: "table", widths: [частки], head: [клітинки], rows: [[клітинки]], size (пт), align: [вирівнювання колонок] }
  *   { type: "sign", role, name }                            — «Посада ____________ Ім'я ПРІЗВИЩЕ»
+ *   { type: "group", blocks: [блоки], cut }                 — не ділити між сторінками (заголовок із таблицею); cut — лінія відрізу під ним
  * ] }) → Uint8Array
  */
 (function (root, factory) {
@@ -56,18 +57,20 @@
   }
   function para(text, o) {
     o = o || {};
-    const ppr = (o.align && o.align !== "left" ? `<w:jc w:val="${o.align === "right" ? "right" : o.align === "center" ? "center" : "both"}"/>` : "") +
-      (o.before || o.after ? `<w:spacing w:before="${tw(o.before || 0)}" w:after="${tw(o.after || 0)}"/>` : "") + (o.keep ? "<w:keepNext/>" : "") + (o.tabs || "");
+    // порядок — як вимагає схема Word: keepNext, tabs, spacing, jc, rPr (шрифт порожнього абзацу — інакше рядок таблиці вищий)
+    const sz = o.size ? Math.round(o.size * 2) : 0;
+    const ppr = (o.keep ? "<w:keepNext/>" : "") + (o.tabs || "") + (o.before || o.after ? `<w:spacing w:before="${tw(o.before || 0)}" w:after="${tw(o.after || 0)}"/>` : "") +
+      (o.align && o.align !== "left" ? `<w:jc w:val="${o.align === "right" ? "right" : o.align === "center" ? "center" : "both"}"/>` : "") + (sz ? `<w:rPr><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>` : "");
     return `<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ""}${o.raw || runs(text, o)}</w:p>`;
   }
   const BORDERS = (sz) => `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((b) => `<w:${b} w:val="${sz ? "single" : "nil"}" w:sz="${sz || 0}" w:space="0" w:color="000000"/>`).join("")}</w:tblBorders>`;
   function table(t, width) {
     const sum = t.widths.reduce((a, b) => a + b, 0), cols = t.widths.map((w) => Math.floor((w / sum) * width));
     const size = t.size || 10, al = t.align || [];
-    const cell = (v, i, head) => `<w:tc><w:tcPr><w:tcW w:w="${cols[i]}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="E7E7E7"/>' : ""}<w:vAlign w:val="${head ? "center" : "top"}"/></w:tcPr>${para(v, { size, bold: head, align: head ? "center" : al[i] })}</w:tc>`;
-    const row = (r, head) => `<w:tr><w:trPr><w:cantSplit/>${head ? "<w:tblHeader/>" : ""}</w:trPr>${r.map((v, i) => cell(v, i, head)).join("")}</w:tr>`;
+    const cell = (v, i, head, keep) => `<w:tc><w:tcPr><w:tcW w:w="${cols[i]}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="E7E7E7"/>' : ""}<w:vAlign w:val="${head ? "center" : "top"}"/></w:tcPr>${para(v, { size, bold: head, align: head ? "center" : al[i], keep })}</w:tc>`;
+    const row = (r, head, keep) => `<w:tr><w:trPr><w:cantSplit/>${head ? "<w:tblHeader/>" : ""}</w:trPr>${r.map((v, i) => cell(v, i, head, keep)).join("")}</w:tr>`;
     return `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/>${BORDERS(t.borders === false ? 0 : 4)}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="57" w:type="dxa"/><w:right w:w="57" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
-      `<w:tblGrid>${cols.map((c) => `<w:gridCol w:w="${c}"/>`).join("")}</w:tblGrid>${t.head ? row(t.head, true) : ""}${t.rows.map((r) => row(r, false)).join("")}</w:tbl>`;
+      `<w:tblGrid>${cols.map((c) => `<w:gridCol w:w="${c}"/>`).join("")}</w:tblGrid>${t.head ? row(t.head, true, t.keep) : ""}${t.rows.map((r, i) => row(r, false, t.keep && (i < t.rows.length - 1 || !t.last))).join("")}</w:tbl>`;
   }
   function head(h, width) {
     const left = Math.round(width * 0.55), right = width - left;
@@ -86,12 +89,15 @@
     const land = !!doc.landscape;
     const W = land ? 16838 : 11906, H = land ? 11906 : 16838, ML = 1134, MR = 567, MT = 850, MB = 850;
     const width = W - ML - MR;
-    const body = (doc.blocks || []).map((b) => {
+    const block = (b) => {
       if (b.type === "head") return head(b, width) + para("", { after: 4 });
-      if (b.type === "table") return table(b, width) + para("", {});
+      if (b.type === "table") return table(b, width) + para("", { keep: b.keep && !b.last });
       if (b.type === "sign") return sign(b, width);
+      // «не відривати від наступного» в усіх рядках групи, крім останнього
+      if (b.type === "group") return b.blocks.map((x, i) => block(Object.assign({}, x, { keep: true, last: i === b.blocks.length - 1 }))).join("") + (b.cut ? para("- ".repeat(66).trim(), { size: 9, align: "center", before: 6, after: 10 }) : "");
       return para(b.text, b);
-    }).join("");
+    };
+    const body = (doc.blocks || []).map(block).join("");
     const sect = `<w:sectPr><w:pgSz w:w="${W}" w:h="${H}"${land ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${MT}" w:right="${MR}" w:bottom="${MB}" w:left="${ML}" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr>`;
     const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`;

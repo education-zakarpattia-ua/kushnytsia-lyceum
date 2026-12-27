@@ -333,6 +333,20 @@
       const f = await getFile(p, branch);
       return f ? { sha: f.sha, json: JSON.parse(f.text) } : { sha: null, json: null };
     }
+    // коміти, які змінювали файл сайту, новіші першими: [{ sha, at: ISO, by, message }]. o: { since, until: ISO; limit }
+    async function siteHistory(p, o) {
+      o = o || {};
+      const out = [], limit = o.limit || 300;
+      for (let page = 1; out.length < limit; page++) {
+        const n = Math.min(100, limit);
+        const a = await api("GET", `/repos/${repo}/commits?path=${encodeURIComponent(p)}&sha=${encodeURIComponent(branch)}&per_page=${n}&page=${page}${o.since ? "&since=" + encodeURIComponent(o.since) : ""}${o.until ? "&until=" + encodeURIComponent(o.until) : ""}`);
+        for (const c of a) out.push({ sha: c.sha, at: (c.commit.committer || c.commit.author || {}).date || "", by: (c.commit.author || {}).name || (c.author && c.author.login) || "", message: String(c.commit.message || "").split("\n")[0] });
+        if (a.length < n) break;
+      }
+      return out.slice(0, limit);
+    }
+    // файл сайту таким, яким він був після коміту sha (null — файлу тоді не було)
+    async function siteJsonAt(p, sha) { const f = await getFile(p, sha); return f ? JSON.parse(f.text) : null; }
     async function putSiteJson(p, json, sha, message) {
       const r = await putFile(p, JSON.stringify(json, null, 2) + "\n", message, sha, branch);
       return { sha: r.sha, url: r.commit.html_url || "" };
@@ -377,7 +391,7 @@
     return {
       repo, branch, variantsBranch: vbranch, status, unlock, createPassword, changePassword, forget, isOpen: () => !!key,
       list, save, remove, markPublished, siteFile, lastSiteCommit, publish,
-      loadJournal, saveJournal, siteJson, putSiteJson,
+      loadJournal, saveJournal, siteJson, putSiteJson, siteHistory, siteJsonAt,
     };
   }
 

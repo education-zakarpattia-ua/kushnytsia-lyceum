@@ -92,6 +92,31 @@ ul.freelist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap:
   .zp table.sm th, .zp table.sm td { font-size: 10pt; }
   .zp th { background: #e7e7e7; text-align: center; vertical-align: middle; font-weight: 700; }
   .zp .zs { display: grid; grid-template-columns: 62% 18% 20%; margin-top: 18pt; }
+  .zp .zk { break-inside: avoid; page-break-inside: avoid; }
+  .zp .zk.cut { border-bottom: 1px dashed #000; padding-bottom: 12pt; margin-bottom: 14pt; }
+}
+/* виконання програм за семестр */
+.kpi input.wk { width: 3.4em; min-height: 34px; font: inherit; text-align: center; padding: 2px 4px; }
+.pg { border-top: 1px solid var(--line); }
+.pg:first-of-type { border-top: 0; }
+.pgh { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; width: 100%; padding: 11px 8px; cursor: pointer; }
+.pgh::before { content: "▸"; color: var(--muted); }
+.pg.open .pgh::before { content: "▾"; }
+.pgh:hover { background: var(--surface2); }
+.pgh:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pgh .spacer { flex: 1 1 0; }
+.pg.open { padding-bottom: 12px; }
+table.prog input.held { width: 4.6em; min-height: 34px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; }
+table.prog tr.is-fixed input.held { border-color: var(--accent); font-weight: 700; }
+table.prog td.nw { white-space: nowrap; }
+table.prog td.neg { color: var(--bad); font-weight: 700; }
+table.prog td.why2 { width: 30%; min-width: 200px; }
+table.prog td.nt { width: 24%; min-width: 180px; }
+table.prog td.nt input { width: 100%; min-height: 34px; }
+ul.ttlist { list-style: none; padding: 0; }
+@media (max-width: 760px) { /* на телефоні «Проведено» видно без прокрутки */
+  table.prog :is(th, td):nth-child(3), table.prog :is(th, td):nth-child(5) { display: none; }
+  table.prog td.nw { white-space: normal; }
 }
 /* скорочені уроки */
 .daybar .btn[data-act="short"][aria-pressed="true"] { background: var(--warn-bg); color: var(--warn); border-color: transparent; }

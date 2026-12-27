@@ -10,7 +10,9 @@
  *     items:    [{ d: дата, c: id класу, n: № уроку, was: ПІБ відсутнього,
  *                  t?: ПІБ того, хто замінює | x?: 1 — урок не проводиться,
  *                  s0: предмет за розкладом, s?: предмет, який проведуть (якщо інший), cn: назва класу,
- *                  r?: кабінет, note?: примітка для учнів, auto?: 1 — підібрано автоматично }] }
+ *                  r?: кабінет, note?: примітка для учнів, auto?: 1 — підібрано автоматично }],
+ *     prog?:    { "початок семестру": { weeks?: навчальних тижнів за планом, tt?: { "дата зміни розкладу": 1 — новий розклад з цієї дати, 0 — виправлення },
+ *                  fix?: { "id класу|Предмет|ПІБ": { h?: проведено уроків за класним журналом, note?: примітка } } } } — звіт «Виконання програм» }
  * На сайт (zaminy.json) — лише якщо це ввімкнено: заміни від кількох днів тому і далі, без причин і журналу відсутностей.
  */
 (function (root, factory) {
@@ -251,7 +253,31 @@
     abs.sort((a, b) => a.from.localeCompare(b.from) || a.t.localeCompare(b.t, "uk") || a.id.localeCompare(b.id));
     items.sort((a, b) => a.d.localeCompare(b.d) || a.n - b.n || a.c.localeCompare(b.c) || a.was.localeCompare(b.was, "uk"));
     const st = j.settings && typeof j.settings === "object" ? j.settings : {};
-    return { format: "kushnytsia-zaminy", version: 1, settings: { site: st.site === true }, absences: abs, items };
+    const out = { format: "kushnytsia-zaminy", version: 1, settings: { site: st.site === true }, absences: abs, items };
+    const prog = normProg(j.prog);
+    if (prog) out.prog = prog;
+    return out;
+  }
+  // виправлення до звіту «Виконання програм»; порожнє не зберігається
+  const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+  function normProg(x) {
+    const out = {};
+    for (const k of Object.keys(obj(x)).sort()) {
+      if (!isYmd(k)) continue;
+      const v = obj(x[k]), o = {}, w = Math.round(+v.weeks), tt = {}, fix = {};
+      if (w > 0 && w <= 45) o.weeks = w;
+      for (const d of Object.keys(obj(v.tt)).sort()) if (isYmd(d)) tt[d] = v.tt[d] ? 1 : 0;
+      for (const id of Object.keys(obj(v.fix)).sort()) {
+        const f = obj(v.fix[id]), r = {}, h = f.h == null || f.h === "" ? NaN : Math.round(+f.h * 2) / 2;
+        if (h >= 0 && h <= 500) r.h = h;
+        if (str(f.note)) r.note = str(f.note).slice(0, 200);
+        if (Object.keys(r).length) fix[id] = r;
+      }
+      if (Object.keys(tt).length) o.tt = tt;
+      if (Object.keys(fix).length) o.fix = fix;
+      if (Object.keys(o).length) out[k] = o;
+    }
+    return Object.keys(out).length ? out : null;
   }
   const empty = () => normalize({});
   // причина відсутності вчителя в цей день (з журналу відсутностей)
@@ -504,6 +530,205 @@
     return out.sort((a, b) => (b.win - a.win) || (b.here - a.here) || a.t.localeCompare(b.t, "uk"));
   }
 
+  // ---------- виконання програм за семестр ----------
+  // Скільки уроків мало бути за навчальним планом (годин на тиждень × навчальні тижні), скільки припало за розкладом
+  // на навчальні дні й скільки проведено (мінус не проведені й заміщені іншим предметом, за журналом замін).
+  // Рядок звіту — клас, предмет і вчитель: у кожної групи свої сторінки класного журналу, тому групи — окремо.
+  const capFirst = (x) => str(x).charAt(0).toUpperCase() + str(x).slice(1);
+  const SUBJ_ORDER = [/^українська мова/i, /^літературне|^навчання грамоти/i, /^українська літ/i, /^зарубіжна/i, /^іноземн|^англ|^нім|^франц/i, /^математ/i, /^алгебр/i, /^геометр/i, /^інформат/i, /досліджую світ|^природ|^пізнаємо/i,
+    /^біолог/i, /^географ/i, /^фізика/i, /^хімі/i, /^астроном/i, /істор/i, /^правозн|^громадян/i, /^фінанс/i, /етик/i, /мистецтв|^музич/i, /^труд|технолог/i, /^здоров|^основи здоров/i, /^фізична/i, /^захист/i];
+  const subjRank = (x) => { const i = SUBJ_ORDER.findIndex((r) => r.test(x)); return i < 0 ? 99 : i; };
+  const progKey = (c, subj, t) => `${c}|${capFirst(subj)}|${str(t)}`;
+  // предмети й вчителі уроку: «Німецька мова та інформатика» двох груп — два рядки, у кожного вчителя свій предмет
+  function lessonUnits(p) {
+    if (!p.t.length) return [{ s: capFirst(p.s), t: "", grp: 1 }];
+    const parts = partsOf(p.s);
+    return p.t.map((t, i) => ({ s: capFirst(parts.length === p.t.length ? parts[i] : p.s), t, grp: p.t.length }));
+  }
+  const lessonsSum = (c) => Object.keys(c.days || {}).sort().map((k) => k + ":" + (c.days[k] || []).map((l) => (l ? [l.s, arr(l.t).join("+"), arr(l.t2).join("+")].join("~") : "")).join("|")).join("/");
+  // Зміни розкладу за історією файла сайту. list: [{ at: дата (з якого дня діє), T: schedule.json }], давніші першими.
+  // → [{ from, n: скільки уроків змінилося, cls: [класи], T }]; перший елемент — розклад на початок (from: "")
+  function ttTimeline(list) {
+    const out = [];
+    for (const v of list) {
+      if (!v.T || !(v.T.classes || []).length) continue;
+      const prev = out[out.length - 1];
+      if (!prev) { out.push({ from: "", n: 0, cls: [], T: v.T }); continue; }
+      const A = new Map(prev.T.classes.map((c) => [c.name, c])), B = new Map(v.T.classes.map((c) => [c.name, c]));
+      let n = 0; const cls = [];
+      for (const name of new Set([...A.keys(), ...B.keys()])) {
+        const a = A.get(name) || { days: {} }, b = B.get(name) || { days: {} };
+        if (lessonsSum(a) === lessonsSum(b)) continue;
+        cls.push(name);
+        for (const k of new Set([...Object.keys(a.days || {}), ...Object.keys(b.days || {})])) {
+          const x = (a.days || {})[k] || [], y = (b.days || {})[k] || [];
+          for (let i = 0; i < Math.max(x.length, y.length); i++) if (JSON.stringify([x[i] && x[i].s, arr(x[i] && x[i].t), arr(x[i] && x[i].t2)]) !== JSON.stringify([y[i] && y[i].s, arr(y[i] && y[i].t), arr(y[i] && y[i].t2)])) n++;
+        }
+      }
+      if (!n) prev.T = v.T;
+      else if (prev.from === v.at) out[out.length - 1] = { from: v.at, n: Math.max(n, prev.n), cls: [...new Set([...prev.cls, ...cls])].sort(classSort), T: v.T };
+      else out.push({ from: v.at, n, cls: cls.sort(classSort), T: v.T });
+    }
+    return out;
+  }
+  const WD_MANY = ["понеділків", "вівторків", "серед", "четвергів", "п'ятниць"];
+  const ddmm = (d) => d.slice(8) + "." + d.slice(5, 7);
+  const signed = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + num(Math.abs(x));
+  const num = (x) => String(Math.round(x * 100) / 100).replace(".", ",");
+  const big = (x) => (Math.abs(x) >= 10000 ? num(x).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") : num(x)); // «10 248»
+  function schoolYear(T) { const y = T.terms && T.terms.length ? +T.terms[0].from.slice(0, 4) : new Date().getFullYear(); return `${y}/${y + 1}`; }
+  const TERM_NAMES = ["І семестр", "ІІ семестр"];
+  const termName = (T, i) => (T.terms.length === 2 ? TERM_NAMES[i] : `${i + 1}-й період`);
+
+  const progSort = (a, b) => classSort(a.cn, b.cn) || subjRank(a.s) - subjRank(b.s) || a.s.localeCompare(b.s, "uk") || a.t.localeCompare(b.t, "uk");
+  const progSum = (rs) => rs.reduce((a, r) => { a.plan += r.plan; a.sched += r.sched; a.held += r.held; a.lost += r.lost.length; a.gain += r.gain.length; return a; }, { n: rs.length, plan: 0, sched: 0, held: 0, lost: 0, gain: 0 });
+  // підсумки за класами й вчителями: [{ id, name, rows: [рядки], n, plan, sched, held, lost, gain }]
+  function progGroups(rows) {
+    const by = (key, name, sort) => {
+      const m = new Map();
+      for (const r of rows) { if (!m.has(r[key])) m.set(r[key], []); m.get(r[key]).push(r); }
+      return [...m.entries()].map(([id, rs]) => Object.assign({ id, name: rs[0][name] || "Вчителя не вказано", rows: rs }, progSum(rs))).sort(sort);
+    };
+    return { sum: progSum(rows), classes: by("c", "cn", (a, b) => classSort(a.name, b.name)), teachers: by("t", "t", (a, b) => !a.id - !b.id || a.name.localeCompare(b.name, "uk")) };
+  }
+
+  // Звіт за семестр term ({ from, to } з розкладу). o: { today — рахувати не далі цього дня (без нього — весь семестр), timeline — ttTimeline, real: (зміна) => чи це новий розклад }
+  function progReport(ctx, J, term, o) {
+    o = o || {};
+    const T = ctx.T, to = o.today && o.today < term.to ? o.today : term.to, done = to === term.to;
+    // виправлення — числа за весь семестр, тож поки рахуємо лише до сьогодні, їх не враховано
+    const P = (done && J.prog && J.prog[term.from]) || {}, fix = P.fix || {};
+    // тиждень, що ще триває: за планом — лише ті уроки, які вже мали бути
+    const now = !done && [1, 2, 3, 4].some((i) => addDays(to, i) < addDays(monday(to), 5) && isSchoolDay(T, addDays(to, i))) ? monday(to) : "";
+    // який розклад діяв у який день: «виправлення» діяли весь час, тож замість попереднього розкладу береться виправлений
+    // (без історії — теперішній). Останній у переліку — розклад на кінець періоду, а не теперішній: відтоді він міг змінитися.
+    const tl = o.timeline || [], seg = [];
+    if (tl.length) {
+      const eff = tl.map((x) => x.T);
+      for (let i = tl.length - 1; i > 0; i--) if (!(o.real ? o.real(tl[i]) : true)) eff[i - 1] = eff[i];
+      tl.forEach((x, i) => seg.push({ from: i ? x.from : "", T: Object.assign({}, T, { classes: eff[i].classes }) }));
+    } else seg.push({ from: "", T });
+    const at = (d) => { let r = seg[0].T; for (const x of seg) if (x.from && x.from <= d) r = x.T; return r; };
+
+    const rows = new Map(), names = new Map((T.classes || []).map((c) => [c.id, c.name]));
+    const row = (c, cn, u) => {
+      const key = progKey(c, u.s, u.t);
+      if (!rows.has(key)) rows.set(key, { key, c, cn, s: capFirst(u.s), t: str(u.t), grp: false, w: 0, plan: 0, sched: 0, lost: [], gain: [], subbed: 0 });
+      const r = rows.get(key);
+      if (u.grp > 1) r.grp = true;
+      return r;
+    };
+    // план: за кожен навчальний тиждень — тижневі години за розкладом, що діяв того тижня (урок через тиждень — 0,5)
+    const weekly = new Map();
+    const weeklyOf = (tt) => {
+      if (weekly.has(tt)) return weekly.get(tt);
+      const m = new Map();
+      for (const c of tt.classes || []) for (const k of Object.keys(c.days || {})) for (const l of c.days[k] || []) for (const v of [1, 2]) {
+        const p = pick(l, v);
+        if (!p) continue;
+        for (const u of lessonUnits(p)) {
+          const r = row(c.id, c.name, u);
+          if (!m.has(r.key)) m.set(r.key, { r, w: 0 });
+          m.get(r.key).w += 0.5;
+        }
+      }
+      weekly.set(tt, m);
+      return m;
+    };
+    const wk = new Set(), dow = [0, 0, 0, 0, 0];
+    let days = 0;
+    for (let d = term.from; d <= to; d = addDays(d, 1)) {
+      if (!isSchoolDay(T, d)) continue;
+      days++; dow[weekday(d) - 1]++;
+      const mon = monday(d), tt = at(d);
+      if (!wk.has(mon)) { wk.add(mon); for (const x of weeklyOf(tt).values()) { if (mon !== now) x.r.plan += x.w; x.r.w = x.w; } }
+      const plan = dayPlan(tt, d);
+      for (const c of plan.cls) for (const p of c.lessons) if (p) for (const u of lessonUnits(p)) { const r = row(c.id, c.name, u); r.sched++; if (mon === now) r.plan++; }
+    }
+    // дні тижня, яких припало менше, ніж навчальних тижнів (решта днів теперішнього тижня ще попереду)
+    const short = dow.map((n, i) => ({ n, i })).filter((x) => x.n < wk.size - (now && x.i >= weekday(to) ? 1 : 0));
+    const weeks = wk.size, planWeeks = P.weeks || weeks;
+    if (weeks && planWeeks !== weeks) for (const r of rows.values()) r.plan = Math.round(r.plan * planWeeks / weeks * 2) / 2;
+
+    // журнал замін: що з розкладу не проведено, проведено інший предмет чи додатковий урок
+    let items = 0, open = 0;
+    const lostRow = (c, subj, was, d, n) => {
+      const direct = rows.get(progKey(c, subj, was));
+      if (direct) return direct;
+      // предмет у журналі названо інакше (розклад відтоді змінився) — шукаємо урок цього вчителя за розкладом того дня
+      const cl = dayPlan(at(d), d).cls.find((x) => x.id === c), p = cl && cl.lessons[n - 1];
+      const u = p && lessonUnits(p).find((x) => x.t === was);
+      return u ? rows.get(progKey(c, u.s, u.t)) || null : null;
+    };
+    for (const it of J.items || []) {
+      if (it.d < term.from || it.d > to || !isSchoolDay(T, it.d)) continue;
+      items++;
+      const r = lostRow(it.c, it.s0, it.was, it.d, it.n);
+      const other = !it.x && it.s && capFirst(it.s) !== capFirst(it.s0);
+      if (it.x || other) { if (r) r.lost.push({ d: it.d, n: it.n, why: it.x ? whyOf(J, it.was, it.d) : "", s1: other ? it.s : "" }); }
+      else if (r) r.subbed++;
+      if (other) {
+        // інший предмет того ж класу: урок додається вчителю, який його веде (або який замінював, якщо веде сам)
+        const same = [...rows.values()].filter((x) => x.c === it.c && x.s === capFirst(it.s));
+        const g = same.find((x) => x.t === it.t) || same[0] || row(it.c, it.cn || names.get(it.c) || it.c, { s: it.s, t: it.t, grp: 1 });
+        g.gain.push({ d: it.d, n: it.n, t: it.t });
+      }
+    }
+    // уроки відсутніх, для яких нічого не вирішено, — теж не проведені
+    for (let d = term.from; d <= to; d = addDays(d, 1)) {
+      if (!isSchoolDay(T, d) || !(J.absences || []).some((a) => d >= a.from && d <= a.to)) continue;
+      for (const x of rowsFor(ctx, J, d, dayPlan(at(d), d))) if (!x.item) {
+        const r = lostRow(x.c, x.part || x.s, x.was, d, x.n);
+        if (r) { open++; r.lost.push({ d, n: x.n, why: whyOf(J, x.was, d), s1: "", open: true }); }
+      }
+    }
+
+    const list = [...rows.values()].filter((r) => r.plan || r.sched || r.gain.length || fix[r.key]).map((r) => {
+      const f = fix[r.key] || {};
+      r.calc = r.sched - r.lost.length + r.gain.length;
+      r.fixed = f.h != null && f.h !== r.calc;
+      r.held = f.h != null ? f.h : r.calc;
+      r.note = f.note || "";
+      r.diff = r.held - r.plan;
+      return progWhy(r, weeks, planWeeks);
+    }).sort(progSort);
+    // виправлення, для яких рядка вже немає: предмет у розкладі перейменовано, змінено вчителя чи клас
+    const stale = Object.keys(fix).filter((k) => !rows.has(k)).map((key) => { const [c, s, t] = key.split("|"); return { key, cn: names.get(c) || c, s, t, h: fix[key].h, note: fix[key].note || "" }; });
+    return Object.assign({ from: term.from, to, done, weeks, planWeeks, days, dow, short, rows: list, items, open, stale }, progGroups(list));
+  }
+  // чому проведено не стільки, скільки за планом. «За календарем» — на дні цього предмета припало менше (більше) навчальних днів, ніж тижнів
+  function progWhy(r, weeks, planWeeks) {
+    const out = [], cal = r.sched - r.plan;
+    if (cal) out.push(planWeeks === weeks ? `${signed(cal)} за календарем` : `${signed(cal)}: за розкладом тижнів ${weeks}, за планом ${planWeeks}`);
+    // «10.11, 13.11 ×2» — два уроки одного дня
+    const dates = (a) => [...a.reduce((m, x) => m.set(x.d, (m.get(x.d) || 0) + 1), new Map())].map(([d, n]) => ddmm(d) + (n > 1 ? ` ×${n}` : "")).join(", ");
+    const uniq = (a) => [...new Set(a.filter(Boolean))];
+    const no = r.lost.filter((x) => !x.s1), other = r.lost.filter((x) => x.s1);
+    if (no.length) { const why = uniq(no.map((x) => x.why)); out.push(`не проведено ${no.length}: ${dates(no)}${why.length ? ` (${why.join(", ")})` : ""}`); }
+    if (other.length) out.push(`проведено інший предмет ${other.length}: ${other.map((x) => `${ddmm(x.d)} — ${x.s1}`).join(", ")}`);
+    if (r.gain.length) out.push(`+${r.gain.length} на заміні: ${dates(r.gain)}`);
+    r.why = out.join("; ");
+    if (r.fixed) out.push(`виправлено вручну: за розрахунком ${num(r.calc)}`);
+    r.auto = out.join("; ");
+    return r;
+  }
+  // рік — сума семестрів
+  function progYear(list) {
+    const m = new Map(), join = (a, b) => [a, b].filter(Boolean).join("; ");
+    for (const R of list) for (const r of R.rows) {
+      const y = m.get(r.key);
+      if (!y) { m.set(r.key, Object.assign({}, r)); continue; }
+      for (const k of ["plan", "sched", "held", "calc"]) y[k] += r[k];
+      Object.assign(y, { w: r.w || y.w, lost: y.lost.concat(r.lost), gain: y.gain.concat(r.gain), subbed: y.subbed + r.subbed, fixed: y.fixed || r.fixed, note: join(y.note, r.note) });
+    }
+    const add = (k) => list.reduce((n, R) => n + R[k], 0), dow = list[0].dow.map((_, i) => list.reduce((n, R) => n + R.dow[i], 0));
+    const rows = [...m.values()].map((r) => progWhy(Object.assign(r, { diff: r.held - r.plan }), add("weeks"), add("planWeeks"))).sort(progSort);
+    return Object.assign({ year: true, from: list[0].from, to: list[list.length - 1].to, done: list.every((R) => R.done), weeks: add("weeks"), planWeeks: add("planWeeks"), days: add("days"),
+      dow, short: dow.map((n, i) => ({ n, i })).filter((x) => list.some((R) => R.short.some((y) => y.i === x.i))), rows, items: add("items"), open: add("open"), stale: [] }, progGroups(rows));
+  }
+  // «Понеділків — 15, вівторків — 14»: яких днів тижня припало менше, ніж навчальних тижнів
+  const shortDows = (R) => capFirst(R.short.map((x) => `${WD_MANY[x.i]} — ${x.n}`).join(", "));
+
   // ---------- документи для друку й Word: заміни на день і журнал за період ----------
   // Блоки однакові для друку (HTML) і Word (docx.js): head — заклад і гриф «ЗАТВЕРДЖУЮ», p — абзац, table, sign — підпис.
   // o: { school, approve, dirPos, dirName, seal, signPos, signName, sigCol }
@@ -565,6 +790,58 @@
     };
   }
 
+  // «Виконання навчальних програм» R — progReport чи progYear.
+  // o: { …як у docDay, period: «за І семестр 2026/2027 навчального року», by: "class" | "teacher", short: лише підсумок і рядки з утратами, lag: примітка до відставання за календарем }
+  const pct = (x) => (x.plan ? num(Math.round(x.held / x.plan * 1000) / 10) : "—");
+  const dateFull = (d) => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${MONTHS[m - 1]} ${y} р.`; };
+  // лише за календарем (менше понеділків, ніж тижнів) — без утрачених уроків і виправлень
+  const calOnly = (r) => r.diff < 0 && !r.lost.length && !r.gain.length && !r.fixed;
+  function docProgram(ctx, R, o) {
+    o = o || {};
+    const S = R.sum, by = o.by === "teacher" ? "teacher" : "class", groups = by === "teacher" ? R.teachers : R.classes;
+    const p = (text, x) => Object.assign({ type: "p", text, size: 12, after: 4, align: "both" }, x);
+    const cal = R.rows.filter(calOnly);
+    // календар пояснено на початку документа, тож у рядку — лише примітка до нього (або «за календарем»)
+    const why = (r) => r.note || (calOnly(r) ? o.lag || "за календарем" : [r.why, r.fixed ? "за класним журналом" : ""].filter(Boolean).join("; "));
+    const fixed = R.rows.filter((r) => r.fixed).length;
+    const range = cal.length ? [...new Set(cal.map((r) => -r.diff))].sort((a, b) => a - b) : [];
+    const intro = [
+      p(`Навчальних тижнів — ${R.planWeeks}, навчальних днів — ${R.days} (з ${dateFull(R.from)} до ${dateFull(R.to)}).${R.done ? "" : " Семестр ще триває, дані на цю дату."}`),
+      p(`За навчальним планом — ${big(S.plan)} год, за розкладом — ${big(S.sched)} год, проведено — ${big(S.held)} год (${pct(S)}\u00a0% плану). Години груп пораховано окремо.`),
+      ...(cal.length && R.short.length && R.planWeeks === R.weeks ? [p(`${shortDows(R)}, а навчальних тижнів — ${R.weeks}, тому у ${cal.length} ${plural(cal.length, "випадку", "випадках", "випадках")} (клас і предмет) за розкладом на ${range.length > 1 ? `${num(range[0])}–${num(range[range.length - 1])}` : num(range[0])} год менше, ніж за планом${o.lag ? `; ${o.lag}` : ""}.`)] : []),
+      ...(S.lost ? [p(`За журналом замін не проведено ${S.lost} ${plural(S.lost, "урок", "уроки", "уроків")}${S.gain ? `, додатково на замінах проведено ${S.gain}` : ""}.`)] : R.items ? [p("Уроки відсутніх учителів заміщено тими самими предметами.")] : []),
+      ...(fixed ? [p(`У ${fixed} ${plural(fixed, "випадку", "випадках", "випадках")} години уточнено за класними журналами.`)] : []),
+    ];
+    const head1 = by === "teacher" ? "Вчитель" : "Клас";
+    const total = { type: "table", keepHead: true, widths: [by === "teacher" ? 34 : 14, 15, 15, 15, 10, 11], size: 11, align: ["left", "center", "center", "center", "center", "center"],
+      head: [head1, "За планом, год", "За розкладом", "Проведено", "+/−", "Виконано, %"],
+      rows: [...groups.map((g) => [g.name, num(g.plan), num(g.sched), num(g.held), signed(g.held - g.plan) || "0", pct(g)]), ["Разом", big(S.plan), big(S.sched), big(S.held), signed(S.held - S.plan) || "0", pct(S)]] };
+    const name = (r) => r.s + (r.grp ? " (група)" : ""), cells = (r) => [num(r.w), num(r.plan), num(r.sched), num(r.held), signed(r.diff) || "0", why(r)];
+    const lost = R.rows.filter((r) => r.lost.length || r.gain.length || r.fixed || r.note);
+    const body = o.short
+      ? [p("Предмети з утратами уроків, змінами й примітками", { bold: true, before: 10, align: "left", keep: true }), lost.length ? { type: "table", size: 10, widths: [6, 18, 15, 8, 11, 11, 5, 26], align: ["center", "left", "left", "center", "center", "center", "center", "left"],
+        head: ["Клас", "Предмет", "Вчитель", "За планом", "За розкладом", "Проведено", "+/−", "Пояснення"], rows: lost.map((r) => [r.cn, name(r), shortName(r.t), ...cells(r).slice(1)]) } : p("Немає.")]
+      : groups.map((g) => ({ type: "group", blocks: [p(by === "teacher" ? g.name : `${g.name} клас`, { bold: true, before: 10, align: "left" }),
+        { type: "table", size: 10, widths: by === "teacher" ? [6, 25, 6, 8, 11, 11, 5, 28] : [21, 17, 6, 8, 11, 11, 5, 21], align: [by === "teacher" ? "center" : "left", "left", "center", "center", "center", "center", "center", "left"],
+          head: [by === "teacher" ? "Клас" : "Предмет", by === "teacher" ? "Предмет" : "Вчитель", "Год на тиж.", "За планом", "За розкладом", "Проведено", "+/−", "Пояснення"],
+          rows: g.rows.map((r) => [...(by === "teacher" ? [r.cn, name(r)] : [name(r), shortName(r.t)]), ...cells(r)]) }] }));
+    return { title: `Виконання програм ${R.from} — ${R.to}`, landscape: false,
+      blocks: [headBlock(o), p("Виконання навчальних програм", { bold: true, size: 14, align: "center", before: 6, after: 0 }), p(o.period || periodName(R.from, R.to), { align: "center", after: 8 }), ...intro,
+        p(by === "teacher" ? "Підсумок за вчителями" : "Підсумок за класами", { bold: true, before: 8, align: "left", keep: true }), total, ...body, ...(o.signName || o.signPos ? [{ type: "sign", role: o.signPos || "", name: o.signName || "" }] : [])] };
+  }
+  // Аркуші для звірки: кожному вчителю — його класи й предмети, місце для годин із класного журналу й підпису
+  function docCheck(ctx, R, o) {
+    o = o || {};
+    const list = R.teachers.filter((g) => g.id && (!o.only || o.only.includes(g.id)));
+    return { title: `Звірка годин ${R.from} — ${R.to}`, landscape: false,
+      blocks: list.map((g) => ({ type: "group", cut: true, blocks: [
+        { type: "p", text: g.name, bold: true, size: 13, after: 2 },
+        { type: "p", text: `Проведені уроки ${o.period || periodName(R.from, R.to)} (${dateShort(R.from)} – ${dateShort(R.to)}). Звірте з класним журналом, впишіть, скільки уроків проведено, і поясніть різницю.`, size: 11, after: 4 },
+        { type: "table", size: 11, widths: [7, 25, 7, 10, 13, 14, 24], align: ["center", "left", "center", "center", "center", "center", "left"],
+          head: ["Клас", "Предмет", "Год на тиж.", "За планом", "Пораховано", "За класним журналом", "Чому відрізняється"], rows: g.rows.map((r) => [r.cn, r.s + (r.grp ? " (група)" : ""), num(r.w), num(r.plan), num(r.held), "", r.note]) },
+        { type: "sign", role: "Дата «____» ______________ 20____ р.", name: shortName(g.name) }] })) };
+  }
+
   // ---------- злиття змін двох адміністраторів ----------
   // base — версія, від якої почали правити; mine — мої зміни; theirs — те, що тим часом зберіг хтось інший.
   // Що змінив я (зокрема видалив) — беремо моє, решту — їхнє.
@@ -580,7 +857,11 @@
     };
     base = normalize(base); mine = normalize(mine); theirs = normalize(theirs);
     const settings = JSON.stringify(mine.settings) !== JSON.stringify(base.settings) ? mine.settings : theirs.settings;
-    return normalize({ settings, absences: list(base.absences, mine.absences, theirs.absences, (a) => a.id), items: list(base.items, mine.items, theirs.items, keyOf) });
+    // виправлення звіту — за кожним рядком окремо
+    const flat = (j) => Object.entries(j.prog || {}).flatMap(([t, v]) => [...(v.weeks ? [{ k: [t, "weeks"], v: v.weeks }] : []), ...["tt", "fix"].flatMap((p) => Object.entries(v[p] || {}).map(([k, x]) => ({ k: [t, p, k], v: x })))]);
+    const prog = {};
+    for (const { k: [t, p, k], v } of list(flat(base), flat(mine), flat(theirs), (x) => JSON.stringify(x.k))) { const o = (prog[t] = prog[t] || {}); if (p === "weeks") o.weeks = v; else (o[p] = o[p] || {})[k] = v; }
+    return normalize({ settings, absences: list(base.absences, mine.absences, theirs.absences, (a) => a.id), items: list(base.items, mine.items, theirs.items, keyOf), prog });
   }
 
   return {
@@ -588,5 +869,6 @@
     dateLong, dateShort, monthName, pick, roomOf, gradeOf, classSort, shortName, subjKey, partsOf, prepare, qualified, dayPlan,
     keyOf, newId, normalize, empty, absentOn, isAbsent, rowsFor, orphans, candidates, makeItem, setItem, autoAssign, check,
     publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural, clubAt,
+    progReport, progYear, progKey, ttTimeline, termName, schoolYear, calOnly, shortDows, docProgram, docCheck, signed, num, big, pct,
   };
 });
