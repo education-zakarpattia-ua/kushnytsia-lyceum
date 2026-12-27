@@ -6,6 +6,8 @@
  * На сайт (zaminy.json у main) — лише якщо показ увімкнено (типово вимкнено).
  * Решта вкладок — в окремих файлах (tabel-ui.js…): кожна додає до window.ZaminyTabs функцію (A) => вкладка, де A — спільні засоби сторінки.
  * Вкладка може доповнити «Заміни на день»: day(дата) → { html, alert, issues } — блок (alert — показати його серед кроків), share(дата) — рядок у текст для вчителів.
+ * Доповнення без label і view вкладкою не стає (nadsylannia-ui.js): state(дата) — рядок стану в третьому кроці, saved() — після «Зберегти»,
+ * sender({ day? }) → { label, run(текст), note, bind } — кнопка в текстах для вчителів, menu() → пункти меню «Ще».
  * Незбережені зміни зберігаються в цьому браузері й відновлюються після перезавантаження.
  */
 (() => {
@@ -27,7 +29,7 @@
   const VS = window.PlannerVariants.create({ repo: GH.repo, branch: GH.branch, token: GH.token, login: GH.login, store });
   const K_DRAFT = "kushnytsia-zaminy:draft:" + GH.repo;
   const main = $("#main");
-  let TABS = []; // інші вкладки (наприкінці файла)
+  let TABS = []; // інші вкладки й доповнення (наприкінці файла)
 
   let T = null, ctx = null, staff = null;
   let J = Z.empty();                                              // робоча копія журналу
@@ -114,8 +116,8 @@
     } catch (e) { toast("Не вдалося завантажити файл: " + e.message); }
   }
   async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); toast("Скопійовано в буфер обміну"); }
-    catch (e) { toast("Не вдалося скопіювати — виділіть текст і натисніть Ctrl+C"); }
+    try { await navigator.clipboard.writeText(text); toast("Скопійовано в буфер обміну"); return true; }
+    catch (e) { toast("Не вдалося скопіювати — виділіть текст і натисніть Ctrl+C"); return false; }
   }
   function fail(e) {
     if (e && e.code) console.warn(e.message); else console.error(e);
@@ -181,6 +183,7 @@
 
   // неопубліковані зміни — у цьому браузері
   const same = (a, b) => JSON.stringify(Z.normalize(a)) === JSON.stringify(Z.normalize(b));
+  const sameWork = (a, b) => same(Object.assign({}, a, { sent: null }), Object.assign({}, b, { sent: null })); // без позначок «надіслано вчителям»: вони — не правка журналу
   function restoreDraft() {
     J = Z.normalize(base.data);
     let d = null;
@@ -188,15 +191,16 @@
     if (!d || !d.data) return;
     const mine = Z.normalize(d.data), from = Z.normalize(d.base);
     if (same(mine, from)) { store.del(K_DRAFT); return; }
-    if (d.baseSha === base.sha) { J = mine; toast("Відновлено незбережені зміни, зроблені на цьому комп'ютері", 5000); }
-    else { J = Z.merge3(from, mine, base.data); toast("Ваші незбережені зміни об'єднано з новішою версією журналу", 6000); }
+    const say = sameWork(mine, from) ? () => {} : toast;
+    if (d.baseSha === base.sha) { J = mine; say("Відновлено незбережені зміни, зроблені на цьому комп'ютері", 5000); }
+    else { J = Z.merge3(from, mine, base.data); say("Ваші незбережені зміни об'єднано з новішою версією журналу", 6000); }
     saveDraft();
   }
   function saveDraft() {
     if (same(J, base.data)) store.del(K_DRAFT);
     else store.set(K_DRAFT, JSON.stringify({ baseSha: base.sha, base: base.data, data: J, at: new Date().toISOString() }));
   }
-  const isDirty = () => state === "ready" && !same(J, base.data);
+  const isDirty = () => state === "ready" && !sameWork(J, base.data);
   // чи треба оновити zaminy.json на сайті: показ увімкнено — заміни з журналу, вимкнено — порожньо
   // (минулі дні, які вже прибрано з файла сайту, не рахуються)
   function sitePending() {
@@ -219,8 +223,17 @@
     if (msg) toast(msg, 4500);
     return true;
   }
-  function undo() { if (!undoS.length || busy || state !== "ready") return; redoS.push(JSON.stringify(J)); J = Z.normalize(JSON.parse(undoS.pop())); saveDraft(); render(); toast("Скасовано"); }
-  function redo() { if (!redoS.length || busy || state !== "ready") return; undoS.push(JSON.stringify(J)); J = Z.normalize(JSON.parse(redoS.pop())); saveDraft(); render(); toast("Повторено"); }
+  const past = (json) => Z.normalize(Object.assign(JSON.parse(json), { sent: J.sent })); // що вже надіслано вчителям, скасувати не можна
+  function undo() { if (!undoS.length || busy || state !== "ready") return; redoS.push(JSON.stringify(J)); J = past(undoS.pop()); saveDraft(); render(); toast("Скасовано"); }
+  function redo() { if (!redoS.length || busy || state !== "ready") return; undoS.push(JSON.stringify(J)); J = past(redoS.pop()); saveDraft(); render(); toast("Повторено"); }
+  // Позначки «надіслано вчителям»: без «Скасувати» й без «Є незбережені зміни». push — одразу записати їх, якщо іншого незбереженого немає
+  async function quiet(fn, push) {
+    const clean = !isDirty();
+    J = Z.normalize(fn(J));
+    saveDraft();
+    render();
+    if (push && clean && VS.isOpen()) { try { await commit(); } catch (e) { console.warn(e.message); } render(); }
+  }
 
   // ---------- пароль ----------
   // true — журнал можна читати й зберігати
@@ -322,8 +335,8 @@
     }
   }
 
-  const views = () => [["day", "Заміни на день"], ["journal", "Облік за місяць"], ["prog", "Виконання програм"], ...TABS.map((t) => [t.id, t.label])];
-  const tab = () => TABS.find((t) => t.id === ui.view);
+  const views = () => [["day", "Заміни на день"], ["journal", "Облік за місяць"], ["prog", "Виконання програм"], ...TABS.filter((t) => t.label).map((t) => [t.id, t.label])];
+  const tab = () => TABS.find((t) => t.label && t.id === ui.view);
   const hooks = (k, ...a) => TABS.map((t) => (t[k] ? t[k](...a) : null)).filter(Boolean);
   const handler = (kind, act) => TABS.map((t) => (t[kind] || {})[act]).find(Boolean);
   // вкладка — в адресі сторінки (#tabel): лишається після оновлення, на неї можна дати посилання
@@ -474,10 +487,10 @@
       : rows.length ? `<div class="issue ok"><span class="dot"></span><span>Накладок немає, усі уроки розподілено.</span></div>` : "";
     return `<section class="panel${some || dirty || pend ? "" : " later"}">${stepHead(n, "Зберегти й роздрукувати")}
       ${check ? `<div class="issues" style="margin-bottom:12px">${check}</div>` : ""}
-      <p class="state ${state[0]}"><i></i>${state[1]}</p>
+      <p class="state ${state[0]}"><i></i>${state[1]}</p>${hooks("state", ui.date).join("")}
       <div class="row"><button class="btn primary" type="button" data-act="save" ${busy || (!dirty && !pend) ? "disabled" : ""}>Зберегти</button>
         <button class="btn" type="button" data-act="doc-day" ${rows.length ? "" : "disabled"} title="Документ «Заміни уроків» на цей день: надрукувати або завантажити Word">Друк і Word…</button>
-        <button class="btn" type="button" data-act="share" ${rows.some((r) => r.item) ? "" : "disabled"} title="Готовий список замін для групи вчителів у Viber чи Telegram">Текст для вчителів…</button></div>
+        <button class="btn" type="button" data-act="share" ${rows.some((r) => r.item) ? "" : "disabled"} title="Готовий список замін для вчителів: скопіювати чи надіслати">Текст для вчителів…</button></div>
       <p class="help small" style="margin:12px 0 0">Журнал бачать лише ті, хто знає спільний пароль. ${VS.isOpen() ? "" : "Під час першого збереження програма попросить придумати його. "}На сайті заміни <b>${J.settings.site ? "показуються" : "не показуються"}</b>. <button class="lnk" type="button" data-act="site">Змінити</button></p></section>`;
   }
   // хто з вчителів вільний на вибраному уроці цього дня
@@ -691,7 +704,7 @@
     const o = docSettings();
     const [from, to] = period();
     const prog = kind === "prog", own = typeof kind === "object" ? kind : null; // own — документ вкладки: { what, name, build(налаштування), extra?, extra2?: HTML, read?(налаштування), bind?(вікно) }
-    const what = own ? own.what : prog ? `виконання програм ${progName()}` : kind === "day" ? `заміни на ${Z.dateLong(ui.date, true)}` : `журнал ${Z.periodName(from, to)}`;
+    const what = own ? own.what : prog ? `виконання програм ${progName()}` : kind === "day" ? `заміни на ${Z.dateOn(ui.date, true)}` : `журнал ${Z.periodName(from, to)}`;
     openDialog("Друк і Word", `<p class="help" style="margin-bottom:10px">Документ: <b>${esc(what.replace(/\.$/, ""))}</b>. Його можна надрукувати або завантажити як документ Word, щоб за потреби поправити.</p>
       ${prog ? `<fieldset class="pick" style="margin:0 0 10px"><legend>Що в документі</legend><label class="chk"><input type="radio" name="dcShort" value="" ${o.short ? "" : "checked"}> підсумок і всі предмети ${ui.by === "teacher" ? "за вчителями" : "за класами"}</label>
         <label class="chk"><input type="radio" name="dcShort" value="1" ${o.short ? "checked" : ""}> коротко: підсумок і лише предмети з утратами, змінами й примітками</label></fieldset>
@@ -754,16 +767,14 @@
   }
 
   // ---------- текст для месенджера ----------
-  // Готовий текст, який можна поправити й скопіювати. o: { title, text, help?, extra?: HTML над текстом, bind?: (вікно, поставити інший текст) }
+  // Готовий текст, який можна поправити, скопіювати чи надіслати вчителям. o: { title, text, help?, extra?: HTML над текстом, bind?: (вікно, поставити інший текст),
+  //   day?: дата замін, done?: (як: "copy" чи "share") — текст скопійовано або передано }
   function textDialog(o) {
-    const canShare = typeof navigator.share === "function";
-    openDialog(o.title, `<p class="help" style="margin-bottom:8px">${o.help || "Для групи вчителів у Viber чи Telegram"}: скопіюйте текст${canShare ? " або натисніть «Поділитися»" : ""}. Його можна поправити перед надсиланням.</p>${o.extra || ""}<textarea id="shareTa" rows="12" aria-label="Текст">${esc(o.text)}</textarea>`,
-      [{ label: "Закрити" }, ...(canShare ? [{ label: "Поділитися…", action: () => { navigator.share({ text: $("#shareTa").value }).catch(() => {}); return false; } }] : []), { label: "Скопіювати", cls: "primary", action: () => { copyText($("#shareTa").value); return false; } }],
-      (d) => { if (o.bind) o.bind(d, (t) => { $("#shareTa", d).value = t; }); });
-  }
-  function shareDialog() {
-    const text = [Z.shareText(ctx, J, ui.date, J.settings.site ? SITE + "#rozklad" : ""), ...hooks("share", ui.date)].join("\n\n");
-    textDialog({ title: "Текст для месенджера", text });
+    const canShare = typeof navigator.share === "function", S = hooks("sender", o)[0] || {}, text = () => $("#shareTa").value, done = (how) => { if (o.done) o.done(how); };
+    openDialog(o.title, `<p class="help" style="margin-bottom:8px">${o.help || (S.run ? "Для вчителів" : "Для групи вчителів у Viber чи Telegram")}: ${S.run ? `натисніть «${esc(S.label)}» або скопіюйте текст` : `скопіюйте текст${canShare ? " або натисніть «Поділитися»" : ""}`}. Його можна поправити перед надсиланням.</p>${o.extra || ""}<textarea id="shareTa" rows="12" aria-label="Текст">${esc(o.text)}</textarea>${S.note || ""}<p id="dlgMsg" class="small" role="status"></p>`,
+      [{ label: "Закрити" }, ...(canShare ? [{ label: "Поділитися…", action: () => { navigator.share({ text: text() }).then(() => done("share"), () => {}); return false; } }] : []),
+        { label: "Скопіювати", cls: S.run ? "" : "primary", action: () => { copyText(text()).then((ok) => { if (ok) done("copy"); }); return false; } }, ...(S.run ? [{ label: S.label, cls: "primary", action: () => { S.run(text()); return false; } }] : [])],
+      (d) => { if (o.bind) o.bind(d, (t) => { $("#shareTa", d).value = t; }); if (S.bind) S.bind(d); });
   }
 
   // ---------- показ на сайті (необов'язково) ----------
@@ -899,32 +910,37 @@
   }
 
   // ---------- збереження ----------
-  async function save() {
-    if (busy || state !== "ready") return;
+  // Записати журнал у репозиторій. Колега тим часом теж зберіг — об'єднуємо (ваші зміни — ваші, решта — його) → true.
+  // Записи йдуть по черзі; збереженим вважається те, що було на початку запису: пізніші правки лишаються незбереженими.
+  let queue = Promise.resolve();
+  const commit = () => (queue = queue.catch(() => {}).then(async () => {
+    let mine = Z.normalize(J), saved, merged = false;
+    try { saved = await VS.saveJournal(mine, base.sha); }
+    catch (e) {
+      if (e.code !== "conflict") throw e;
+      const cur = await VS.loadJournal(), theirs = Z.normalize(cur.data);
+      J = Z.merge3(base.data, J, theirs);
+      base = { sha: cur.sha, saved: cur.saved, by: cur.by, data: theirs };
+      mine = Z.normalize(J);
+      saved = await VS.saveJournal(mine, base.sha);
+      merged = true;
+    }
+    base = { sha: saved.sha, saved: saved.saved, by: saved.by, data: mine };
+    saveDraft();
+    return merged;
+  }));
+  // o.quiet — не пропонувати надіслати заміни вчителям. → чи все збережено
+  async function save(o) {
+    if (busy || state !== "ready") return false;
     const dirty = isDirty();
-    if (!dirty && !sitePending()) return;
-    if (dirty && !(await ensureOpen())) return;
+    if (!dirty && !sitePending()) return true;
+    if (dirty && !(await ensureOpen())) return false;
     busy = true;
     renderHeader();
     busyDialog("Збереження журналу замін…");
-    let merged = false;
+    let merged = false, ok = false;
     try {
-      if (dirty) {
-        let saved;
-        try { saved = await VS.saveJournal(J, base.sha); }
-        catch (e) {
-          if (e.code !== "conflict") throw e;
-          // колега тим часом теж зберіг журнал: об'єднуємо (ваші зміни — ваші, решта — його)
-          const cur = await VS.loadJournal();
-          const theirs = Z.normalize(cur.data);
-          J = Z.merge3(base.data, J, theirs);
-          base = { sha: cur.sha, saved: cur.saved, by: cur.by, data: theirs };
-          saved = await VS.saveJournal(J, base.sha);
-          merged = true;
-        }
-        base = { sha: saved.sha, saved: saved.saved, by: saved.by, data: Z.normalize(J) };
-        saveDraft();
-      }
+      if (dirty) merged = await commit();
       // сайт: лише якщо показ увімкнено (а після вимкнення — прибрати те, що там лишилося)
       for (let attempt = 0; ; attempt++) {
         live = await VS.siteJson(PUBLIC);
@@ -935,15 +951,19 @@
       }
       endBusy();
       toast(merged ? "Збережено. Колега тим часом теж змінював журнал — зміни об'єднано." : J.settings.site ? "Збережено. На сайті заміни з'являться за 1–2 хвилини." : "Журнал замін збережено.", 5000);
+      ok = true;
     } catch (e) { endBusy(); fail(e); }
     busy = false;
     render();
+    if (ok && !(o && o.quiet)) hooks("saved");
+    return ok;
   }
 
   function moreMenu(anchor) {
     if (state !== "ready") return;
     openMenu(anchor, [
       { label: `Показ замін на сайті: ${J.settings.site ? "увімкнено" : "вимкнено"}…`, action: siteDialog },
+      ...hooks("menu").flat(),
       { label: "Оновити розклад із сайту", action: () => start() },
     ]);
   }
@@ -1015,7 +1035,6 @@
       case "free": ui.freeN = +b.dataset.n; render(); break;
       case "rm-item": change((j) => Object.assign({}, j, { items: j.items.filter((i) => Z.keyOf(i) !== b.dataset.key) }), "Заміну прибрано"); break;
       case "save": save(); break;
-      case "share": shareDialog(); break;
       case "site": siteDialog(); break;
       case "short": shortDialog(); break;
       case "doc-day": docDialog("day"); break;
@@ -1069,7 +1088,8 @@
   });
   window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
-  const A = { Z, VS, ui, main, store, SITE, $, $$, esc, cap, uniq, plural, short, toast, openDialog, closeDialog, dlgMsg, onClosed, ask, openMenu, download, copyText, when, fail, change, render, docDialog, textDialog, docSettings, signName, printDoc, wordFile, absenceDialog, terms, loadHist, timetableOn, openView, stepHead,
+  const A = { Z, VS, ui, main, store, SITE, $, $$, esc, cap, uniq, plural, short, toast, openDialog, closeDialog, dlgMsg, onClosed, ask, openMenu, download, copyText, when, fail, change, render, docDialog, textDialog, docSettings, signName, printDoc, wordFile, absenceDialog, terms, loadHist, timetableOn, openView, stepHead, save, quiet, isDirty, busyDialog, endBusy,
+    extra: (d) => hooks("share", d).join("\n\n"), // рядки інших вкладок у текст для вчителів
     get T() { return T; }, get ctx() { return ctx; }, get staff() { return staff; }, get J() { return J; } };
   TABS = (window.ZaminyTabs || []).map((f) => f(A));
   start();

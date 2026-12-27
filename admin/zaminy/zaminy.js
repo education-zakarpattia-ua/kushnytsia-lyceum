@@ -45,6 +45,7 @@
   const MONTHS_NOM = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"];
   // «2026-12-24» → «четвер, 24 грудня»
   function dateLong(ymd, withYear) { const [y, m, d] = ymd.split("-").map(Number); return `${DOW[weekday(ymd) - 1]}, ${d} ${MONTHS[m - 1]}${withYear ? " " + y + " р." : ""}`; }
+  const dateOn = (ymd, withYear) => dateLong(ymd, withYear).replace(/^(середа|субота)/, (x) => x.slice(0, -1) + "у").replace(/^(п'ятниця|неділя)/, (x) => x.slice(0, -1) + "ю"); // «на середу, 20 січня»
   function dateShort(ymd) { const [, m, d] = ymd.split("-").map(Number); return `${d} ${MONTHS[m - 1]}`; }
   function monthName(ym) { const [y, m] = ym.split("-").map(Number); return `${MONTHS_NOM[m - 1]} ${y}`; }
 
@@ -229,9 +230,10 @@
   const keyOf = (it) => `${it.d}|${it.c}|${it.n}|${it.was}`;
   const newId = () => "a-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
   // Розділи журналу, які ведуть інші вкладки: ключ → функція, що перевіряє й упорядковує дані (порожнє — null).
-  // Дані розділу — вкладені об'єкти; прості значення й списки в них зливаються окремо (merge3).
+  // Дані розділу — вкладені об'єкти; прості значення й списки в них зливаються окремо (merge3),
+  // а з depth: 1 — цілими записами першого рівня (коли частини запису не мають змісту одна без одної).
   const PARTS = new Map(), KNOWN = ["format", "version", "settings", "absences", "items", "prog"];
-  function addPart(key, norm) { PARTS.set(key, norm); }
+  function addPart(key, norm, depth) { PARTS.set(key, { norm, depth: depth || Infinity }); }
   function normalize(j) {
     j = j && typeof j === "object" ? j : {};
     const abs = arr(j.absences).filter((a) => a && str(a.t) && isYmd(a.from)).map((a) => {
@@ -264,7 +266,7 @@
     if (prog) out.prog = prog;
     // розділ, якого ця версія сторінки ще не знає, лишається як був: стара сторінка в браузері колеги його не зітре
     for (const k of Object.keys(j).filter((x) => !KNOWN.includes(x)).sort()) {
-      const v = PARTS.has(k) ? PARTS.get(k)(obj(j[k])) : j[k];
+      const v = PARTS.has(k) ? PARTS.get(k).norm(obj(j[k])) : j[k];
       if (v != null && (typeof v !== "object" || Object.keys(v).length)) out[k] = v;
     }
     return out;
@@ -476,16 +478,18 @@
   }
   const samePublic = (a, b) => JSON.stringify((a && a.items) || []) === JSON.stringify((b && b.items) || []);
 
-  // текст для месенджера (група вчителів, батьківські чати)
-  function shareText(ctx, J, ymd, url) {
+  // текст для месенджера (група вчителів, батьківські чати); o — для оновлення: { title, mark: (рядок) => позначка перед ним, after: [рядки після списку] }
+  function shareText(ctx, J, ymd, url, o) {
+    o = o || {};
     const rows = rowsFor(ctx, J, ymd).filter((r) => r.item);
-    const lines = [`Заміни уроків на ${dateLong(ymd)}:`, ""];
+    const lines = [o.title || `Заміни уроків на ${dateOn(ymd)}:`, ""];
     for (const r of rows) {
       const it = r.item, s = it.s || it.s0 || r.s;
-      lines.push(it.x ? `${r.n} урок · ${r.cn} · ${r.part || r.s} — урок не проводиться (${shortName(r.was)})`
-        : `${r.n} урок · ${r.cn} · ${s} — ${shortName(it.t)} (замість ${shortName(r.was)})${it.r ? ", каб. " + it.r : ""}${it.note ? "; " + it.note : ""}`);
+      lines.push((o.mark ? o.mark(r) : "") + (it.x ? `${r.n} урок · ${r.cn} · ${r.part || r.s} — урок не проводиться (${shortName(r.was)})${it.note ? "; " + it.note : ""}`
+        : `${r.n} урок · ${r.cn} · ${s} — ${shortName(it.t)} (замість ${shortName(r.was)})${it.r ? ", каб. " + it.r : ""}${it.note ? "; " + it.note : ""}`));
     }
     if (!rows.length) lines.push("Замін немає.");
+    if (o.after && o.after.length) lines.push("", ...o.after);
     if (url) lines.push("", "Розклад з замінами: " + url);
     return lines.join("\n");
   }
@@ -774,7 +778,7 @@
     return {
       title: `Заміни уроків ${ymd}`, landscape: false,
       blocks: [headBlock(o), { type: "p", text: "Заміни уроків", bold: true, size: 14, align: "center", before: 6 },
-        { type: "p", text: `на ${dateLong(ymd, true)}`, align: "center", after: 8 },
+        { type: "p", text: `на ${dateOn(ymd, true)}`, align: "center", after: 8 },
         body.length ? { type: "table", widths, head, rows: body, size: 11, align: ["center", "center"] } : { type: "p", text: "Замін немає.", after: 8 },
         ...(o.signName || o.signPos ? [{ type: "sign", role: o.signPos || "", name: o.signName || "" }] : [])],
     };
@@ -878,7 +882,7 @@
     for (const { k: [t, p, k], v } of list(flat(base), flat(mine), flat(theirs), (x) => JSON.stringify(x.k))) { const o = (prog[t] = prog[t] || {}); if (p === "weeks") o.weeks = v; else (o[p] = o[p] || {})[k] = v; }
     // решта розділів — за кожним значенням окремо
     const parts = {}, isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
-    const leaves = (v, path) => (isObj(v) ? Object.entries(v).flatMap(([k, x]) => leaves(x, path.concat(k))) : [{ k: path, v }]);
+    const leaves = (v, path) => (isObj(v) && path.length <= (PARTS.has(path[0]) ? PARTS.get(path[0]).depth : Infinity) ? Object.entries(v).flatMap(([k, x]) => leaves(x, path.concat(k))) : [{ k: path, v }]);
     for (const key of new Set([base, mine, theirs].flatMap((j) => Object.keys(j)).filter((k) => !KNOWN.includes(k)))) {
       const of = (j) => (j[key] === undefined ? [] : leaves(j[key], [key]));
       for (const { k, v } of list(of(base), of(mine), of(theirs), (x) => JSON.stringify(x.k))) {
@@ -892,7 +896,7 @@
 
   return {
     KEEP_DAYS, addDays, weekday, monday, todayKyiv, minutesKyiv, isSchoolDay, holidayName, variantOf, hasVariants, nextSchoolDay, defaultDate, shortBells, shortDay, bellsOn,
-    dateLong, dateShort, monthName, pick, roomOf, gradeOf, classSort, shortName, subjKey, partsOf, prepare, qualified, dayPlan,
+    dateLong, dateOn, dateShort, monthName, pick, roomOf, gradeOf, classSort, shortName, subjKey, partsOf, prepare, qualified, dayPlan,
     keyOf, newId, normalize, empty, absentOn, isAbsent, rowsFor, orphans, candidates, makeItem, setItem, autoAssign, check,
     publicData, samePublic, shareText, periodReport, monthReport, monthRange, periodName, freeAt, whyOf, docDay, docJournal, merge3, plural, clubAt,
     progReport, progYear, progKey, ttTimeline, ttOn, termName, schoolYear, calOnly, shortDows, docProgram, docCheck, signed, num, big, pct,
