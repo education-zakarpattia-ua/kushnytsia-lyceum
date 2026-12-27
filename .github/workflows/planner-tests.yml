@@ -1,9 +1,9 @@
 name: Перевірка планувальника
 
-# Тести планувальника розкладу (/admin/planner/) і замін уроків (/admin/zaminy/) на справжніх даних сайту:
+# Тести планувальника розкладу (/admin/planner/), замін уроків (/admin/zaminy/) і сторінки «Що оновити» (/admin/onovyty/) на справжніх даних сайту:
 # складання розкладу, незалежна перевірка накладок і вікон, експорт, наступний навчальний рік, заброньовані дні,
 # вставка з таблиці, збереження варіантів, журнал замін і публікація (на імітації GitHub — справжній
-# репозиторій не чіпається); підбір замін і тижні «варіант 1/2» — так само, як на сайті; звіт «Виконання програм» за семестр; табель і години заміни; графік чергування вчителів; графік контрольних робіт; надсилання замін учителям (на імітації Telegram і Viber); гуртки й ГПД без накладок з уроками; звірка з типовими освітніми програмами.
+# репозиторій не чіпається); підбір замін і тижні «варіант 1/2» — так само, як на сайті; звіт «Виконання програм» за семестр; табель і години заміни; графік чергування вчителів; графік контрольних робіт; надсилання замін учителям (на імітації Telegram і Viber); правила «Що оновити»; гуртки й ГПД без накладок з уроками; звірка з типовими освітніми програмами.
 # Нічого не змінює: лише ставить зелену або червону позначку біля зміни.
 # Щопонеділка — ще й перевірка, чи не зламали планувальник нові дані розкладу.
 on:
@@ -11,6 +11,7 @@ on:
     paths:
       - "admin/planner/**"
       - "admin/zaminy/**"
+      - "admin/onovyty/**"
       - "src/page.html"
       - "scripts/test-planner.mjs"
       - "scripts/test-variants.mjs"
@@ -20,6 +21,7 @@ on:
       - "scripts/test-cherguvannia.mjs"
       - "scripts/test-kontrolni.mjs"
       - "scripts/test-nadsylannia.mjs"
+      - "scripts/test-onovyty.mjs"
       - "scripts/fake-messengers.mjs"
       - "cloudflare/notify-worker.js"
       - "scripts/test-clubs.mjs"
@@ -31,6 +33,7 @@ on:
     paths:
       - "admin/planner/**"
       - "admin/zaminy/**"
+      - "admin/onovyty/**"
       - "src/page.html"
       - "scripts/test-planner.mjs"
       - "scripts/test-variants.mjs"
@@ -40,6 +43,7 @@ on:
       - "scripts/test-cherguvannia.mjs"
       - "scripts/test-kontrolni.mjs"
       - "scripts/test-nadsylannia.mjs"
+      - "scripts/test-onovyty.mjs"
       - "scripts/fake-messengers.mjs"
       - "cloudflare/notify-worker.js"
       - "scripts/test-clubs.mjs"
@@ -80,6 +84,8 @@ jobs:
         run: node scripts/test-kontrolni.mjs
       - name: Надсилання замін учителям
         run: node scripts/test-nadsylannia.mjs
+      - name: Що оновити на сайті
+        run: node scripts/test-onovyty.mjs
       - name: Гуртки й ГПД
         run: node scripts/test-clubs.mjs
       - name: Звірка з типовою освітньою програмою
