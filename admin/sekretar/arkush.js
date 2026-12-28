@@ -1,6 +1,6 @@
 /*
  * Аркуш документа на екрані й на папері: ті самі блоки, з яких docx.js складає файл Word (опис блоків — у docx.js).
- * html(doc, { edit }) — розмітка аркуша; з edit заголовок (role: "title") і текст (role: "body") правлять просто на аркуші
+ * html(doc, { edit }) — розмітка аркуша; з edit заголовок (role: "title") і текст (role: "body") правлять просто на аркуші; незаповнене в них і в таблиці з marks — жовтим
  * read(елемент)       — правлений текст: рядок на абзац (заголовок — завжди один рядок)
  * print(doc)          — надрукувати: поля аркуша, номери сторінок із другої, без дати й адреси сайту, які браузер дописує на полях сам
  */
@@ -11,14 +11,14 @@
   const gaps = (s) => text(s).replace(/_{4,}/g, (m) => `<mark>${m}</mark>`);   // незаповнені місця — жовтим (лише на екрані)
   const css = (list) => list.filter(Boolean).join(";");
   // інтервал рахуємо, як Word: від висоти рядка шрифту (у Times New Roman вона 1,15 розміру)
-  const pStyle = (b) => css([`text-align:${b.align === "both" ? "justify" : b.align || "left"}`, b.size && `font-size:${b.size}pt`, b.line && `line-height:${(b.line * 1.15).toFixed(2)}`, b.first && `text-indent:${b.first}mm`, `margin:${b.before || 0}pt ${b.right ? b.right + "mm" : 0} ${b.after || 0}pt 0`]);
+  const pStyle = (b) => css([`text-align:${b.align === "both" ? "justify" : b.align || "left"}`, b.size && `font-size:${b.size}pt`, b.line && `line-height:${(b.line * 1.15).toFixed(2)}`, b.first && `text-indent:${b.first}mm`, b.rule && "border-bottom:1pt solid #000;padding-bottom:4pt", `margin:${b.before || 0}pt ${b.right ? b.right + "mm" : 0} ${b.after || 0}pt 0`]);
   const para = (b, tag) => `<${tag || "p"} class="${[b.bold && "b", b.keep && "kn", b.brk && "brk"].filter(Boolean).join(" ")}" style="${pStyle(b)}">${(b.role ? gaps : text)(b.text) || "<br>"}</${tag || "p"}>`;
 
   function table(b) {
     const sum = b.widths.reduce((a, w) => a + w, 0), al = b.align || [];
     const cell = (tag, c, i) => {
       const o = c && typeof c === "object" ? c : { t: c };
-      return `<${tag} style="${css([tag === "td" && al[i] && al[i] !== "left" && `text-align:${al[i]}`, o.size && `font-size:${o.size}pt`, b.gap && tag === "td" && `padding-top:${b.gap}pt`])}"${o.b ? ' class="b"' : ""}>${text(o.t)}</${tag}>`;
+      return `<${tag} style="${css([tag === "td" && al[i] && al[i] !== "left" && `text-align:${al[i]}`, o.size && `font-size:${o.size}pt`, b.gap && tag === "td" && `padding-top:${b.gap}pt`])}"${o.b ? ' class="b"' : ""}>${(b.marks ? gaps : text)(o.t)}</${tag}>`;
     };
     return `<table class="${[b.borders === false ? "nt" : "bt", b.gap && "ak", b.brk && "brk"].filter(Boolean).join(" ")}" style="font-size:${b.size || 11}pt"><colgroup>${b.widths.map((w) => `<col style="width:${((w / sum) * 100).toFixed(2)}%">`).join("")}</colgroup>` +
       (b.head ? `<thead><tr>${b.head.map((c, i) => cell("th", c, i)).join("")}</tr></thead>` : "") + `<tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => cell("td", c, i)).join("")}</tr>`).join("")}</tbody></table>`;
