@@ -27,7 +27,7 @@
     function startHTML() {
       if (A.J.letters.length) return "";
       return `<section class="panel startp"><h2>Перш ніж почати</h2><ol class="steps3">
-        <li><div><b>Справи.</b> У номері листа стоїть індекс справи: № 89/02-04. Впишіть справи зі своєї номенклатури, і сторінка підказуватиме їх.</div><div class="row"><button type="button" class="btn" data-a="letterSet">Вписати справи</button></div></li>
+        <li><div><b>Справи.</b> У номері листа стоїть індекс справи: № 89/02-04. ${M.nom(A.J, year()) ? "Сторінка бере його з номенклатури справ." : "Складіть номенклатуру справ, і сторінка підставлятиме індекс сама, або впишіть лише справи для листів."}</div>${M.nom(A.J, year()) ? "" : `<div class="row"><button type="button" class="btn" data-go="#spravy">Номенклатура</button><button type="button" class="btn ghost" data-a="letterSet">Вписати справи</button></div>`}</li>
         <li><div><b>Електронна пошта.</b> Скани, що надійшли без електронного підпису, йдуть в окремий журнал, у номері — літера «е»: так велить Інструкція з діловодства № 676. Якщо у вас один журнал на все, змініть це.</div><div class="row"><button type="button" class="btn" data-a="letterSet">Змінити</button></div></li>
         <li><div><b>Перший лист.</b> Натисніть «Лист» і вставте його текст: номер, дату, від кого, про що й строк сторінка знайде сама. Далі вона нагадуватиме, коли відповісти.</div></li></ol></section>`;
     }
@@ -103,7 +103,7 @@
       const auto = {}, mine = {};                                   // auto — що вписала сторінка: таке поле вона може замінити, вписане секретарем — ні; mine — спосіб (way) і строк (term) секретар вибрав сам
       const J = A.J, C = A.C, S = A.S, K = L.KINDS[kind] || { title: "Записати готовий лист", who: "Кому", terms: [] }, out = kind === "out", inc = kind === "in";
       const last = J.letters.filter((x) => x.n > 0 && M.mailKind(x.g) === kind).sort((a, b) => b.at - a.at)[0] || {};
-      const x = r || Object.assign({ way: last.way && last.way !== "tel" ? last.way : inc || out ? "email" : "hand", date: C.today, ix: L.caseFor(J, kind), tp: K.types ? K.types[0] : "" }, more), ref = x.ref || {};
+      const x = r || Object.assign({ way: last.way && last.way !== "tel" ? last.way : inc || out ? "email" : "hand", date: C.today, ix: L.caseFor(J, kind, "", year()), tp: K.types ? K.types[0] : "" }, more), ref = x.ref || {};
       const inp = (id, l, v, o = {}) => { const h = `<input id="${id}" type="${o.type || "text"}" autocomplete="off"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""} value="${esc(v || "")}">`; return `<label class="field${o.half ? " half" : ""}"${o.box ? ` id="${o.box}"` : ""}><span>${l}</span>${o.pick ? A.picked(h, o.pick, o) : h}</label>`; };
       const term0 = r ? (M.isDate(x.due) ? "date" : "none") : L.term0(kind in L.KINDS ? kind : "in", x.tp), wait = out && !r ? L.waiting(J, C.today).filter((w) => M.mailKind(w.r.g) !== "own") : [];
       A.dialog(r ? `Виправити запис ${num(r)}` : K.title, `${inc && !r ? '<label class="field"><span>Вставте текст листа чи повідомлення з пошти (Ctrl+V): решту полів сторінка заповнить сама</span><textarea id="ltext" class="plainta" rows="4"></textarea></label><p class="small" id="lfound" role="status"></p>' : ""}
@@ -137,16 +137,17 @@
           $("#lduef", dlg).hidden = term.value === "none";
         }
         $("#lpx", dlg).textContent = px; $("#lsx", dlg).textContent = sx;
+        $("#lix", dlg).dataset.of = o.y || "";
         const moved = r && (r.g !== o.g || r.y !== o.y);
         if (moved && $("#lnum", dlg).value === String(r.n)) { $("#lnum", dlg).value = ""; sync(why); return; }
         $("#lnum", dlg).placeholder = M.nextNumber(J, o.g, o.y);
         const same = inc && L.twin(J, Object.assign({ id: "" }, get())), empty = !r && o.y && !M.inBook(J, o.g, o.y).length;
-        $("#lhint", dlg).innerHTML = [same ? `<b class="err-text">Такий лист уже записано: ${esc(num(same))} від ${M.dmy(same.date)}.</b>` : "", moved ? `Запис перейде в журнал «${M.mail(o.g).name}».` : "", empty ? `У журналі «${M.mail(o.g).name}» за ${o.y} рік ще порожньо. Якщо в паперовому вже є записи, впишіть наступний номер.` : ""].filter(Boolean).join(" ");
+        $("#lhint", dlg).innerHTML = [same ? `<b class="err-text">Такий лист уже записано: ${esc(num(same))} від ${M.dmy(same.date)}.</b>` : "", moved ? `Запис перейде в журнал «${M.mail(o.g).name}».` : "", empty ? `У журналі «${M.mail(o.g).name}» за ${o.y} рік ще порожньо. Якщо в паперовому вже є записи, впишіть наступний номер.` : "", o.ix && !M.inNom(J, o.ix, o.y) ? `Справи ${esc(o.ix)} немає в номенклатурі на ${o.y} рік.` : ""].filter(Boolean).join(" ");
         $('[data-btn="1"]', dlg).textContent = r ? "Зберегти" : `Записати ${num(get())}`;
       }
       let theirs = "";                                              // адреса з попереднього листування: іншому кореспонденту вона не підходить
       function known(changed) {
-        const w = L.known(J, L.whoName($("#lwho", dlg).value)), a = $("#laddr", dlg);
+        const w = L.known(J, L.whoName($("#lwho", dlg).value), Number($("#ldate", dlg).value.slice(0, 4)) || year()), a = $("#laddr", dlg);
         if (changed && theirs && !w.addr && a.value === theirs) { a.value = ""; theirs = ""; }
         if (fill("laddr", w.addr)) theirs = w.addr;
         fill("lix", w.ix);
@@ -231,15 +232,15 @@
 
     // ---------- налаштування ----------
     function settings() {
-      const S = A.S, v = (id) => $(id, dlg).value.trim();
-      A.dialog("Листи: справи, журнали, бланк", `<div class="fgrid"><label class="field"><span>Справи за номенклатурою, для яких пишете чи отримуєте листи: індекс і назва, кожна з нового рядка</span><textarea id="gcases" class="plainta" rows="5" placeholder="02-04 Листування з відділом освіти\n02-07 Звернення громадян">${esc(S.cases)}</textarea></label>
+      const S = A.S, v = (id) => $(id, dlg).value.trim(), own = !M.nom(A.J, year());
+      A.dialog("Листи: справи, журнали, бланк", `<div class="fgrid">${own ? `<label class="field"><span>Справи за номенклатурою, для яких пишете чи отримуєте листи: індекс і назва, кожна з нового рядка</span><textarea id="gcases" class="plainta" rows="5" placeholder="02-04 Листування з відділом освіти\n02-07 Звернення громадян">${esc(S.cases)}</textarea></label><small class="tip">Не вписуйте, якщо складете номенклатуру у вкладці «Справи»: сторінка візьме їх звідти.</small>` : `<p class="help">Справи для листів сторінка бере з номенклатури на ${year()} рік: вкладка «Справи».</p>`}
         <fieldset class="pick full"><legend>Журнали</legend><label class="chk"><input type="checkbox" id="gsep"${S.esep !== false ? " checked" : ""}> Скани з електронної пошти реєструємо окремо від паперових листів</label><small class="tip">Так велить пункт 8 розділу IV Інструкції № 676. Електронні документи з е-підписом реєструють разом із паперовими.</small>
           <div class="letters">${M.MAIL.map((b) => `<label class="field" data-book="${b.id}"><span>${b.name}</span><input data-sx="${b.id}" value="${esc(M.letter(S, b.id))}" placeholder="без літери"></label>`).join("")}</div><small class="tip">Літера стоїть після порядкового номера: 12-е/02-04.</small></fieldset>
         <fieldset class="pick full"><legend>Бланк листа</legend><label class="field"><span>Засновник, перший рядок бланка</span><input id="gtop" value="${esc(S.top)}"></label><label class="chk"><input type="checkbox" id="gown"${S.lown ? " checked" : ""}> Друкуємо на своєму бланку — лишати для нього порожнє місце</label><small class="tip">Назва ліцею, адреса й підпис — ті самі, що в наказах і довідках: «Ще» → «Бланк і нумерація».</small></fieldset></div>`,
       [{ label: "Скасувати" }, { label: "Зберегти", cls: "primary", action: async () => {
-        const bad = M.lines($("#gcases", dlg).value).find((t) => !/^\d/.test(t));
+        const bad = own && M.lines($("#gcases", dlg).value).find((t) => !/^\d/.test(t));
         if (bad) throw new Error(`Рядок «${bad.slice(0, 40)}» має починатися з індексу справи, наприклад 02-04.`);
-        const next = { cases: $("#gcases", dlg).value.trim(), esep: $("#gsep", dlg).checked, sx: A.lettersOf(dlg), top: v("#gtop"), lown: $("#gown", dlg).checked };
+        const next = Object.assign({ esep: $("#gsep", dlg).checked, sx: A.lettersOf(dlg), top: v("#gtop"), lown: $("#gown", dlg).checked }, own ? { cases: $("#gcases", dlg).value.trim() } : {});
         await St.change((j) => M.tune(j, next, Date.now()));
         A.toast("Збережено");
         A.render();
