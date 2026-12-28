@@ -310,7 +310,7 @@
       <div class="edacts"><button type="button" class="btn" data-a="word">Word</button><button type="button" class="btn" data-a="print">${fix ? "Друкувати" : "Надрукувати проєкт"}</button><button type="button" class="btn primary" data-a="reg" id="reg"></button></div></div>
       <div class="edcols"><form class="edform" autocomplete="off">
         ${fix ? `<div class="issue warn"><i class="dot"></i><div>Виправляйте, лише поки документ не підписано.${cur.kind === "order" ? " Підписаний наказ змінюють новим наказом." : ""}</div></div>` : ""}
-        ${re && !fix ? `<div class="issue"><i class="dot"></i><div>${cur.kind === "letter" ? "Відповідь на" : "За документом"} № ${esc(M.index(re))} від ${M.dmy(re.date)}: «${esc(M.subject(re))}».${M.isDate(re.due) ? ` Строк — ${M.dmy(re.due)}.` : ""}${re.done ? "" : ` Після запису буде ${L.closed(re)}.`}</div></div>` : ""}
+        ${re && !fix ? `<div class="issue"><i class="dot"></i><div>${cur.kind === "letter" ? "Відповідь на" : "За документом"} № ${esc(M.index(re))} від ${M.dmy(re.date)}: «${esc(M.subject(re))}».${M.isDate(re.due) ? ` Строк — ${M.dmy(re.due)}.` : ""}${re.done ? "" : ` Після запису документ буде ${L.closed(re)}.`}</div></div>` : ""}
         <section class="panel"><div class="fgrid" id="meta"></div></section>
         ${t ? `<section class="panel"><div class="fgrid" id="form" data-box></div></section>` : ""}
         <div id="tips" class="issues"></div>
