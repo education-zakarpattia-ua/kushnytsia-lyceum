@@ -1,0 +1,160 @@
+/* Секретар: доповнення до стилів планувальника (../planner/planner.css). Унизу — аркуш документа (.doc): однаковий на екрані й на папері */
+.page { max-width: 1180px; margin: 0 auto; }
+.page > .subtabs { margin: 0 0 14px; }
+.issues:empty { display: none; }
+.page > #note { margin-bottom: 14px; }
+.noteb { margin-top: 6px; }
+.noteb:empty { display: none; }
+button.lnk { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+button.lnk.small { font-size: 14px; }
+button.lnk:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; }
+input[type="search"] { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; min-height: 40px; font-size: 16px; width: 100%; }
+textarea.plainta { font: inherit; font-size: 16px; line-height: 1.4; min-height: 0; resize: vertical; }
+.sechead { margin-bottom: 12px; }
+.sechead input[type="search"] { flex: 1 1 200px; max-width: 330px; }
+
+/* початок роботи */
+.steps3 { list-style: none; margin: 10px 0; padding: 0; counter-reset: s; }
+.steps3 li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.steps3 li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; }
+
+/* новий наказ: журнал — і накази, які в нього пишуть */
+.tplg { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 6px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.tplg:first-child { border-top: 0; padding-top: 0; }
+.tplg:last-child { padding-bottom: 0; }
+.tplh b { display: block; line-height: 1.25; }
+.tplh small { color: var(--muted); font-size: 14px; }
+.tplb { display: flex; flex-wrap: wrap; gap: 6px; }
+.cnew { display: grid; grid-template-columns: minmax(200px, 330px) minmax(0, 1fr); gap: 10px 16px; align-items: end; margin: 10px 0; }
+
+/* проєкти */
+ul.drafts { list-style: none; margin: 0; padding: 0; }
+ul.drafts li { display: flex; align-items: center; gap: 4px 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+ul.drafts li:first-child { border-top: 0; }
+ul.drafts .lnk { flex: 0 1 auto; }
+ul.drafts .x { margin-left: auto; flex: none; }
+
+/* журнал */
+.warns { margin-bottom: 10px; }
+table.jr td { padding: 6px; vertical-align: top; }
+table.jr .jn { font-weight: 700; white-space: nowrap; width: 1%; }
+table.jr .jd { white-space: nowrap; width: 1%; font-variant-numeric: tabular-nums; }
+table.jr .jw { color: var(--muted); width: 30%; }
+table.jr .ja { width: 1%; padding: 2px 0; text-align: right; }
+table.jr .ja .btn { font-size: 18px; line-height: 1; }
+table.jr tr.off .jt .lnk { text-decoration: line-through; color: var(--muted); }
+
+/* учні */
+.kc { border-top: 1px solid var(--line); }
+.kc summary { cursor: pointer; padding: 8px 2px; }
+.kc ul { list-style: none; margin: 0; padding: 0 0 10px 18px; columns: 3 270px; }
+.kc li { break-inside: avoid; padding: 3px 0; }
+
+/* складання документа: форма ліворуч, аркуш праворуч */
+.page.ed { max-width: 1480px; }
+.edtop { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 15; margin: -10px 0 10px; padding: 8px 0; background: var(--bg); }
+.edtop h2 { font-size: 22px; margin-right: auto; }
+.edtop h2:focus { outline: none; }
+.edtop .tag { margin-right: auto; }
+.edtop h2:has(+ .tag) { margin-right: 0; }
+.edacts { display: flex; gap: 8px; flex-wrap: wrap; }
+.edcols { display: grid; grid-template-columns: minmax(330px, 460px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.edform { display: grid; gap: 12px; }
+.edform > .panel { margin: 0; padding: 14px; }
+.edform > .issue.ok { font-size: 16px; }
+.edpaper { position: sticky; top: 64px; }
+#mbar:not(:empty) { margin-bottom: 10px; }
+#pnote { margin: 8px 2px 0; }
+.fgrid, .rowc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.fgrid > *, .rowc > * { grid-column: 1 / -1; }
+.fgrid > .half, .rowc > .half { grid-column: span 1; }
+.rowsb { display: grid; gap: 10px; }
+.rowc.many { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 10px; }
+.rowh { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
+.rowadd { display: flex; gap: 8px; flex-wrap: wrap; }
+.tip { display: block; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.3; }
+.fld .tip { margin-top: 3px; }
+.fld { position: relative; }
+.fld > .lnk { display: inline-block; margin-top: 3px; }
+.fld > .fbtn { position: absolute; right: 0; top: 0; margin: 0; }
+.opt { font-style: normal; font-size: 13px; opacity: .85; }
+.opt::before { content: "· "; }
+.numf { display: flex; align-items: center; gap: 6px; }
+.numf b { flex: none; white-space: nowrap; }
+.numf input { flex: 1 1 0; min-width: 0; }
+.numf b:empty { display: none; }
+.togs { display: flex; flex-wrap: wrap; }
+label.tog span { display: inline-block; min-width: 44px; padding: 5px 10px; text-align: center; font-size: 15px; }
+.moref summary { cursor: pointer; }
+.moref .fgrid { margin-top: 10px; }
+dl.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0 0 14px; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* вікна */
+.letters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; }
+.formst { display: grid; gap: 10px; margin-top: 12px; }
+dialog fieldset.pick { gap: 8px; }
+
+@media (max-width: 960px) {
+  .edcols { grid-template-columns: minmax(0, 1fr); }
+  .edpaper { position: static; }
+}
+@media (max-width: 700px) {
+  .top { flex-wrap: nowrap; } /* «Ще» — завжди праворуч у рядку назви */
+  .actions { flex: none; }
+  .page .sechead { display: flex; }
+  .tplg, .cnew { grid-template-columns: minmax(0, 1fr); }
+  .steps3 li { grid-template-columns: 30px minmax(0, 1fr); align-items: start; }
+  .steps3 li .row { grid-column: 2; }
+  .sechead > h2 { flex-basis: 100%; }
+  .sechead input[type="search"] { max-width: none; flex-basis: 100%; }
+  .kc ul { columns: 1; }
+  /* журнал — картками: номер і дата, під ними про що */
+  table.jr, table.jr tbody { display: block; }
+  table.jr thead { display: none; }
+  table.jr tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  table.jr td { display: block; width: auto !important; border: 0; padding: 0; }
+  table.jr .ja { grid-column: 3; grid-row: 1; }
+  table.jr .jt, table.jr .jw { grid-column: 1 / -1; }
+  table.jr .jw:empty { display: none; }
+  .edtop { position: static; margin-top: 0; }
+  .edtop h2 { flex-basis: 100%; order: -1; }
+  .edacts { flex: 1 1 auto; }
+}
+
+/* ---------- аркуш ---------- */
+.sheet { --z: 1; }
+.paper { zoom: var(--z); width: 210mm; min-height: 297mm; background: #fff; color: #000; color-scheme: light; box-shadow: 0 0 0 1px rgba(16, 32, 58, .14), 0 6px 26px rgba(16, 32, 58, .14); }
+.doc { font-family: "Times New Roman", "Liberation Serif", Tinos, Times, serif; font-size: 12pt; line-height: 1.15; overflow-wrap: break-word; }
+.doc p { margin: 0; }
+.doc .b { font-weight: 700; }
+.doc table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.doc table.bt { width: calc(100% - 1px); } /* інакше правої лінії на папері не видно */
+.doc table.nt td { padding: 0; vertical-align: top; }
+.doc table.bt th, .doc table.bt td { border: 1px solid #000; padding: 2pt 3pt; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.doc table.bt th { background: #e7e7e7; text-align: center; vertical-align: middle; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.doc thead { display: table-header-group; }
+.doc tr, .doc .sg, .doc .hf { break-inside: avoid; }
+.doc .sg { display: grid; grid-template-columns: 45% minmax(0, 1fr) auto; }
+.doc .kn { break-after: avoid; }
+.doc .brk { break-before: page; }
+.doc .hf.cut { min-height: 136mm; border-bottom: 1px dashed #777; padding-bottom: 3mm; margin-bottom: 5mm; }
+.doc p, .doc .pb > div { orphans: 2; widows: 2; }
+@media screen {
+  .paper mark { background: #ffe27a; color: inherit; border-radius: 2px; }
+  .paper [data-edit] { border-radius: 3px; outline: 1px dashed transparent; outline-offset: 5px; cursor: text; transition: outline-color .15s; }
+  .paper [data-edit]:hover { outline-color: #8aa5c8; }
+  .paper [data-edit]:focus { outline: 2px solid #1d5fa8; }
+}
+@media screen and (max-width: 700px) {
+  /* на телефоні аркуш — за шириною екрана, щоб текст можна було прочитати */
+  .paper { zoom: .8; width: auto; min-height: 0; padding: 22px 18px !important; }
+  .paper .hf.cut { min-height: 0; }
+  .paper .sg { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; }
+  .paper .pt > div { margin-right: 15% !important; }
+  .paper table.ak { font-size: 10pt !important; } /* рядки ознайомлення */
+}
+@media print {
+  .doc mark { background: none; color: inherit; }
+}
