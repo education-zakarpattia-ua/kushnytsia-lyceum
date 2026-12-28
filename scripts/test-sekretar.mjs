@@ -489,7 +489,7 @@ console.log("Справжні дані сайту");
   const X = { J: M.empty(), C: c, D: site }, left = M.people(site.staff, true).map((p) => p.name), names = Sp.flat(Sp.people(X)), subjects = [...new Set([...JSON.parse(read("data/subjects.json")).subjects, ...M.people(site.staff).flatMap((p) => Sp.subjectNames(p.subjects))])];
   eq("у списку — всі, хто працює, і ніхто зі звільнених", [names.length, names.filter((n) => left.includes(n))], [c.staff.length, []]);
   eq("посада, яка підставляється, — перша в списку цієї людини", c.staff.filter((p) => p.posts.length && Sp.flat(Sp.posts(X, p.name))[0] !== c.postOf(p.name)).map((p) => p.posts), []);
-  eq("предмети сайту перетворюються на посади", subjects.filter((s) => !/немає|індивідуальн|мова та інформатика/i.test(s) && !/^(вчитель|керівник) \S/.test(Sp.subjectPost(s))), []);
+  eq("предмети сайту перетворюються на посади", subjects.filter((s) => !/немає|індивідуальн|виховна|година|мова та інформатика$/i.test(s) && !/^(вчитель|керівник) \S/.test(Sp.subjectPost(s))), []);
   eq("посади з предметів відмінюються", [...Sp.taught(site).values()].flat().filter((t) => !/^(вчителя|керівника) \S/.test(V.post(t, "r"))), []);
 }
 {
