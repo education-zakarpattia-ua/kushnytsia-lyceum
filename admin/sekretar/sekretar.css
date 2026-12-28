@@ -80,7 +80,8 @@ table.jr tr.off .jt .lnk { text-decoration: line-through; color: var(--muted); }
 .opt { font-style: normal; font-size: 13px; opacity: .85; }
 .opt::before { content: "· "; }
 .numf { display: flex; align-items: center; gap: 6px; }
-.numf b { white-space: nowrap; }
+.numf b { flex: none; white-space: nowrap; }
+.numf input { flex: 1 1 0; min-width: 0; }
 .numf b:empty { display: none; }
 .togs { display: flex; flex-wrap: wrap; }
 label.tog span { display: inline-block; min-width: 44px; padding: 5px 10px; text-align: center; font-size: 15px; }

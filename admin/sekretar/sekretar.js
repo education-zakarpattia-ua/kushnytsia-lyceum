@@ -5,7 +5,7 @@
  * Журнал: { format, version, rev, saved, settings, orders: [наказ], certs: [довідка], drafts: [проєкт], pupils: [учень], gone: { "розділ:id": коли вилучено } }
  *   наказ    { id, at, g: група, y: рік, n: номер, sx: літера, date, tpl: шаблон, f: поля шаблона, title, body (рядки через \n), man: текст правлено вручну,
  *              sign: { p: посада, n: ім'я повністю }, ack: [кого ознайомити], ctl: контроль, resp: відповідальні, note, off: { date, text } — анульовано }
- *   довідка  { id, at, y, n, sx, date, tpl, f, body, man, sign, who, what, note, off }
+ *   довідка  { id, at, y, n, px: індекс справи («02-04»), sx, date, tpl, f, body, man, sign, who, what, note, off }
  *   проєкт   { id, at, kind: "order" | "cert", …ті самі поля без номера }
  *   учень    { id, at, name, cls, born }
  * Кожен запис має час зміни at: два комп'ютери зводяться правилом «новіший запис перемагає» (merge).
@@ -55,13 +55,14 @@
   }
 
   // ---------- групи наказів ----------
-  // Окремі журнали за Інструкцією з діловодства в закладах загальної середньої освіти (наказ МОН від 25.06.2018 № 676); нумерація — у межах календарного року
+  // Окремі журнали за Інструкцією з діловодства в закладах загальної середньої освіти (наказ МОН від 25.06.2018 № 676); нумерація — у межах календарного року.
+  // Літери — з прикладів у розділі IV Інструкції: № 2-г, № 2-к, № 2-в, № 2-у; наказ з основної діяльності — без літери
   const GROUPS = [
-    { id: "v", name: "Відпустки й відрядження", full: "з кадрових питань тимчасового зберігання", keep: "5 років", sx: "-в" },
+    { id: "v", name: "Відпустки й відрядження", full: "з кадрових питань тимчасового строку зберігання", keep: "5 років", sx: "-в" },
     { id: "k", name: "Кадрові", full: "з кадрових питань тривалого зберігання", keep: "75 років", sx: "-к" },
     { id: "u", name: "Рух учнів", full: "з руху учнів", keep: "", sx: "-у" },
     { id: "o", name: "Основна діяльність", full: "з основної діяльності", keep: "", sx: "" },
-    { id: "a", name: "Господарські", full: "з адміністративно-господарських питань", keep: "", sx: "-аг" },
+    { id: "a", name: "Господарські", full: "з адміністративно-господарських питань", keep: "", sx: "-г" },
   ];
   const group = (id) => GROUPS.find((g) => g.id === id) || GROUPS[3];
 
@@ -72,7 +73,7 @@
     city: "с. Кушниця",
     gen: "Кушницького ліцею Керецьківської сільської ради", loc: "Кушницькому ліцеї Керецьківської сільської ради",
     post: "Директор", dir: "",                                    // dir — директор, якщо на сайті ще інший
-    sx: {}, csx: "",                                             // літери груп, якщо не типові; літера довідок
+    sx: {}, cpx: "", csx: "",                                    // літери груп, якщо не типові; довідки: індекс справи перед номером («02-04» → № 02-04/15) і літера після
     size: 14, own: false, mp: true, two: true,                   // розмір шрифту наказів; кутовий штамп ставлять свій; М.П.; дві довідки на аркуші
     forms: {},                                                   // виправлені відмінки: { "Прізвище Ім'я По батькові": { g, r, d, z, o } }
   };
@@ -157,11 +158,14 @@
 
   const ACT = {
     move: "Порядку зарахування, відрахування та переведення учнів до державних та комунальних закладів освіти для здобуття повної загальної середньої освіти, затвердженого наказом Міністерства освіти і науки України від 16.04.2018 № 367, зареєстрованим у Міністерстві юстиції України 05.05.2018 за № 564/32016 (зі змінами)",
-    next: "Порядку переведення учнів (вихованців) закладу загальної середньої освіти до наступного класу, затвердженого наказом Міністерства освіти і науки України від 14.07.2015 № 762, зареєстрованим у Міністерстві юстиції України 30.07.2015 за № 924/27369 (зі змінами)",
+    next: "Порядку переведення учнів закладу загальної середньої освіти на наступний рік навчання, затвердженого наказом Міністерства освіти і науки України від 14.07.2015 № 762, зареєстрованим у Міністерстві юстиції України 30.07.2015 за № 924/27369 (зі змінами)",
     own: "Положення про індивідуальну форму здобуття повної загальної середньої освіти, затвердженого наказом Міністерства освіти і науки України від 12.01.2016 № 8, зареєстрованим у Міністерстві юстиції України 03.02.2016 за № 184/28314 (зі змінами)",
     dist: "Положення про дистанційну форму здобуття повної загальної середньої освіти, затвердженого наказом Міністерства освіти і науки України від 08.09.2020 № 1115, зареєстрованим у Міністерстві юстиції України 28.09.2020 за № 941/35224 (зі змінами)",
-    trip: "Інструкції щодо організації та проведення екскурсій і подорожей з учнівською та студентською молоддю, затвердженої наказом Міністерства освіти і науки України від 02.10.2014 № 1124",
+    trip: "Інструкції щодо організації та проведення екскурсій і подорожей з учнівською та студентською молоддю, затвердженої наказом Міністерства освіти і науки України від 02.10.2014 № 1124, зареєстрованої в Міністерстві юстиції України 27.10.2014 за № 1341/26118",
   };
+  // накази про рух учнів видають в АІКОМ: зміни до Порядку № 367 (зарахування, переведення між закладами, відрахування) і до Порядку № 762 (наступний рік навчання)
+  const aikom = (act) => `Такі накази видають в електронній формі в АІКОМ (наказ МОН ${act}). Тут можна взяти номер, записати наказ у журнал і надрукувати копію; номер і дата мають бути ті самі, що в АІКОМ.`;
+  const AIKOM = aikom("від 20.05.2024 № 714"), AIKOM_NEXT = aikom("від 06.02.2025 № 154");
 
   // ---------- поля форм ----------
   // { k: ключ, t: вид (text за замовчуванням, area, date, num, select, chk, class, classes, person, pupil, any, rows), l: назва, ph, opts, list: підказки, half: пів рядка, tip, opt: можна не заповнювати, auto: значення, поки не вписали свого, nm: ім'я людини (можна виправити відмінки) }
@@ -216,6 +220,7 @@
       };
       if (gs.length > 1) tips.push("Тут відпустки з різним строком зберігання наказів (5 і 75 років). Оформіть їх окремими наказами.");
       if (gs[0] === "k" && gs.length === 1) tips.push("Такий наказ зберігають 75 років, тож він іде до групи «Кадрові».");
+      if (rows.some((r) => r.kind === "kids")) tips.push("Скільки зберігати наказ про відпустку на дітей, у Переліку Мін'юсту прямо не сказано: фахівці радять по-різному, 5 або 75 років. Якщо у вас такі накази серед кадрових, виберіть журнал «Кадрові».");
       if (rows.some((r) => r.kind === "part" && Number(r.days) > 0 && Number(r.days) < 14)) tips.push("Хоча б одна частина щорічної відпустки має бути не менша за 14 календарних днів.");
       if (rows.some((r) => C.dir && r.name && V.proper(r.name) === C.dir)) tips.push("Відпустку директорові зазвичай надає засновник. Перевірте, чи потрібен цей наказ у ліцеї.");
       return { g: gs.includes("k") ? "k" : "v", title: about(f, C, "Про надання відпустки", "Про надання відпусток"), body: ["НАДАТИ:", ...each(rows, line, (r) => app(C, r, (LEAVES[r.kind] || {}).base))], ack: named(f), tips };
@@ -297,22 +302,23 @@
     make: (f, C) => {
       const rows = who(f), one = rows.length === 1, r = rows[0], t = C.teacher(r.cls);
       const from = f.out ? `, ${one ? (C.fem(r.name) ? "переведену" : "переведеного") : "переведених"} з ${text(f.out)}` : "";
-      return { title: one ? `Про зарахування ${C.s(r.name, "r")} до ${cls(r.cls)}` : "Про зарахування учнів до ліцею",
+      return { title: one ? `Про зарахування ${C.s(r.name, "r")} до ${cls(r.cls)}` : "Про зарахування учнів до ліцею", tips: [AIKOM],
         body: order(`Відповідно до ${ACT.move}, на підставі ${appBase(f, C)}`, [
           one ? `Зарахувати ${C.n(r.name, "z")}${intoText(r, from)} з ${dmy(f.from)}` : [`Зарахувати з ${dmy(f.from)}${from}:`, rows.map((x, i) => `${C.n(x.name, "z")}${intoText(x)}${i < rows.length - 1 ? ";" : "."}`)],
           f.tch && toTeachers(C, rows.map((x) => x.cls), `внести ${one ? pupil(C, r.name, "z") : "учнів"} до списку класу в класному журналі`), f.sec && toSecretary(C, `оформити ${one ? "особову справу" : "особові справи"}, внести відомості до алфавітної книги й АІКОМ`), controlLine(f, C)]),
         resp: [f.tch && t, f.sec && C.sec && C.sec.name], ctl: controlName(f, C) };
     } });
-  const OUT = { move: { l: "переведення до іншого закладу", t: (f) => `у зв'язку з переведенням до ${text(f.to)}` }, college: { l: "навчання в іншому закладі після 9 класу", t: (f) => `у зв'язку зі здобуттям освіти в іншому закладі: ${text(f.to)}` }, abroad: { l: "виїзд за кордон", t: (f) => `у зв'язку з виїздом за кордон${f.to ? ` (${text(f.to)})` : ""}` }, other: { l: "інша причина", t: (f) => text(f.to) } };
+  const OUT = { move: { l: "переведення до іншого закладу", t: (f) => `у зв'язку з переведенням до ${text(f.to)}` }, college: { l: "зарахування до іншого закладу після 9 класу", t: (f) => `у зв'язку із зарахуванням до іншого закладу освіти: ${text(f.to)}` }, abroad: { l: "виїзд за кордон на постійне проживання", t: (f) => `у зв'язку з виїздом на постійне місце проживання за межі України${f.to ? ` (${text(f.to)})` : ""}` }, other: { l: "інша причина", t: (f) => text(f.to) } };
   T.push({ id: "out", g: "u", name: "Відрахування", hint: "Переведення до іншого закладу, виїзд, інша причина",
     init: (C) => ({ who: [{ name: "", cls: "", born: "" }], from: C.today, why: "move", to: "", par: "", app: "", doc: "", tch: true, sec: true, ctl: dep(C, /навчально/) }),
     fields: (f, C) => [{ k: "who", t: "rows", l: "Учень", add: "Ще один учень", copy: ["cls"], cols: () => [KID, CLS, BORN] }, { k: "from", t: "date", l: "Відрахувати з", half: true }, APP, { k: "why", t: "select", l: "Причина", opts: Object.entries(OUT).map(([k, x]) => [k, x.l]) },
-      { k: "to", l: { move: "Куди: до…", college: "Назва закладу", abroad: "Країна", other: "Причина: у зв'язку з…" }[f.why] || "Куди", ph: { move: "назви закладу, населений пункт", other: "у зв'язку з…" }[f.why] || "", opt: f.why === "abroad" }, PAR, { k: "doc", l: "Документ нового закладу", ph: "довідка про зарахування від 12.01.2027 № 5", half: true, opt: true }, CHK_T, CHK_S, control(C)],
+      { k: "to", l: { move: "Куди: до…", college: "Назва закладу", abroad: "Країна", other: "Причина: у зв'язку з…" }[f.why] || "Куди", ph: { move: "назви закладу, населений пункт", other: "у зв'язку з…" }[f.why] || "", opt: f.why === "abroad" }, PAR, { k: "doc", l: "Ще підстава: та…", ph: "запиту нового закладу в АІКОМ від 12.01.2027", half: true, opt: true }, CHK_T, CHK_S, control(C)],
     make: (f, C) => {
       const rows = who(f), one = rows.length === 1, r = rows[0], t = C.teacher(r.cls), why = (OUT[f.why] || OUT.move).t(f);
       return { title: one ? `Про відрахування ${C.s(r.name, "r")} з ${cls(r.cls)}` : "Про відрахування учнів",
-        tips: f.why === "move" ? ["Наказ видають не пізніше ніж за один робочий день після того, як отримано документи про зарахування до нового закладу."] : [],
-        body: order(`Відповідно до ${ACT.move}, на підставі ${appBase(f, C)}${f.doc ? ` та документа: ${text(f.doc)}` : ""}`, [
+        tips: [AIKOM, f.why === "move" && "Запит на відрахування надсилає в АІКОМ новий заклад. Погодити його й відрахувати учня треба впродовж 5 робочих днів.", f.why === "abroad" && "Підстава для відрахування — виїзд саме на постійне проживання.",
+          (f.why === "move" || f.why === "abroad") && "Якщо учень — сирота чи позбавлений батьківського піклування, не пізніше наступного робочого дня після наказу повідомте службу у справах дітей."].filter(Boolean),
+        body: order(`Відповідно до ${ACT.move}, на підставі ${appBase(f, C)}${f.doc ? ` та ${text(f.doc)}` : ""}`, [
           one ? `Відрахувати ${C.n(r.name, "z")}${bornText(r)}, ${pupil(C, r.name, "z")} ${cls(r.cls)}, з ${dmy(f.from)} ${why}` : [`Відрахувати з ${dmy(f.from)} ${why}:`, rows.map((x, i) => `${C.n(x.name, "z")}${bornText(x)}, ${pupil(C, x.name, "z")} ${cls(x.cls)}${i < rows.length - 1 ? ";" : "."}`)],
           f.tch && toTeachers(C, rows.map((x) => x.cls), "зробити запис про вибуття в класному журналі"), f.sec && toSecretary(C, `передати ${one ? "особову справу" : "особові справи"} в установленому порядку, внести зміни до алфавітної книги й АІКОМ`), controlLine(f, C)]),
         resp: [f.tch && t, f.sec && C.sec && C.sec.name], ctl: controlName(f, C) };
@@ -323,23 +329,26 @@
     fields: (f, C) => [...protocol, { k: "from", t: "date", l: "Перевести з", half: true, tip: "класи й кількість учнів — із сайту, їх можна поправити на аркуші" }, CHK_T, CHK_S, control(C)],
     make: (f, C) => {
       const list = C.classes.filter((c) => ![9, 11].includes(grade(c.name))).sort((a, b) => byClass(a.name, b.name));
-      return { title: "Про переведення учнів до наступного класу",
-        body: order(`Відповідно до ${ACT.next}, на підставі рішення педагогічної ради (протокол від ${dmy(f.pd)} № ${text(f.pn)})`, [
-          [`Перевести з ${dmy(f.from)} до наступного класу:`, list.map((c, i) => `учнів ${c.name} класу — до ${nextClass(c.name)} класу (${count(Number(c.students) || 0, "учень", "учні", "учнів")})${i < list.length - 1 ? ";" : "."}`)],
-          f.tch && "Класним керівникам 1–8, 10 класів повідомити учнів і батьків про переведення та зробити записи в особових справах", f.sec && toSecretary(C, "внести зміни до алфавітної книги й АІКОМ"), controlLine(f, C)]),
+      return { title: "Про переведення учнів на наступний рік навчання",
+        tips: [AIKOM_NEXT, "Рішення педагогічної ради впродовж п'яти робочих днів оприлюднюють на інформаційному стенді.", "9 клас — у наказі «Випуск 9 і 11 класів»: там можна й перевести до 10 класу тих, хто лишається."],
+        body: order(`Відповідно до ${ACT.next}, на підставі результатів підсумкового оцінювання та рішення педагогічної ради (протокол від ${dmy(f.pd)} № ${text(f.pn)})`, [
+          [`Перевести на наступний рік навчання з ${dmy(f.from)}:`, list.map((c, i) => `учнів ${c.name} класу — до ${nextClass(c.name)} класу (${count(Number(c.students) || 0, "учень", "учні", "учнів")})${i < list.length - 1 ? ";" : "."}`)],
+          f.tch && "Класним керівникам 1–8, 10 класів повідомити учнів і батьків про переведення, видати свідоцтва досягнень (табелі) та оформити особові справи", f.sec && toSecretary(C, "внести зміни до алфавітної книги й АІКОМ"), controlLine(f, C)]),
         resp: [f.sec && C.sec && C.sec.name], ctl: controlName(f, C) };
     } });
   T.push({ id: "grad", g: "u", name: "Випуск 9 і 11 класів", hint: "Здобули базову чи повну загальну середню освіту",
-    init: (C) => ({ gr: "9", cls: C.classes.filter((c) => grade(c.name) === 9).map((c) => c.name), pn: "", pd: "", from: "", names: "", sec: true, ctl: dep(C, /навчально/) }),
-    fields: (f, C) => [{ k: "gr", t: "select", l: "Випуск", half: true, opts: [["9", "9 клас — базова середня освіта"], ["11", "11 клас — повна загальна середня освіта"]] }, { k: "from", t: "date", l: "Дата випуску", half: true }, ...protocol,
-      { k: "names", t: "area", l: "Учні, кожен з нового рядка", ph: "Лісова Олена Петрівна", opt: true, tip: "порожньо — «згідно зі списком (додається)»", fill: "pupils" }, CHK_S, control(C)],
+    init: (C) => ({ gr: "9", pn: "", pd: "", from: "", names: "", ten: "", sec: true, ctl: dep(C, /навчально/) }),
+    fields: (f, C) => [{ k: "gr", t: "select", l: "Випуск", opts: [["9", "9 клас — базова середня освіта"], ["11", "11 клас — повна загальна середня освіта"]] }, ...protocol, ...(f.gr === "11" ? [{ k: "from", t: "date", l: "Дата випуску", half: true }] : []),
+      { k: "names", t: "area", l: "Випускники, кожен з нового рядка", ph: "Лісова Олена Петрівна", opt: true, tip: "порожньо — «згідно зі списком (додається)»", fill: "pupils" },
+      ...(f.gr === "11" ? [] : [{ k: "ten", t: "area", l: "Переходять до 10 класу ліцею, кожен з нового рядка", ph: "Лісова Олена Петрівна", opt: true, tip: "порожньо — без пункту про 10 клас", fill: "pupils" }, ...(lines(f.ten).length ? [{ k: "from", t: "date", l: "Перевести до 10 класу з", half: true }] : [])]), CHK_S, control(C)],
     make: (f, C) => {
-      const full = f.gr === "11", list = C.classes.filter((c) => grade(c.name) === Number(f.gr)).sort((a, b) => byClass(a.name, b.name)), names = lines(f.names).map(V.proper), n = names.length || list.reduce((s, c) => s + (Number(c.students) || 0), 0);
+      const full = f.gr === "11", list = C.classes.filter((c) => grade(c.name) === Number(f.gr)).sort((a, b) => byClass(a.name, b.name)), names = lines(f.names).map(V.proper), ten = full ? [] : lines(f.ten).map(V.proper), n = names.length || list.reduce((s, c) => s + (Number(c.students) || 0), 0);
       const which = list.length ? `${list.map((c) => c.name).join(", ")} ${list.length > 1 ? "класів" : "класу"}` : `${f.gr} класу`, edu = full ? "повну загальну середню освіту" : "базову середню освіту", eduR = full ? "повної загальної середньої освіти" : "базової середньої освіти";
-      return { title: `Про випуск учнів ${which}`,
+      return { title: `Про випуск учнів ${which}${ten.length ? " та переведення до 10 класу" : ""}`, tips: [full ? AIKOM : AIKOM_NEXT, !full && "Хто не лишається в ліцеї, того відраховують окремим наказом за заявою батьків."].filter(Boolean),
         body: order(`На підставі рішення педагогічної ради (протокол від ${dmy(f.pd)} № ${text(f.pn)}) та результатів навчання учнів`, [
           names.length ? [`Вважати такими, що здобули ${edu}, учнів ${which}:`, names.map((x, i) => `${C.n(x, "z")}${i < names.length - 1 ? ";" : "."}`)] : `Вважати такими, що здобули ${edu}, учнів ${which} (${count(n, "учень", "учні", "учнів")}) згідно зі списком (додається)`,
-          `Видати випускникам свідоцтва про здобуття ${eduR} з додатками до них`, full && `Відрахувати випускників зі складу учнів ліцею з ${dmy(f.from)}`, f.sec && toSecretary(C, `зробити записи в алфавітній книзі, книзі обліку виданих документів та АІКОМ`), controlLine(f, C)]),
+          `Видати випускникам свідоцтва про здобуття ${eduR} з додатками до них`, ten.length > 0 && [`Перевести до 10 класу ліцею з ${dmy(f.from)}:`, ten.map((x, i) => `${C.n(x, "z")}${i < ten.length - 1 ? ";" : "."}`)],
+          full && `Відрахувати випускників зі складу учнів ліцею з ${dmy(f.from)}`, f.sec && toSecretary(C, `зробити записи в алфавітній книзі, книзі обліку виданих документів та АІКОМ`), controlLine(f, C)]),
         resp: [f.sec && C.sec && C.sec.name], ctl: controlName(f, C) };
     } });
   const OWNFORM = { home: { l: "педагогічний патронаж", t: "педагогічний патронаж", base: "медичного висновку" }, family: { l: "сімейна (домашня)", t: "сімейна (домашня) форма", base: "" }, ext: { l: "екстернат", t: "екстернатна форма", base: "" } };
@@ -414,10 +423,10 @@
       return { title: `Про затвердження ${D[1]} ${text(f.name)}`, body: order(f.aim ? `З метою ${text(f.aim)}` : "Відповідно до Закону України «Про повну загальну середню освіту»", [`Затвердити ${D[2]} ${text(f.name)} (додається)${f.from ? ` та ввести в дію з ${dmy(f.from)}` : ""}`, ...lines(f.tasks), f.site && "Оприлюднити документ на офіційному вебсайті ліцею", controlLine(f, C)]), resp: [], ctl: controlName(f, C) };
     } });
   T.push({ id: "online", g: "o", name: "Дистанційне навчання", hint: "Тимчасовий перехід на дистанційну форму",
-    init: (C) => ({ why: "", from: "", till: "", kids: "1–11 класів", ctl: dep(C, /навчально/) }),
-    fields: (f, C) => [{ k: "why", l: "Причина: у зв'язку з…", ph: "відсутністю електропостачання" }, { k: "from", t: "date", l: "З якого дня", half: true }, { k: "till", t: "date", l: "По який день", half: true }, { k: "kids", l: "Для учнів…", ph: "1–11 класів" }, control(C)],
-    make: (f, C) => ({ title: "Про організацію освітнього процесу з використанням технологій дистанційного навчання",
-      body: order(`Відповідно до ${ACT.dist}, у зв'язку з ${text(f.why)}`, [`Організувати освітній процес для учнів ${text(f.kids)} з використанням технологій дистанційного навчання з ${dmy(f.from)} по ${dmy(f.till)}`,
+    init: (C) => ({ why: "", from: "", till: "", kids: "1–11 класів", pn: "", pd: "", ctl: dep(C, /навчально/) }),
+    fields: (f, C) => [{ k: "why", l: "Причина: у зв'язку з…", ph: "відсутністю електропостачання" }, { k: "from", t: "date", l: "З якого дня", half: true }, { k: "till", t: "date", l: "По який день", half: true }, { k: "kids", l: "Для учнів…", ph: "1–11 класів" }, ...protocol.map((x) => Object.assign({}, x, { opt: true })), control(C)],
+    make: (f, C) => ({ title: "Про організацію освітнього процесу з використанням технологій дистанційного навчання", tips: f.pn ? [] : ["Рішення про дистанційне навчання приймає педагогічна рада: впишіть її протокол, щоб наказ на нього посилався."],
+      body: order(`Відповідно до ${ACT.dist}${f.pn ? `, рішення педагогічної ради (протокол від ${dmy(f.pd)} № ${text(f.pn)})` : ""}, у зв'язку з ${text(f.why)}`, [`Організувати освітній процес для учнів ${text(f.kids)} з використанням технологій дистанційного навчання з ${dmy(f.from)} по ${dmy(f.till)}`,
         "Педагогічним працівникам проводити навчальні заняття за затвердженим розкладом у синхронному та асинхронному режимах, вести облік роботи в електронному журналі", "Класним керівникам повідомити учнів і батьків про зміни в організації освітнього процесу", controlLine(f, C)]),
       resp: [], ctl: controlName(f, C) }) });
   T.push({ id: "o-free", g: "o", name: "Інший", hint: "Свій текст", free: true });
@@ -442,17 +451,19 @@
   const TOF = { k: "to", l: "Куди подають", opt: true, list: TO, tip: "порожньо — «за місцем вимоги»" };
   const issued = (r, C) => `Видана ${C.n(r.name, "d")}${bornText(r)}${r.born ? "," : ""}`;
   const kids = { k: "who", t: "rows", l: "Учень", add: "Ще один учень", copy: ["cls"], all: true, cols: () => [KID, CLS, BORN] };
+  // довідка: { id, name, hint, to: куди подають, якщо не за місцем вимоги, tips, init, fields, make(рядок, поля, C, дата) → { what: для журналу, body } }
   const K = [
     { id: "study", name: "Про навчання", hint: "Учень навчається в ліцеї", init: () => ({ who: [{ name: "", cls: "", born: "" }], to: "", day: false, keep: false, more: "" }),
       fields: () => [kids, TOF, { k: "day", t: "chk", l: "Дописати: форма здобуття освіти — очна (денна)" }, { k: "keep", t: "chk", l: "Дописати: на повному державному утриманні не перебуває" }, { k: "more", l: "Дописати своє", opt: true }],
       make: (r, f, C, d) => ({ what: `про навчання ${intoClass(r.cls)}`, body: [`${issued(r, C)} про те, що ${he(C, r.name)} дійсно навчається ${intoClass(r.cls)} ${C.S.gen} у ${schoolYear(d)} навчальному році.${f.day ? " Форма здобуття освіти — очна (денна)." : ""}${f.keep ? " На повному державному утриманні не перебуває." : ""}`, f.more ? END(text(f.more)) : "", to(f)] }) },
-    { id: "nmt", name: "Для НМТ", hint: "Одинадцятикласникам для реєстрації на національний мультипредметний тест", init: () => ({ who: [{ name: "", cls: "11", born: "" }] }),
-      tips: ["Перед видачею звірте текст зі зразком цього року на testportal.gov.ua: на довідці потрібні печатка й кутовий штамп або бланк закладу."],
-      fields: () => [kids],
-      make: (r, f, C, d) => ({ what: `для НМТ ${endYear(d)}`, body: [`${issued(r, C)} про те, що ${he(C, r.name)} у ${endYear(d)} році завершує здобуття повної загальної середньої освіти в ${C.S.loc}.`, "Довідка видана для подання до регіонального центру оцінювання якості освіти."] }) },
-    { id: "enrol", name: "Про зарахування", hint: "Для закладу, з якого учень переходить", init: (C) => ({ who: [{ name: "", cls: "", born: "" }], done: "yes", from: C.today, ord: "", to: "" }),
+    { id: "nmt", name: "Для НМТ", hint: "Одинадцятикласникам для реєстрації на національний мультипредметний тест", to: "до регіонального центру оцінювання якості освіти", init: () => ({ who: [{ name: "", cls: "11" }] }),
+      tips: ["Текст — дослівно за зразком 2026 року. Перед видачею звірте його зі зразком цього року на testportal.gov.ua: через інший текст довідку можуть не прийняти.", "На довідці мають бути номер, дата, підпис директора, печатка й кутовий штамп або бланк закладу."],
+      fields: () => [Object.assign({}, kids, { cols: () => [KID, CLS] })],
+      make: (r, f, C, d) => ({ what: `для НМТ ${endYear(d)}`, body: [`Видана ${C.n(r.name, "d")} про те, що ${he(C, r.name)} у ${endYear(d)} році завершує здобуття повної загальної середньої освіти в ${C.S.loc}.`, "Довідка видана для подання до регіонального центру оцінювання якості освіти для реєстрації для участі в національному мультипредметному тесті."] }) },
+    { id: "enrol", name: "Про зарахування", hint: "Для закладу, з якого учень переходить", to: "до закладу освіти за попереднім місцем навчання",
+      tips: ["Між школами учнів переводять через АІКОМ (наказ МОН від 20.05.2024 № 714), тож зазвичай ця довідка не потрібна. Видавайте її, якщо просять: наприклад, для коледжу чи закладу за кордоном."], init: (C) => ({ who: [{ name: "", cls: "", born: "" }], done: "yes", from: C.today, ord: "", to: "" }),
       fields: (f) => [kids, { k: "done", t: "select", l: "Учня…", opts: [["yes", "уже зараховано, є наказ"], ["no", "буде зараховано після подання документів"]] }, ...(f.done === "no" ? [] : [{ k: "from", t: "date", l: "Зараховано з", half: true }, { k: "ord", l: "Наказ", ph: "від 11.01.2027 № 5-у", half: true }]), Object.assign({}, TOF, { tip: "порожньо — «до закладу освіти за попереднім місцем навчання»" })],
-      make: (r, f, C) => ({ what: `про зарахування до ${cls(r.cls)}`, body: [`${issued(r, C)} про те, що ${f.done === "no" ? `${he(C, r.name)} буде ${C.fem(r.name) ? "зарахована" : "зарахований"} до ${cls(r.cls)} ${C.S.gen} після подання документів про переведення` : `${C.fem(r.name) ? "її" : "його"} зараховано до ${cls(r.cls)} ${C.S.gen} з ${dmy(f.from)} (наказ ${text(f.ord)})`}.`, to(f, "до закладу освіти за попереднім місцем навчання")] }) },
+      make: (r, f, C) => ({ what: `про зарахування до ${cls(r.cls)}`, body: [`${issued(r, C)} про те, що ${f.done === "no" ? `${he(C, r.name)} буде ${C.fem(r.name) ? "зарахована" : "зарахований"} до ${cls(r.cls)} ${C.S.gen} після подання документів про переведення` : `${C.fem(r.name) ? "її" : "його"} зараховано до ${cls(r.cls)} ${C.S.gen} з ${dmy(f.from)} (наказ ${text(f.ord)})`}.`, to(f, certKind("enrol").to)] }) },
     { id: "past", name: "Про навчання раніше", hint: "Колишнім учням, випускникам", init: () => ({ who: [{ name: "", born: "" }], from: "", till: "", done: "full", base: "алфавітна книга", to: "" }),
       fields: () => [{ k: "who", t: "rows", one: true, l: "Кому", cols: () => [Object.assign({}, PERSON, { t: "text", ph: "Прізвище Ім'я По батькові" }), BORN] }, { k: "from", t: "date", l: "Навчання з", half: true }, { k: "till", t: "date", l: "по", half: true }, { k: "done", t: "select", l: "Освіта", opts: [["full", "здобуто повну загальну середню"], ["base", "здобуто базову середню"], ["none", "навчання не завершено в ліцеї"]] }, { k: "base", l: "Підстава", ph: "алфавітна книга, наказ від 01.09.2010 № 5" }, TOF],
       make: (r, f, C) => { const w = C.fem(r.name); return { what: "про навчання в минулі роки", body: [`${issued(r, C)} про те, що ${he(C, r.name)} ${w ? "навчалася" : "навчався"} в ${C.S.loc} з ${dmy(f.from)} по ${dmy(f.till)}${f.done === "none" ? "" : ` та ${w ? "здобула" : "здобув"} ${f.done === "base" ? "базову" : "повну загальну"} середню освіту`}.`, END(`Підстава: ${text(f.base)}`), to(f)] }; } },
@@ -495,7 +506,7 @@
     return Object.assign(o, { sign, tips: m.tips || [] });
   }
   const hasGaps = (o) => /_{4,}/.test(`${o.title || ""}\n${o.body || ""}`);
-  const index = (r) => `${r.n}${r.sx || ""}`;                                    // «15-к»
+  const index = (r) => `${r.px ? `${r.px}/` : ""}${r.n}${r.sx || ""}`;             // «15-к», довідка — «15» або «02-04/15»
   const year = (r) => (isDate(r.date) ? Number(r.date.slice(0, 4)) : 0);
 
   // ---------- журнал ----------
@@ -508,7 +519,7 @@
       const seen = new Set();
       J[k] = (Array.isArray(J[k]) ? J[k] : []).filter((r) => r && typeof r === "object" && /^[\w-]+$/.test(r.id || "") && !seen.has(r.id) && seen.add(r.id)).map((r) => (r.at > 0 ? r : Object.assign({}, r, { at: 1 })));
     }
-    for (const k of ["orders", "certs"]) J[k] = J[k].map((r) => Object.assign({}, r, { n: Number(r.n) || 0, y: Number(r.y) || year(r), sx: String(r.sx || "") }));
+    for (const k of ["orders", "certs"]) J[k] = J[k].map((r) => Object.assign({}, r, { n: Number(r.n) || 0, y: Number(r.y) || year(r), sx: String(r.sx || "") }, r.px == null ? {} : { px: String(r.px) }));
     for (const k of ["orders", "certs", "drafts"]) J[k] = J[k].map((r) => (r.f === obj(r.f) && (!r.ack || Array.isArray(r.ack)) ? r : Object.assign({}, r, { f: obj(r.f), ack: Array.isArray(r.ack) ? r.ack : [] })));
     J.settings = obj(J.settings);
     J.gone = obj(J.gone);
@@ -553,7 +564,7 @@
       const k = certKind(o.tpl), rows = who(o.f);
       for (const r of rows) {
         const m = k ? k.make(r, o.f, C, o.date) : { body: [], what: "" }, f = Object.assign({}, o.f, { who: [r] });
-        recs.push(Object.assign({ id: recs.length ? newId() : o.id }, base, { n: num++, sx: C.S.csx || "", f, body: o.man && rows.length === 1 ? o.body : m.body.filter(Boolean).join("\n"), man: o.man && rows.length === 1, who: r.name || "", cls: r.cls || "", what: m.what }));
+        recs.push(Object.assign({ id: recs.length ? newId() : o.id }, base, { n: num++, px: C.S.cpx || "", sx: C.S.csx || "", f, body: o.man && rows.length === 1 ? o.body : m.body.filter(Boolean).join("\n"), man: o.man && rows.length === 1, who: r.name || "", cls: r.cls || "", what: m.what }));
       }
     } else recs.push(Object.assign({ id: o.id }, base, { g: o.g, gm: o.gm, n: num, sx: letter(C.S, o.g), f: o.f, title: o.title, ack: o.ack, ctl: o.ctl, resp: o.resp }));
     let out = J.drafts.some((x) => x.id === d.id) ? drop(J, "drafts", d.id, at) : J;
@@ -565,9 +576,9 @@
     const list = inBook(J, g, y).slice().sort((a, b) => a.n - b.n), out = [];
     for (let i = 1; i < list.length; i++) {
       const a = list[i - 1], b = list[i];
-      if (a.n === b.n && (a.sx || "") === (b.sx || "")) out.push({ id: b.id, kind: "same", text: `Номер ${index(b)} використано двічі` });
+      if (index(a) === index(b)) out.push({ id: b.id, kind: "same", text: `Номер ${index(b)} використано двічі` });
       else if (b.date < a.date) out.push({ id: b.id, kind: "date", text: `№ ${index(b)} від ${dmy(b.date)} — раніше, ніж № ${index(a)} від ${dmy(a.date)}` });
-      if (b.n > a.n + 1) out.push({ id: b.id, kind: "gap", text: b.n === a.n + 2 ? `Немає № ${a.n + 1}${b.sx || ""}` : `Немає № ${a.n + 1}–${b.n - 1}${b.sx || ""}` });
+      if (b.n > a.n + 1) out.push({ id: b.id, kind: "gap", text: `Немає № ${index({ px: b.px, sx: b.sx, n: b.n === a.n + 2 ? a.n + 1 : `${a.n + 1}–${b.n - 1}` })}` });
     }
     return out;
   }
@@ -627,12 +638,16 @@
     return { J: Object.assign({}, J, { pupils: next }), add, upd };
   }
   // що змінює зареєстрований наказ у списку учнів: [{ do: "add" | "del" | "up", … }]
-  function pupilChanges(J, rec) {
+  function pupilChanges(J, rec, classes) {
     if (!J.pupils.length) return [];
     const has = (n) => J.pupils.find((p) => plain(p.name) === plain(V.proper(n))), rows = who(rec.f || {}).filter((r) => r.name);
     if (rec.tpl === "in") return rows.filter((r) => { const p = has(r.name); return !p || p.cls !== r.cls; }).map((r) => ({ do: "add", name: V.proper(r.name), cls: r.cls, born: r.born || "" }));
     if (rec.tpl === "out") return rows.map((r) => has(r.name)).filter(Boolean).map((p) => ({ do: "del", id: p.id, name: p.name, cls: p.cls }));
     if (rec.tpl === "grad" && rec.f.gr === "11") return J.pupils.filter((p) => grade(p.cls) === 11).map((p) => ({ do: "del", id: p.id, name: p.name, cls: p.cls }));
+    if (rec.tpl === "grad") {
+      const tens = (classes || []).map((c) => c.name).filter((c) => grade(c) === 10), into = (c) => (tens.length === 1 ? tens[0] : nextClass(c));
+      return lines(rec.f.ten).map(has).filter((p) => p && grade(p.cls) === 9).map((p) => ({ do: "up", id: p.id, name: p.name, cls: into(p.cls) }));
+    }
     if (rec.tpl === "next") return J.pupils.filter((p) => grade(p.cls) >= 1 && ![9, 11].includes(grade(p.cls))).map((p) => ({ do: "up", id: p.id, name: p.name, cls: nextClass(p.cls) }));
     return [];
   }
@@ -693,22 +708,22 @@
     return { title: list.length === 1 ? `Довідка № ${list[0].n ? index(list[0]) : GAP}` : "Довідки", margins: two ? [12, 12, 10, 24] : MARGINS, blocks };
   }
   // реєстраційний журнал наказів: графи — з додатка 4 до Інструкції № 676
-  const BOOK = ["Реєстраційний індекс (номер)", "Дата", "Заголовок наказу", "Прізвище та ініціали працівника, на якого покладено контроль", "Прізвище та ініціали відповідальної особи (осіб)", "Примітки"];
+  const BOOK = ["Реєстраційний індекс (номер) наказу", "Дата наказу", "Заголовок наказу", "Прізвище, ініціали працівника, на якого покладений контроль за виконанням наказу", "Прізвище, ініціали відповідальної особи (відповідальних осіб)", "Примітки"];
   const CBOOK = ["№", "Дата", "Кому видано", "Клас або посада", "Зміст довідки", "Куди подають", "Підпис про отримання", "Примітки"];
-  const bookRows = (J, g, y) => inBook(J, g, y).slice().sort((a, b) => a.n - b.n || (a.date < b.date ? -1 : 1)).map((r) => (g === "cert" ? [index(r), dmy(r.date), r.who || "", r.cls ? cls(r.cls) : ((r.f && r.f.who && r.f.who[0]) || {}).post || "", r.what || "", (r.f && r.f.to) || (["study", "past", "work", "free"].includes(r.tpl) ? TO[0] : ""), "", noteOf(r)] : [index(r), dmy(r.date), r.title || "", r.ctl || "", r.resp || "", noteOf(r)]));
+  const bookRows = (J, g, y) => inBook(J, g, y).slice().sort((a, b) => a.n - b.n || (a.date < b.date ? -1 : 1)).map((r) => (g === "cert" ? [index(r), dmy(r.date), r.who || "", r.cls ? cls(r.cls) : ((r.f && r.f.who && r.f.who[0]) || {}).post || "", r.what || "", (r.f && r.f.to) || (certKind(r.tpl) || {}).to || (certKind(r.tpl) ? TO[0] : ""), "", noteOf(r)] : [index(r), dmy(r.date), r.title || "", r.ctl || "", r.resp || "", noteOf(r)]));
   const bookTitle = (g, y) => (g === "cert" ? `Журнал реєстрації довідок, ${y} рік` : `Журнал реєстрації наказів ${group(g).full}, ${y} рік`);
   function docBook(J, g, y, S) {
     const rows = bookRows(J, g, y), cert = g === "cert";
     return { title: bookTitle(g, y), landscape: true, blocks: [
       { type: "p", text: lines(S.head).join(" "), align: "center", size: 11 }, { type: "p", text: bookTitle(g, y), bold: true, align: "center", size: 14, before: 6, after: 8 },
-      { type: "table", widths: cert ? [6, 9, 22, 14, 17, 16, 10, 12] : [11, 9, 36, 16, 16, 14], head: cert ? CBOOK : BOOK, align: cert ? ["center", "center"] : ["center", "center"], size: 10, rows: rows.length ? rows.map((r) => r.map(nb)) : [(cert ? CBOOK : BOOK).map(() => "")] }] };
+      { type: "table", widths: cert ? [9, 9, 21, 13, 17, 16, 10, 11] : [11, 9, 36, 16, 16, 14], head: cert ? CBOOK : BOOK, align: cert ? ["center", "center"] : ["center", "center"], size: 10, rows: rows.length ? rows.map((r) => r.map(nb)) : [(cert ? CBOOK : BOOK).map(() => "")] }] };
   }
   // книга Excel: аркуш на кожну групу, у якій є накази цього року, і довідки
   function bookSheets(J, y, only) {
     const list = (only ? [only] : [...GROUPS.map((g) => g.id), "cert"]).filter((g) => only || inBook(J, g, y).length);
     return { sheets: (list.length ? list : ["o"]).map((g) => {
       const head = g === "cert" ? CBOOK : BOOK;
-      return { name: g === "cert" ? "Довідки" : group(g).name, landscape: true, widths: g === "cert" ? [7, 12, 34, 22, 26, 28, 16, 24] : [14, 12, 60, 26, 30, 28], freeze: [3, 0], repeat: [3, 3], merges: [[1, 1, 1, head.length]],
+      return { name: g === "cert" ? "Довідки" : group(g).name, landscape: true, widths: g === "cert" ? [11, 12, 34, 22, 26, 28, 16, 24] : [14, 12, 60, 26, 30, 28], freeze: [3, 0], repeat: [3, 3], merges: [[1, 1, 1, head.length]],
         rows: [[{ v: bookTitle(g, y), b: true, sz: 14 }], [], head.map((v) => ({ v, b: true, a: "center", f: "E7E7E7", br: true, w: true })), ...bookRows(J, g, y).map((r) => r.map((v) => ({ v, br: true, w: true })))] };
     }) };
   }
