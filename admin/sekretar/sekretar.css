@@ -8,7 +8,7 @@
 button.lnk { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 button.lnk.small { font-size: 14px; }
 button.lnk:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; }
-input[type="search"] { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; min-height: 40px; font-size: 16px; width: 100%; }
+input[type="email"], input[type="search"] { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; min-height: 40px; font-size: 16px; width: 100%; }
 textarea.plainta { font: inherit; font-size: 16px; line-height: 1.4; min-height: 0; resize: vertical; }
 .sechead { margin-bottom: 12px; }
 .sechead input[type="search"] { flex: 1 1 200px; max-width: 330px; }
@@ -43,6 +43,20 @@ table.jr .jw { color: var(--muted); width: 30%; }
 table.jr .ja { width: 1%; padding: 2px 0; text-align: right; }
 table.jr .ja .btn { font-size: 18px; line-height: 1; }
 table.jr tr.off .jt .lnk { text-decoration: line-through; color: var(--muted); }
+table.jr .jt small { display: block; color: var(--muted); font-size: 14px; }
+
+/* листи: на контролі. Число біля вкладки — скільки документів треба виконати вже найближчими днями */
+.subtabs .cnt { display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 4px; border-radius: 11px; background: var(--bad); color: var(--surface); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; }
+ul.ctl { list-style: none; margin: 0; padding: 0; }
+ul.ctl li { display: grid; grid-template-columns: 212px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+ul.ctl li:first-child { border-top: 0; }
+ul.ctl .tag { justify-self: start; font-size: 14px; }
+ul.ctl .muted { display: block; font-size: 14px; }
+ul.ctl .row { justify-content: flex-end; }
+#lfound { margin: -4px 0 12px; color: var(--good); }
+#lfound:empty, #lhint:empty { display: none; }
+#ltext { min-height: 84px; margin-bottom: 10px; }
+dialog .fgrid + .tip { margin-top: 10px; }
 
 /* учні */
 .kc { border-top: 1px solid var(--line); }
@@ -64,10 +78,14 @@ table.jr tr.off .jt .lnk { text-decoration: line-through; color: var(--muted); }
 .edform > .issue.ok { font-size: 16px; }
 .edpaper { position: sticky; top: 64px; }
 #mbar:not(:empty) { margin-bottom: 10px; }
-#pnote { margin: 8px 2px 0; }
+#pnote { margin: 0 2px 8px; }
+/* форма буває довша за екран: аркуш лишається перед очима й прокручується окремо */
+@media (min-width: 961px) { .edpaper.pin { max-height: calc(100vh - 72px); overflow-y: auto; scrollbar-gutter: stable; margin: -2px; padding: 2px 2px 20px; } }
 .fgrid, .rowc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
 .fgrid > *, .rowc > * { grid-column: 1 / -1; }
 .fgrid > .half, .rowc > .half { grid-column: span 1; }
+.fgrid input:not([type="checkbox"]), .fgrid select { min-height: 40px; } /* поле дати вище за решту: рівняємо до нього */
+.fgrid > .field.half { align-self: end; } /* довга назва поля займає два рядки, а поля в рядку лишаються рівні */
 .rowsb { display: grid; gap: 10px; }
 .rowc.many { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 10px; }
 .rowh { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
@@ -83,6 +101,24 @@ table.jr tr.off .jt .lnk { text-decoration: line-through; color: var(--muted); }
 .numf b { flex: none; white-space: nowrap; }
 .numf input { flex: 1 1 0; min-width: 0; }
 .numf b:empty { display: none; }
+/* поле «впиши або вибери» (vybir.js): стрілка в полі й список під ним */
+.pk, .field > .pk { position: relative; display: block; font-size: inherit; color: inherit; }
+.pk > input, .pk > textarea { padding-right: 38px; }
+.pkb { position: absolute; right: 1px; top: 1px; width: 36px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0 6px 6px 0; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pkb svg { width: 12px; height: 8px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pkb:hover, .pk.on .pkb { color: var(--accent); }
+.pk.on .pkb svg { transform: rotate(180deg); }
+.pkl { position: fixed; z-index: 60; overflow: hidden auto; overscroll-behavior: contain; padding: 4px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 34px rgba(0, 0, 0, .25); font-size: 16px; line-height: 1.25; text-align: left; }
+.pkh { position: sticky; top: -4px; padding: 7px 10px 4px; background: var(--surface); color: var(--muted); font-size: 14px; }
+.pko { padding: 6px 10px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.pko small { display: block; color: var(--muted); font-size: 14px; }
+.pko.on { background: var(--surface2); }
+.pko.now span { font-weight: 700; }
+.pko.now span::after { content: " ✓"; color: var(--accent); }
+.pkn { padding: 8px 10px 10px; }
+.pkn p { margin: 0 0 8px; }
+.doubt { margin: -6px 0 0; color: var(--warn); font-size: 14px; line-height: 1.3; }
+@media (pointer: coarse) { .pko { padding: 10px; } }
 .togs { display: flex; flex-wrap: wrap; }
 label.tog span { display: inline-block; min-width: 44px; padding: 5px 10px; text-align: center; font-size: 15px; }
 .moref summary { cursor: pointer; }
@@ -106,6 +142,8 @@ dialog fieldset.pick { gap: 8px; }
   .page .sechead { display: flex; }
   .tplg, .cnew { grid-template-columns: minmax(0, 1fr); }
   .steps3 li { grid-template-columns: 30px minmax(0, 1fr); align-items: start; }
+  ul.ctl li { grid-template-columns: minmax(0, 1fr); }
+  ul.ctl .row { justify-content: flex-start; }
   .steps3 li .row { grid-column: 2; }
   .sechead > h2 { flex-basis: 100%; }
   .sechead input[type="search"] { max-width: none; flex-basis: 100%; }
@@ -156,5 +194,6 @@ dialog fieldset.pick { gap: 8px; }
   .paper table.ak { font-size: 10pt !important; } /* рядки ознайомлення */
 }
 @media print {
+  .pkl { display: none; }
   .doc mark { background: none; color: inherit; }
 }

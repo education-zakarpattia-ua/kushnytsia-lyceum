@@ -1,12 +1,18 @@
 /*
- * Накази й довідки секретаря (сторінка /admin/sekretar/): шаблони текстів, нумерація, журнали реєстрації, документи для друку й Word.
+ * Накази, довідки й журнали секретаря (сторінка /admin/sekretar/): шаблони текстів, нумерація, журнали реєстрації, документи для друку й Word.
+ * Правила для листів (строки, тексти відповідей, бланк) — у lysty.js; їхні журнали — тут, поруч з іншими.
  * Сторінка нічого не надсилає: журнал лежить у браузері й у файлі на комп'ютері секретаря (sklad.js), у репозиторій і на сайт він не потрапляє.
  *
- * Журнал: { format, version, rev, saved, settings, orders: [наказ], certs: [довідка], drafts: [проєкт], pupils: [учень], gone: { "розділ:id": коли вилучено } }
+ * Журнал: { format, version, rev, saved, settings, orders: [наказ], certs: [довідка], letters: [лист], drafts: [проєкт], pupils: [учень], gone: { "розділ:id": коли вилучено } }
  *   наказ    { id, at, g: група, y: рік, n: номер, sx: літера, date, tpl: шаблон, f: поля шаблона, title, body (рядки через \n), man: текст правлено вручну,
- *              sign: { p: посада, n: ім'я повністю }, ack: [кого ознайомити], ctl: контроль, resp: відповідальні, note, off: { date, text } — анульовано }
+ *              sign: { p: посада, n: ім'я повністю }, ack: [кого ознайомити], ctl: контроль, resp: відповідальні, note, off: { date, text } — анульовано,
+ *              re: id заяви в журналі листів, за якою складено }
  *   довідка  { id, at, y, n, px: індекс справи («02-04»), sx, date, tpl, f, body, man, sign, who, what, note, off }
- *   проєкт   { id, at, kind: "order" | "cert", …ті самі поля без номера }
+ *   лист     { id, at, g: журнал (MAIL), y, n, sx, ix: індекс справи, lt: перша літера прізвища у зверненні, date, who: від кого чи кому, what: про що, tp: вид документа,
+ *              ref: { n, d } — їхній номер і дата, via: хто переслав, way: як надійшло чи надіслано, addr: електронна чи поштова адреса, to: кому доручено,
+ *              due: до якого числа, done: { date, text, id: лист-відповідь або наказ } — виконано, note, off;
+ *              вихідний, складений тут: title замість what, tpl, f, body, man, sign, ex: виконавець, re: id вхідного, на який відповідаємо }
+ *   проєкт   { id, at, kind: "order" | "cert" | "letter", …ті самі поля без номера }
  *   учень    { id, at, name, cls, born }
  * Кожен запис має час зміни at: два комп'ютери зводяться правилом «новіший запис перемагає» (merge).
  *
@@ -19,7 +25,7 @@
   else root.Sekretar = factory(root.Vidminky);
 })(typeof self !== "undefined" ? self : this, function (V) {
   "use strict";
-  const FORMAT = "kushnytsia-sekretar", VERSION = 1;
+  const FORMAT = "kushnytsia-sekretar", VERSION = 2;                 // 2 — з листами: стара сторінка такого файлу не зачепить
   const GAP = "____________";                                     // незаповнене місце в тексті
   const uniq = (a) => [...new Set(a)];
   const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many; };
@@ -66,6 +72,29 @@
   ];
   const group = (id) => GROUPS.find((g) => g.id === id) || GROUPS[3];
 
+  // ---------- журнали листів ----------
+  // Окремі журнали й вигляд індексів — за пунктами 6–11 розділу IV тієї самої Інструкції, графи — за додатками 5–7 до Правил організації діловодства (наказ Мін'юсту № 1000/5).
+  // Вхідний — № 89/02-04 (порядковий номер / справа), вихідний і внутрішній — № 02-04/176 (справа / номер), звернення — № Д-401 (перша літера прізвища й номер, постанова КМУ № 348).
+  // Скани з електронної пошти без е-підпису реєструють окремо, з електронною адресою (пункт 8): журнали ine і oute, у номері — літера «е», щоб не сплутати
+  const HEADS = {
+    in: { head: ["Дата надходження та індекс документа", "Кореспондент, дата та індекс одержаного документа", "Короткий зміст", "Резолюція, відповідальний виконавець", "Підпис особи, яка отримала документ", "Відмітка про виконання документа"], widths: [13, 24, 24, 15, 10, 14] },
+    out: { head: ["Дата та індекс документа", "Кореспондент", "Короткий зміст", "Прізвища, ініціали особи, яка підписала документ, та виконавця документа", "Примітка"], widths: [13, 27, 28, 18, 14] },
+    own: { head: ["Дата та індекс документа", "Короткий зміст", "Резолюція або відповідальний виконавець", "Підпис особи, яка отримала документ, дата отримання", "Відмітка про виконання документа"], widths: [13, 36, 19, 14, 18] },
+    cit: { head: ["Дата надходження, реєстраційний індекс", "Прізвище, ім'я, по батькові, адреса", "Звідки надійшло", "Вид звернення, порушені питання", "Резолюція, виконавець, строк", "Результат розгляду, дата й індекс відповіді", "Примітка"], widths: [12, 21, 12, 21, 14, 13, 7] },
+    req: { head: ["Дата надходження, реєстраційний індекс", "Хто просить, куди відповісти", "Зміст запиту", "Виконавець, строк", "Дата й індекс відповіді", "Примітка"], widths: [13, 24, 27, 14, 13, 9] },
+  };
+  const MAIL = [
+    { id: "in", name: "Вхідні", full: "вхідних документів", sx: "" },
+    { id: "ine", name: "Вхідні е-поштою", full: "вхідних документів, отриманих електронною поштою", sx: "-е" },
+    { id: "out", name: "Вихідні", full: "вихідних документів", sx: "", first: true },         // first — індекс справи перед номером
+    { id: "oute", name: "Вихідні е-поштою", full: "вихідних документів, надісланих електронною поштою", sx: "-е", first: true },
+    { id: "own", name: "Внутрішні", full: "внутрішніх документів", sx: "", first: true },
+    { id: "cit", name: "Звернення", full: "звернень громадян", sx: "" },
+    { id: "req", name: "Запити", full: "запитів на публічну інформацію", sx: "" },
+  ].map((b) => Object.assign(b, HEADS[b.id.replace(/e$/, "")]));
+  const mail = (id) => MAIL.find((b) => b.id === id) || null;
+  const mailKind = (id) => String(id || "").replace(/e$/, "");                    // "ine" → "in": що це, незалежно від того, як надійшло
+
   // ---------- налаштування ----------
   const DEFAULTS = {
     head: "КУШНИЦЬКИЙ ЛІЦЕЙ\nКЕРЕЦЬКІВСЬКОЇ СІЛЬСЬКОЇ РАДИ",
@@ -74,20 +103,26 @@
     gen: "Кушницького ліцею Керецьківської сільської ради", loc: "Кушницькому ліцеї Керецьківської сільської ради",
     post: "Директор", dir: "",                                    // dir — директор, якщо на сайті ще інший
     sx: {}, cpx: "", csx: "",                                    // літери груп, якщо не типові; довідки: індекс справи перед номером («02-04» → № 02-04/15) і літера після
+    top: "КЕРЕЦЬКІВСЬКА СІЛЬСЬКА РАДА", cases: "", esep: true, lown: false,   // листи: засновник на бланку, справи («02-04 Листування з відділом освіти»), скани з е-пошти окремо, свій друкований бланк
     size: 14, own: false, mp: true, two: true,                   // розмір шрифту наказів; кутовий штамп ставлять свій; М.П.; дві довідки на аркуші
     forms: {},                                                   // виправлені відмінки: { "Прізвище Ім'я По батькові": { g, r, d, z, o } }
   };
   const settings = (J) => Object.assign({}, DEFAULTS, (J && J.settings) || {});
-  const letter = (S, g) => (S.sx && S.sx[g] != null ? S.sx[g] : group(g).sx);
+  const letter = (S, g) => (S.sx && S.sx[g] != null ? S.sx[g] : (mail(g) || group(g)).sx);
+  const cases = (S) => lines(S.cases).map((t) => { const m = /^([\d][\w.-]*)\s*[-–—:]?\s*(.*)$/.exec(t); return m ? { ix: m[1], name: m[2] } : null; }).filter(Boolean);
+  const ourMail = (S) => (/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.exec(S.info || "") || [""])[0];
 
   // ---------- дані сайту ----------
-  // працівники: [{ name, posts: ["вчитель математики", …] }]; звільнених (left) немає
-  function people(staff) {
+  // посади з картки працівника: «Вчитель хімії, асистент вчителя» — дві, «Вчитель фізики, математики» — теж дві: вчитель фізики, вчитель математики
+  function postsOf(role) {
     const out = [];
-    for (const g of (staff && staff.groups) || []) for (const p of g.people || []) {
-      if (!p.name || p.left) continue;
-      out.push({ name: V.proper(p.name), posts: String(p.role || "").replace(/\s*\([^)]*\)/g, "").split(",").map((x) => V.lowFirst(x)).filter(Boolean) });
-    }
+    for (const x of String(role || "").replace(/\s*\([^)]*\)/g, "").split(V.COMMA).map((t) => V.lowFirst(t)).filter(Boolean)) out.push(/^[ву]читель\s/.test(out[out.length - 1] || "") && /^\S*(ого|[иіїу]|ння|[сц]тва)(\s|$)/.test(x) ? `${out[out.length - 1].split(" ")[0]} ${x}` : x);
+    return out;
+  }
+  // працівники: [{ name, posts: ["вчитель математики", …], subjects: "Математика, фізика" }]; ті, хто більше не працює (left), — лише коли left = true
+  function people(staff, left) {
+    const out = [];
+    for (const g of (staff && staff.groups) || []) for (const p of g.people || []) if (p.name && !!p.left === !!left) out.push({ name: V.proper(p.name), posts: postsOf(p.role), subjects: String(p.subjects || "") });
     return out;
   }
   const grade = (cls) => parseInt(cls, 10) || 0;
@@ -107,17 +142,14 @@
     };
     return C;
   }
-  // працівники, яких на сайті немає (кухарі, прибиральниці…): беремо з попередніх наказів
-  function knownPost(J, name) {
-    const nm = V.proper(name);
-    for (const o of [...((J && J.orders) || [])].reverse()) for (const r of (o.f && Array.isArray(o.f.who) && o.f.who) || []) if (r && r.post && V.proper(r.name) === nm) return r.post;
-    return "";
+  // хто й на якій посаді був у попередніх наказах і довідках, нові — першими: [{ name, post, out: звільнено }].
+  // Так сторінка пам'ятає працівників, яких на сайті немає (кухарі, прибиральниці…). Після наказу про переведення посада — нова
+  function history(J) {
+    const out = [], date = (r) => `${r.date || ""}${String(r.n || 0).padStart(6, "0")}`;
+    for (const o of [...((J && J.orders) || []), ...((J && J.certs) || [])].filter((r) => !r.off).sort((a, b) => (date(a) < date(b) ? 1 : -1))) for (const r of (o.f && Array.isArray(o.f.who) && o.f.who) || []) if (r && r.post && String(r.name || "").trim().includes(" ")) out.push({ name: V.proper(r.name), post: (o.tpl === "move" && o.f.post) || r.post, out: o.tpl === "fire" });
+    return out;
   }
-  function knownPeople(J, C) {
-    const names = C.staff.map((p) => p.name);
-    for (const o of (J && J.orders) || []) if (o.g === "k" || o.g === "v") for (const r of (o.f && Array.isArray(o.f.who) && o.f.who) || []) if (r && r.name && String(r.name).trim().includes(" ") && r.post) names.push(V.proper(r.name));
-    return uniq(names).sort((a, b) => a.localeCompare(b, "uk"));
-  }
+  const knownPost = (J, name) => { const nm = V.proper(name); return (history(J).find((x) => x.name === nm) || {}).post || ""; };
 
   // ---------- складання тексту ----------
   const END = (s) => (/[.!?:;]$/.test(s) ? s : s + ".");
@@ -168,12 +200,14 @@
   const AIKOM = aikom("від 20.05.2024 № 714"), AIKOM_NEXT = aikom("від 06.02.2025 № 154");
 
   // ---------- поля форм ----------
-  // { k: ключ, t: вид (text за замовчуванням, area, date, num, select, chk, class, classes, person, pupil, any, rows), l: назва, ph, opts, list: підказки, half: пів рядка, tip, opt: можна не заповнювати, auto: значення, поки не вписали свого, nm: ім'я людини (можна виправити відмінки) }
+  // { k: ключ, t: вид (text за замовчуванням, area, date, num, select, chk, class, classes, person, pupil, any, rows), l: назва, ph, opts, half: пів рядка, tip, opt: можна не заповнювати, auto: значення, поки не вписали свого, nm: ім'я людини (можна виправити відмінки) }
+  // що пропонує список біля поля — за видом (person, pupil, any) або pick: post — посади цієї людини, posts — усі, duty — чиї обов'язки, why — на який час, par — хто подавав заяви, kids — учні 9 чи 11 класу, past — колишні учні, ref:шаблон — накази про цю людину; list — готові варіанти. В інших полях — те, що вписували раніше (spysky.js)
+  // fresh — щоразу нове: людини може ще не бути в списках, а раніше вписаного не пропонуємо; former — і ті, хто вже не працює, post: ключ — куди вписати її посаду, of: ключ — чия це посада, якщо ім'я не в тому самому рядку
   // rows — кілька людей: cols(рядок) → поля, add — кнопка, more — назва другого й далі, one — лише одна людина, copy — що новий рядок бере з попереднього, all — кнопка «Увесь клас»
-  const PERSON = { k: "name", t: "person", nm: true, l: "Прізвище, ім'я, по батькові" }, POST = { k: "post", l: "Посада", ph: "вчитель математики" };
+  const PERSON = { k: "name", t: "person", nm: true, l: "Прізвище, ім'я, по батькові" }, POST = { k: "post", pick: "post", l: "Посада", ph: "вчитель математики" };
   const KID = { k: "name", t: "pupil", nm: true, l: "Прізвище, ім'я, по батькові" }, CLS = { k: "cls", t: "class", l: "Клас", half: true }, BORN = { k: "born", t: "date", l: "Дата народження", half: true, opt: true };
   const APP = { k: "app", t: "date", l: "Дата заяви", half: true };
-  const PAR = { k: "par", nm: true, l: "Хто подав заяву", ph: "Прізвище, ім'я, по батькові", half: true, opt: true, tip: "порожньо — «одного з батьків»" };
+  const PAR = { k: "par", pick: "par", nm: true, l: "Хто подав заяву", ph: "Прізвище, ім'я, по батькові", half: true, opt: true, tip: "порожньо — «одного з батьків»" };
   const control = (C) => ({ k: "ctl", t: "select", l: "Контроль за виконанням", opts: [["self", "залишає за собою директор"], ...C.deps.map((d) => [d.name, V.short(d.name) + ", " + d.post]), ["none", "без такого пункту"]] });
   const CHK_T = { k: "tch", t: "chk", l: "Пункт для класного керівника" }, CHK_S = { k: "sec", t: "chk", l: "Пункт для секретаря" };
   const person = (C, name) => ({ name: name || "", post: name ? C.postOf(name) : "" });
@@ -208,7 +242,7 @@
         { k: "from", t: "date", l: "З якого дня", half: true }, ...(L.open ? [{ k: "to", t: "date", l: "По який день", half: true }] : [{ k: "to", t: "date", l: "По який день", half: true, auto: leaveEnd(r.from, leaveDays(r), r.ext) }]),
         APP, ...(hol.length ? [{ k: "ext", t: "chk", l: `Подовжити на святкові дні: ${hol.map((d) => dmy(d).slice(0, 5)).join(", ")}`, tip: "під час воєнного стану святкові дні відпустку не подовжують" }] : []),
         ...(L.per ? [{ k: "pf", t: "date", l: "За період роботи: з", half: true }, { k: "pt", t: "date", l: "по", half: true, auto: isDate(r.pf) ? addDays(addYears(r.pf, 1), -1) : "" }] : []),
-        ...(L.year ? [{ k: "yr", l: "За який рік", half: true, auto: isDate(r.from) ? r.from.slice(0, 4) : "" }] : [])];
+        ...(L.year ? [{ k: "yr", l: "За який рік", half: true, fresh: true, auto: isDate(r.from) ? r.from.slice(0, 4) : "" }] : [])];
     } }],
     make: (f, C) => {
       const rows = who(f), gs = uniq(rows.map((r) => (LEAVES[r.kind] || LEAVES.main).g || "v")), tips = [];
@@ -240,7 +274,7 @@
 
   T.push({ id: "hire", g: "k", name: "Прийняття на роботу", hint: "Основна робота або сумісництво",
     init: () => ({ who: [{ name: "", post: "" }], from: "", work: "main", load: "", term: "", test: "", app: "" }),
-    fields: () => [{ k: "who", t: "rows", one: true, l: "Працівник", cols: () => [Object.assign({}, PERSON, { t: "text", ph: "Прізвище Ім'я По батькові" }), POST] }, { k: "from", t: "date", l: "З якого дня", half: true }, { k: "work", t: "select", l: "Робота", half: true, opts: [["main", "основна"], ["part", "за сумісництвом"]] },
+    fields: () => [{ k: "who", t: "rows", one: true, l: "Працівник", cols: () => [Object.assign({}, PERSON, { fresh: true, ph: "Прізвище Ім'я По батькові" }), POST] }, { k: "from", t: "date", l: "З якого дня", half: true }, { k: "work", t: "select", l: "Робота", half: true, opts: [["main", "основна"], ["part", "за сумісництвом"]] },
       { k: "load", l: "Обсяг роботи: з…", ph: "педагогічним навантаженням 18 годин на тиждень" }, { k: "term", l: "Якщо не постійно", ph: "до 31.05.2027 або на час відпустки Лісової О. П.", opt: true }, { k: "test", l: "Випробування", ph: "2 місяці", half: true, opt: true, tip: "порожньо — без випробування" }, APP],
     make: (f, C) => {
       const r = who(f)[0];
@@ -256,7 +290,7 @@
   };
   T.push({ id: "fire", g: "k", name: "Звільнення",
     init: () => ({ who: [{ name: "", post: "" }], from: "", why: "own", whyText: "", comp: "", app: "" }),
-    fields: (f) => [{ k: "who", t: "rows", one: true, l: "Працівник", cols: () => [PERSON, POST] }, { k: "from", t: "date", l: "Останній робочий день", half: true }, APP, { k: "why", t: "select", l: "Причина", opts: Object.entries(FIRE).map(([k, x]) => [k, x.l]) },
+    fields: (f) => [{ k: "who", t: "rows", one: true, l: "Працівник", cols: () => [Object.assign({}, PERSON, { former: true }), POST] }, { k: "from", t: "date", l: "Останній робочий день", half: true }, APP, { k: "why", t: "select", l: "Причина", opts: Object.entries(FIRE).map(([k, x]) => [k, x.l]) },
       ...(f.why === "other" ? [{ k: "whyText", l: "Причина і стаття закону", ph: "у зв'язку з…, стаття … КЗпП України" }] : []), { k: "comp", t: "num", l: "Компенсація: днів невикористаної відпустки", opt: true, tip: "порожньо — без цього пункту" }],
     make: (f, C) => {
       const r = who(f)[0], n = Number(f.comp);
@@ -265,7 +299,7 @@
     } });
   T.push({ id: "move", g: "k", name: "Переведення", hint: "На іншу посаду в ліцеї",
     init: () => ({ who: [{ name: "", post: "" }], post: "", from: "", term: "", app: "" }),
-    fields: () => [{ k: "who", t: "rows", one: true, l: "Працівник", cols: () => [PERSON, Object.assign({}, POST, { l: "Теперішня посада" })] }, { k: "post", l: "Нова посада", ph: "вчитель початкових класів" }, { k: "from", t: "date", l: "З якого дня", half: true }, APP, { k: "term", l: "Якщо не постійно", ph: "до 31.05.2027", opt: true }],
+    fields: () => [{ k: "who", t: "rows", one: true, l: "Працівник", cols: () => [PERSON, Object.assign({}, POST, { l: "Теперішня посада" })] }, { k: "post", pick: "posts", l: "Нова посада", ph: "вчитель початкових класів" }, { k: "from", t: "date", l: "З якого дня", half: true }, APP, { k: "term", l: "Якщо не постійно", ph: "до 31.05.2027", opt: true }],
     make: (f, C) => { const r = who(f)[0]; return { title: `Про переведення ${C.s(r.name, "r")}`, ack: named(f), body: ["ПЕРЕВЕСТИ:", END(`${nm(r, C, "z")}, на посаду ${C.p(f.post, "r")} з ${dmy(f.from)}${f.term ? ` ${text(f.term)}` : ""}`), END(`Підстава: заява ${C.s(r.name, "r")} від ${dmy(f.app)}`)] }; } });
   T.push({ id: "extra", g: "k", name: "Доплата", hint: "Доплати й надбавки одному чи кільком працівникам",
     init: () => ({ who: [{ name: "", post: "", why: "", pct: "" }], from: "", to: "", base: "" }),
@@ -279,7 +313,7 @@
       body: ["ВИПЛАТИТИ:", ...each(who(f), (r) => `${nm(r, C, "d")}, допомогу на оздоровлення в розмірі місячного посадового окладу (ставки заробітної плати) у зв'язку з наданням щорічної відпустки з ${dmy(r.from)}`), "Підстава: стаття 57 Закону України «Про освіту», накази про надання відпусток."] }) });
   T.push({ id: "acting", g: "k", name: "Виконання обов'язків", hint: "За директора чи іншого працівника, поки його немає",
     init: () => ({ who: [{ name: "", post: "" }], duty: "директора ліцею", why: "", from: "", to: "", pay: "", base: "" }),
-    fields: () => [{ k: "who", t: "rows", one: true, l: "На кого", cols: () => [PERSON, POST] }, { k: "duty", l: "Чиї обов'язки", ph: "директора ліцею" }, { k: "why", l: "На час…", ph: "щорічної відпустки Лісової О. П." }, { k: "from", t: "date", l: "З якого дня", half: true }, { k: "to", t: "date", l: "По який день", half: true }, { k: "pay", l: "Доплата", ph: "у розмірі різниці в посадових окладах", opt: true }, { k: "base", l: "Підстава", ph: "наказ про відпустку від 01.06.2027 № 12-в", opt: true }],
+    fields: () => [{ k: "who", t: "rows", one: true, l: "На кого", cols: () => [PERSON, POST] }, { k: "duty", pick: "duty", l: "Чиї обов'язки", ph: "директора ліцею" }, { k: "why", pick: "why", l: "На час…", ph: "щорічної відпустки Лісової О. П." }, { k: "from", t: "date", l: "З якого дня", half: true }, { k: "to", t: "date", l: "По який день", half: true }, { k: "pay", l: "Доплата", ph: "у розмірі різниці в посадових окладах", opt: true }, { k: "base", l: "Підстава", ph: "наказ про відпустку від 01.06.2027 № 12-в", opt: true }],
     make: (f, C) => { const r = who(f)[0]; return { title: `Про покладання обов'язків на ${C.s(r.name, "z")}`, ack: named(f), body: ["ПОКЛАСТИ:", END(`на ${nm(r, C, "z")}, виконання обов'язків ${text(f.duty)} на час ${text(f.why)} з ${dmy(f.from)} по ${dmy(f.to)}${f.pay ? ` з доплатою ${text(f.pay)}` : ""}`), f.base ? END(`Підстава: ${text(f.base)}`) : ""].filter(Boolean) }; } });
   T.push({ id: "thanks", g: "k", name: "Подяка", hint: "Подяка чи грамота працівникам",
     init: () => ({ who: [{ name: "", post: "" }], kind: "thanks", why: "", base: "" }),
@@ -298,7 +332,7 @@
   // ---------- рух учнів ----------
   T.push({ id: "in", g: "u", name: "Зарахування", hint: "Одного чи кількох учнів",
     init: (C) => ({ who: [{ name: "", cls: "", born: "" }], from: C.today, out: "", par: "", app: "", tch: true, sec: true, ctl: dep(C, /навчально/) }),
-    fields: (f, C) => [{ k: "who", t: "rows", l: "Учень", add: "Ще один учень", copy: ["cls"], cols: () => [KID, CLS, BORN] }, { k: "from", t: "date", l: "Зарахувати з", half: true }, APP, PAR, { k: "out", l: "Звідки прибув: з…", ph: "назва попереднього закладу", half: true, opt: true }, CHK_T, CHK_S, control(C)],
+    fields: (f, C) => [{ k: "who", t: "rows", l: "Учень", add: "Ще один учень", copy: ["cls"], cols: () => [Object.assign({}, KID, { fresh: true }), CLS, BORN] }, { k: "from", t: "date", l: "Зарахувати з", half: true }, APP, PAR, { k: "out", l: "Звідки прибув: з…", ph: "назва попереднього закладу", half: true, opt: true }, CHK_T, CHK_S, control(C)],
     make: (f, C) => {
       const rows = who(f), one = rows.length === 1, r = rows[0], t = C.teacher(r.cls);
       const from = f.out ? `, ${one ? (C.fem(r.name) ? "переведену" : "переведеного") : "переведених"} з ${text(f.out)}` : "";
@@ -323,7 +357,7 @@
           f.tch && toTeachers(C, rows.map((x) => x.cls), "зробити запис про вибуття в класному журналі"), f.sec && toSecretary(C, `передати ${one ? "особову справу" : "особові справи"} в установленому порядку, внести зміни до алфавітної книги й АІКОМ`), controlLine(f, C)]),
         resp: [f.tch && t, f.sec && C.sec && C.sec.name], ctl: controlName(f, C) };
     } });
-  const protocol = [{ k: "pn", l: "Протокол педради №", half: true }, { k: "pd", t: "date", l: "від", half: true }];
+  const protocol = [{ k: "pn", l: "Протокол педради №", half: true, fresh: true }, { k: "pd", t: "date", l: "від", half: true }];
   T.push({ id: "next", g: "u", name: "До наступного класу", hint: "Переведення всіх класів наприкінці навчального року",
     init: (C) => ({ pn: "", pd: "", from: "", tch: true, sec: true, ctl: dep(C, /навчально/) }),
     fields: (f, C) => [...protocol, { k: "from", t: "date", l: "Перевести з", half: true, tip: "класи й кількість учнів — із сайту, їх можна поправити на аркуші" }, CHK_T, CHK_S, control(C)],
@@ -339,8 +373,8 @@
   T.push({ id: "grad", g: "u", name: "Випуск 9 і 11 класів", hint: "Здобули базову чи повну загальну середню освіту",
     init: (C) => ({ gr: "9", pn: "", pd: "", from: "", names: "", ten: "", sec: true, ctl: dep(C, /навчально/) }),
     fields: (f, C) => [{ k: "gr", t: "select", l: "Випуск", opts: [["9", "9 клас — базова середня освіта"], ["11", "11 клас — повна загальна середня освіта"]] }, ...protocol, ...(f.gr === "11" ? [{ k: "from", t: "date", l: "Дата випуску", half: true }] : []),
-      { k: "names", t: "area", l: "Випускники, кожен з нового рядка", ph: "Лісова Олена Петрівна", opt: true, tip: "порожньо — «згідно зі списком (додається)»", fill: "pupils" },
-      ...(f.gr === "11" ? [] : [{ k: "ten", t: "area", l: "Переходять до 10 класу ліцею, кожен з нового рядка", ph: "Лісова Олена Петрівна", opt: true, tip: "порожньо — без пункту про 10 клас", fill: "pupils" }, ...(lines(f.ten).length ? [{ k: "from", t: "date", l: "Перевести до 10 класу з", half: true }] : [])]), CHK_S, control(C)],
+      { k: "names", t: "area", l: "Випускники, кожен з нового рядка", ph: "Лісова Олена Петрівна", opt: true, tip: "порожньо — «згідно зі списком (додається)»", pick: "kids", fill: "pupils" },
+      ...(f.gr === "11" ? [] : [{ k: "ten", t: "area", l: "Переходять до 10 класу ліцею, кожен з нового рядка", ph: "Лісова Олена Петрівна", opt: true, tip: "порожньо — без пункту про 10 клас", pick: "kids", fill: "pupils" }, ...(lines(f.ten).length ? [{ k: "from", t: "date", l: "Перевести до 10 класу з", half: true }] : [])]), CHK_S, control(C)],
     make: (f, C) => {
       const full = f.gr === "11", list = C.classes.filter((c) => grade(c.name) === Number(f.gr)).sort((a, b) => byClass(a.name, b.name)), names = lines(f.names).map(V.proper), ten = full ? [] : lines(f.ten).map(V.proper), n = names.length || list.reduce((s, c) => s + (Number(c.students) || 0), 0);
       const which = list.length ? `${list.map((c) => c.name).join(", ")} ${list.length > 1 ? "класів" : "класу"}` : `${f.gr} класу`, edu = full ? "повну загальну середню освіту" : "базову середню освіту", eduR = full ? "повної загальної середньої освіти" : "базової середньої освіти";
@@ -371,7 +405,7 @@
   T.push({ id: "tour", g: "o", name: "Екскурсія", hint: "Поїздка чи екскурсія з учнями",
     init: (C) => ({ to: "", aim: "", from: "", till: "", cls: [], cnt: "", who: [{ name: "", post: "" }], route: "", out: "", back: "", car: "", ctl: dep(C, / виховної/) }),
     fields: (f, C) => [{ k: "to", l: "Куди: до…", ph: "м. Мукачева, замку «Паланок»" }, { k: "aim", l: "Мета: для…", ph: "ознайомлення з історією краю" }, { k: "from", t: "date", l: "Виїзд", half: true }, { k: "till", t: "date", l: "Повернення", half: true, auto: f.from }, { k: "cls", t: "classes", l: "Класи" }, { k: "cnt", t: "num", l: "Скільки учнів", half: true, auto: String(C.classes.filter((c) => (f.cls || []).includes(c.name)).reduce((s, c) => s + (Number(c.students) || 0), 0) || "") },
-      { k: "who", t: "rows", l: "Керівник групи", more: "Заступник керівника", add: "Додати заступника", cols: () => [PERSON, POST] }, { k: "route", l: "Маршрут", ph: "с. Кушниця — м. Мукачево — с. Кушниця" }, { k: "out", l: "Виїзд о", ph: "08:00", half: true }, { k: "back", l: "Повернення о", ph: "18:00", half: true }, { k: "car", l: "Транспорт", ph: "шкільний автобус", opt: true }, control(C)],
+      { k: "who", t: "rows", l: "Керівник групи", more: "Заступник керівника", add: "Додати заступника", cols: () => [PERSON, POST] }, { k: "route", l: "Маршрут", ph: "с. Кушниця — м. Мукачево — с. Кушниця" }, { k: "out", l: "Виїзд о", ph: "08:00", half: true, fresh: true }, { k: "back", l: "Повернення о", ph: "18:00", half: true, fresh: true }, { k: "car", l: "Транспорт", ph: "шкільний автобус", opt: true }, control(C)],
     make: (f, C) => {
       const rows = who(f), lead = rows[0], till = f.till || f.from, sum = Number(f.cnt) || C.classes.filter((c) => (f.cls || []).includes(c.name)).reduce((s, c) => s + (Number(c.students) || 0), 0);
       const kids = `для учнів ${(f.cls || []).length ? `${f.cls.join(", ")} ${f.cls.length > 1 ? "класів" : "класу"}` : `${GAP} класу`}${sum ? ` (${count(sum, "учень", "учні", "учнів")})` : ""}`;
@@ -462,13 +496,13 @@
       make: (r, f, C, d) => ({ what: `для НМТ ${endYear(d)}`, body: [`Видана ${C.n(r.name, "d")} про те, що ${he(C, r.name)} у ${endYear(d)} році завершує здобуття повної загальної середньої освіти в ${C.S.loc}.`, "Довідка видана для подання до регіонального центру оцінювання якості освіти для реєстрації для участі в національному мультипредметному тесті."] }) },
     { id: "enrol", name: "Про зарахування", hint: "Для закладу, з якого учень переходить", to: "до закладу освіти за попереднім місцем навчання",
       tips: ["Між школами учнів переводять через АІКОМ (наказ МОН від 20.05.2024 № 714), тож зазвичай ця довідка не потрібна. Видавайте її, якщо просять: наприклад, для коледжу чи закладу за кордоном."], init: (C) => ({ who: [{ name: "", cls: "", born: "" }], done: "yes", from: C.today, ord: "", to: "" }),
-      fields: (f) => [kids, { k: "done", t: "select", l: "Учня…", opts: [["yes", "уже зараховано, є наказ"], ["no", "буде зараховано після подання документів"]] }, ...(f.done === "no" ? [] : [{ k: "from", t: "date", l: "Зараховано з", half: true }, { k: "ord", l: "Наказ", ph: "від 11.01.2027 № 5-у", half: true }]), Object.assign({}, TOF, { tip: "порожньо — «до закладу освіти за попереднім місцем навчання»" })],
+      fields: (f) => [kids, { k: "done", t: "select", l: "Учня…", opts: [["yes", "уже зараховано, є наказ"], ["no", "буде зараховано після подання документів"]] }, ...(f.done === "no" ? [] : [{ k: "from", t: "date", l: "Зараховано з", half: true }, { k: "ord", pick: "ref:in", l: "Наказ", ph: "від 11.01.2027 № 5-у", half: true }]), Object.assign({}, TOF, { tip: "порожньо — «до закладу освіти за попереднім місцем навчання»" })],
       make: (r, f, C) => ({ what: `про зарахування до ${cls(r.cls)}`, body: [`${issued(r, C)} про те, що ${f.done === "no" ? `${he(C, r.name)} буде ${C.fem(r.name) ? "зарахована" : "зарахований"} до ${cls(r.cls)} ${C.S.gen} після подання документів про переведення` : `${C.fem(r.name) ? "її" : "його"} зараховано до ${cls(r.cls)} ${C.S.gen} з ${dmy(f.from)} (наказ ${text(f.ord)})`}.`, to(f, certKind("enrol").to)] }) },
     { id: "past", name: "Про навчання раніше", hint: "Колишнім учням, випускникам", init: () => ({ who: [{ name: "", born: "" }], from: "", till: "", done: "full", base: "алфавітна книга", to: "" }),
-      fields: () => [{ k: "who", t: "rows", one: true, l: "Кому", cols: () => [Object.assign({}, PERSON, { t: "text", ph: "Прізвище Ім'я По батькові" }), BORN] }, { k: "from", t: "date", l: "Навчання з", half: true }, { k: "till", t: "date", l: "по", half: true }, { k: "done", t: "select", l: "Освіта", opts: [["full", "здобуто повну загальну середню"], ["base", "здобуто базову середню"], ["none", "навчання не завершено в ліцеї"]] }, { k: "base", l: "Підстава", ph: "алфавітна книга, наказ від 01.09.2010 № 5" }, TOF],
+      fields: () => [{ k: "who", t: "rows", one: true, l: "Кому", cols: () => [Object.assign({}, PERSON, { t: "text", pick: "past", ph: "Прізвище Ім'я По батькові" }), BORN] }, { k: "from", t: "date", l: "Навчання з", half: true }, { k: "till", t: "date", l: "по", half: true }, { k: "done", t: "select", l: "Освіта", opts: [["full", "здобуто повну загальну середню"], ["base", "здобуто базову середню"], ["none", "навчання не завершено в ліцеї"]] }, { k: "base", l: "Підстава", ph: "алфавітна книга, наказ від 01.09.2010 № 5" }, TOF],
       make: (r, f, C) => { const w = C.fem(r.name); return { what: "про навчання в минулі роки", body: [`${issued(r, C)} про те, що ${he(C, r.name)} ${w ? "навчалася" : "навчався"} в ${C.S.loc} з ${dmy(f.from)} по ${dmy(f.till)}${f.done === "none" ? "" : ` та ${w ? "здобула" : "здобув"} ${f.done === "base" ? "базову" : "повну загальну"} середню освіту`}.`, END(`Підстава: ${text(f.base)}`), to(f)] }; } },
     { id: "work", name: "З місця роботи", hint: "Працівникам ліцею", init: () => ({ who: [{ name: "", post: "" }], now: "yes", from: "", till: "", ord: "", to: "" }),
-      fields: (f) => [{ k: "who", t: "rows", one: true, l: "Працівник", cols: () => [PERSON, POST] }, { k: "now", t: "select", l: "Працівник…", half: true, opts: [["yes", "працює зараз"], ["no", "працював раніше"]] }, { k: "from", t: "date", l: "Працює з", half: true }, ...(f.now === "no" ? [{ k: "till", t: "date", l: "по", half: true }] : []), { k: "ord", l: "Наказ про прийняття", ph: "від 31.08.2015 № 25-к", opt: true }, TOF],
+      fields: (f) => [{ k: "who", t: "rows", one: true, l: "Працівник", cols: () => [Object.assign({}, PERSON, { former: true, fresh: f.now === "no" }), POST] }, { k: "now", t: "select", l: "Працівник…", half: true, opts: [["yes", "працює зараз"], ["no", "працював раніше"]] }, { k: "from", t: "date", l: "Працює з", half: true }, ...(f.now === "no" ? [{ k: "till", t: "date", l: "по", half: true }] : []), { k: "ord", pick: "ref:hire", l: "Наказ про прийняття", ph: "від 31.08.2015 № 25-к", opt: true }, TOF],
       make: (r, f, C) => ({ what: "з місця роботи", body: [`Видана ${C.n(r.name, "d")} про те, що ${he(C, r.name)} ${f.now === "no" ? (C.fem(r.name) ? "працювала" : "працював") : "дійсно працює"} в ${C.S.loc} на посаді ${C.p(r.post, "r")} з ${dmy(f.from)}${f.now === "no" ? ` по ${dmy(f.till)}` : ""}${f.ord ? ` (наказ про прийняття на роботу ${text(f.ord)})` : ""}.`, to(f)] }) },
     { id: "free", name: "Інша", hint: "Свій текст", init: () => ({ who: [{ name: "" }], what: "", to: "" }),
       fields: () => [{ k: "who", t: "rows", one: true, l: "Кому", cols: () => [Object.assign({}, PERSON, { t: "any" })] }, { k: "what", l: "Про що довідка", ph: "про склад сім'ї в особовій справі", tip: "для журналу" }, TOF],
@@ -506,12 +540,18 @@
     return Object.assign(o, { sign, tips: m.tips || [] });
   }
   const hasGaps = (o) => /_{4,}/.test(`${o.title || ""}\n${o.body || ""}`);
-  const index = (r) => `${r.px ? `${r.px}/` : ""}${r.n}${r.sx || ""}`;             // «15-к», довідка — «15» або «02-04/15»
+  // «15-к», довідка — «15» або «02-04/15», вхідний лист — «89/02-04», вихідний — «02-04/176», звернення — «Д-401»
+  const index = (r) => {
+    const b = mail(r.g), n = `${r.n}${r.sx || ""}`;
+    if (!b) return `${r.px ? `${r.px}/` : ""}${n}`;
+    if (b.id === "cit") return `${r.lt ? `${r.lt}-` : ""}${n}`;
+    return !r.ix ? n : b.first ? `${r.ix}/${n}` : `${n}/${r.ix}`;
+  };
   const year = (r) => (isDate(r.date) ? Number(r.date.slice(0, 4)) : 0);
 
   // ---------- журнал ----------
-  const LISTS = ["orders", "certs", "drafts", "pupils"];
-  const empty = () => ({ format: FORMAT, version: VERSION, rev: 0, saved: 0, settings: {}, orders: [], certs: [], drafts: [], pupils: [], gone: {} });
+  const LISTS = ["orders", "certs", "letters", "drafts", "pupils"];
+  const empty = () => ({ format: FORMAT, version: VERSION, rev: 0, saved: 0, settings: {}, orders: [], certs: [], letters: [], drafts: [], pupils: [], gone: {} });
   function normalize(x) {
     const J = Object.assign(empty(), x && typeof x === "object" && !Array.isArray(x) ? x : {});
     const obj = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
@@ -521,6 +561,7 @@
     }
     for (const k of ["orders", "certs"]) J[k] = J[k].map((r) => Object.assign({}, r, { n: Number(r.n) || 0, y: Number(r.y) || year(r), sx: String(r.sx || "") }, r.px == null ? {} : { px: String(r.px) }));
     for (const k of ["orders", "certs", "drafts"]) J[k] = J[k].map((r) => (r.f === obj(r.f) && (!r.ack || Array.isArray(r.ack)) ? r : Object.assign({}, r, { f: obj(r.f), ack: Array.isArray(r.ack) ? r.ack : [] })));
+    J.letters = J.letters.map((r) => Object.assign({}, r, { n: Number(r.n) || 0, y: Number(r.y) || year(r), sx: String(r.sx || ""), ix: String(r.ix || ""), f: obj(r.f), ref: obj(r.ref), done: r.done ? obj(r.done) : null }));
     J.settings = obj(J.settings);
     J.gone = obj(J.gone);
     J.format = FORMAT;
@@ -552,7 +593,8 @@
   const same = (a, b) => JSON.stringify([a.settings, ...LISTS.map((k) => a[k].slice().sort((x, y) => (x.id < y.id ? -1 : 1))), a.gone]) === JSON.stringify([b.settings, ...LISTS.map((k) => b[k].slice().sort((x, y) => (x.id < y.id ? -1 : 1))), b.gone]);
   const put = (J, k, r, at) => { const rec = Object.assign({}, r, { at }), i = J[k].findIndex((x) => x.id === r.id), list = J[k].slice(); if (i < 0) list.push(rec); else list[i] = rec; return Object.assign({}, J, { [k]: list }); };
   const drop = (J, k, id, at) => Object.assign({}, J, { [k]: J[k].filter((x) => x.id !== id), gone: Object.assign({}, J.gone, { [`${k}:${id}`]: at }) });
-  const inBook = (J, g, y) => (g === "cert" ? J.certs : J.orders).filter((r) => r.n > 0 && r.y === y && (g === "cert" || r.g === g));
+  const listOf = (g) => (g === "cert" ? "certs" : mail(g) ? "letters" : "orders");
+  const inBook = (J, g, y) => J[listOf(g)].filter((r) => r.n > 0 && r.y === y && (g === "cert" || r.g === g));
   const nextNumber = (J, g, y) => inBook(J, g, y).reduce((m, r) => Math.max(m, r.n), 0) + 1;
   // запис до журналу: J → { J, recs }. Номер — наступний у групі або вказаний; кожному, для кого довідка, — окремий запис
   function register(J, d, C, at, n) {
@@ -566,17 +608,17 @@
         const m = k ? k.make(r, o.f, C, o.date) : { body: [], what: "" }, f = Object.assign({}, o.f, { who: [r] });
         recs.push(Object.assign({ id: recs.length ? newId() : o.id }, base, { n: num++, px: C.S.cpx || "", sx: C.S.csx || "", f, body: o.man && rows.length === 1 ? o.body : m.body.filter(Boolean).join("\n"), man: o.man && rows.length === 1, who: r.name || "", cls: r.cls || "", what: m.what }));
       }
-    } else recs.push(Object.assign({ id: o.id }, base, { g: o.g, gm: o.gm, n: num, sx: letter(C.S, o.g), f: o.f, title: o.title, ack: o.ack, ctl: o.ctl, resp: o.resp }));
+    } else recs.push(Object.assign({ id: o.id }, base, { g: o.g, gm: o.gm, n: num, sx: letter(C.S, o.g), f: o.f, title: o.title, ack: o.ack, ctl: o.ctl, resp: o.resp }, o.re ? { re: o.re } : {}));
     let out = J.drafts.some((x) => x.id === d.id) ? drop(J, "drafts", d.id, at) : J;
     for (const r of recs) out = put(out, cert ? "certs" : "orders", r, at);
     return { J: out, recs };
   }
   // на що звернути увагу в журналі: однакові номери, дата раніша, ніж у попереднього номера, пропущені номери
   function issues(J, g, y) {
-    const list = inBook(J, g, y).slice().sort((a, b) => a.n - b.n), out = [];
+    const list = inBook(J, g, y).slice().sort((a, b) => a.n - b.n), out = [], twin = (a, b) => (mail(g) ? a.n === b.n && a.sx === b.sx : index(a) === index(b)); // у листа справа в номері може бути інша, а порядковий номер — той самий
     for (let i = 1; i < list.length; i++) {
       const a = list[i - 1], b = list[i];
-      if (index(a) === index(b)) out.push({ id: b.id, kind: "same", text: `Номер ${index(b)} використано двічі` });
+      if (twin(a, b)) out.push({ id: b.id, kind: "same", text: index(a) === index(b) ? `Номер ${index(b)} використано двічі` : `Однаковий порядковий номер: ${index(a)} і ${index(b)}` });
       else if (b.date < a.date) out.push({ id: b.id, kind: "date", text: `№ ${index(b)} від ${dmy(b.date)} — раніше, ніж № ${index(a)} від ${dmy(a.date)}` });
       if (b.n > a.n + 1) out.push({ id: b.id, kind: "gap", text: `Немає № ${index({ px: b.px, sx: b.sx, n: b.n === a.n + 2 ? a.n + 1 : `${a.n + 1}–${b.n - 1}` })}` });
     }
@@ -589,7 +631,7 @@
     const w = plain(query).replace(/№/g, " ").trim().split(/\s+/).filter(Boolean);
     if (!w.length) return list;
     return list.filter((r) => {
-      const main = plain([index(r), r.title, r.who, r.cls, r.what, r.resp, r.ctl, r.note].join(" ")), rest = plain([dmy(r.date), r.body, (r.ack || []).join(" ")].join(" "));
+      const main = plain([index(r), r.title, r.who, r.cls, r.what, r.resp, r.ctl, r.note, (r.ref || {}).n, r.to, r.ex, r.via].join(" ")), rest = plain([dmy(r.date), r.body, (r.ack || []).join(" "), r.addr, isDate((r.ref || {}).d) ? dmy(r.ref.d) : ""].join(" "));
       return w.every((x) => (/^\d{1,3}$/.test(x) ? new RegExp(`(^|\\D)${x}(\\D|$)`).test(main) : main.includes(x) || rest.includes(x)));
     });
   }
@@ -710,27 +752,60 @@
   // реєстраційний журнал наказів: графи — з додатка 4 до Інструкції № 676
   const BOOK = ["Реєстраційний індекс (номер) наказу", "Дата наказу", "Заголовок наказу", "Прізвище, ініціали працівника, на якого покладений контроль за виконанням наказу", "Прізвище, ініціали відповідальної особи (відповідальних осіб)", "Примітки"];
   const CBOOK = ["№", "Дата", "Кому видано", "Клас або посада", "Зміст довідки", "Куди подають", "Підпис про отримання", "Примітки"];
-  const bookRows = (J, g, y) => inBook(J, g, y).slice().sort((a, b) => a.n - b.n || (a.date < b.date ? -1 : 1)).map((r) => (g === "cert" ? [index(r), dmy(r.date), r.who || "", r.cls ? cls(r.cls) : ((r.f && r.f.who && r.f.who[0]) || {}).post || "", r.what || "", (r.f && r.f.to) || (certKind(r.tpl) || {}).to || (certKind(r.tpl) ? TO[0] : ""), "", noteOf(r)] : [index(r), dmy(r.date), r.title || "", r.ctl || "", r.resp || "", noteOf(r)]));
-  const bookTitle = (g, y) => (g === "cert" ? `Журнал реєстрації довідок, ${y} рік` : `Журнал реєстрації наказів ${group(g).full}, ${y} рік`);
-  function docBook(J, g, y, S) {
-    const rows = bookRows(J, g, y), cert = g === "cert";
-    return { title: bookTitle(g, y), landscape: true, blocks: [
-      { type: "p", text: lines(S.head).join(" "), align: "center", size: 11 }, { type: "p", text: bookTitle(g, y), bold: true, align: "center", size: 14, before: 6, after: 8 },
-      { type: "table", widths: cert ? [9, 9, 21, 13, 17, 16, 10, 11] : [11, 9, 36, 16, 16, 14], head: cert ? CBOOK : BOOK, align: cert ? ["center", "center"] : ["center", "center"], size: 10, rows: rows.length ? rows.map((r) => r.map(nb)) : [(cert ? CBOOK : BOOK).map(() => "")] }] };
+  const bookHead = (g) => (g === "cert" ? CBOOK : mail(g) ? mail(g).head : BOOK);
+  const ordered = (J, g, y) => inBook(J, g, y).slice().sort((a, b) => a.n - b.n || (a.date < b.date ? -1 : 1));
+  const bookRows = (J, g, y) => ordered(J, g, y).map((r) => (mail(g) ? mailRow(J, r) : g === "cert" ? [index(r), dmy(r.date), r.who || "", r.cls ? cls(r.cls) : ((r.f && r.f.who && r.f.who[0]) || {}).post || "", r.what || "", (r.f && r.f.to) || (certKind(r.tpl) || {}).to || (certKind(r.tpl) ? TO[0] : ""), "", noteOf(r)] : [index(r), dmy(r.date), r.title || "", r.ctl || "", r.resp || "", noteOf(r)]));
+
+  // ---------- рядки журналів листів ----------
+  const isPerson = (x) => { const w = String(x || "").trim().split(/\s+/); return w.length === 3 && V.isPatr(w[2]); };   // прізвище, ім'я й по батькові, а не назва установи з трьох слів
+  const names = (s) => String(s || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).map((x) => (isPerson(x) ? V.short(x) : x)).join(", "); // «Лісова Олена Петрівна» → «Лісова О. П.»
+  // про що документ: внутрішній — разом з автором («Заява Лісової О. П. про відпустку»), звернення — разом із видом
+  function subject(r) {
+    const t = String(r.title || r.what || "").trim(), k = mailKind(r.g);
+    if (k === "own") return [V.cap(r.tp || "документ"), isPerson(r.who) ? V.short(r.who, "r") : r.who ? `(${r.who})` : "", V.lowFirst(t)].filter(Boolean).join(" ");
+    if (k === "cit" && r.tp && !/^запит/.test(r.tp)) return `${V.cap(r.tp)}: ${V.lowFirst(t)}`; // «Скарга: про харчування»
+    return V.cap(t);
   }
-  // книга Excel: аркуш на кожну групу, у якій є накази цього року, і довідки
+  const refText = (r) => { const x = r.ref || {}; return [x.n ? `№ ${x.n}` : "", isDate(x.d) ? `від ${dmy(x.d)}` : ""].filter(Boolean).join(" "); }; // їхній номер і дата
+  // чим закінчилося: лист-відповідь, наказ або вписане секретарем
+  function doneText(J, r) {
+    if (!r.done) return "";
+    const by = (k) => r.done.id && J[k].find((x) => x.id === r.done.id), a = by("letters"), o = a || by("orders");
+    return [o ? `${a ? "відповідь" : "наказ"} № ${index(o)} від ${dmy(o.date)}` : "", r.done.text || "", !o && isDate(r.done.date) ? dmy(r.done.date) : ""].filter(Boolean).join(", ");
+  }
+  function mailRow(J, r) {
+    const k = mailKind(r.g), when = `${dmy(r.date)}\n№ ${index(r)}`, dueT = isDate(r.due) ? `до ${dmy(r.due)}` : "", to = [names(r.to), dueT].filter(Boolean).join("\n"), done = [doneText(J, r), noteOf(r)].filter(Boolean).join("; "), who = (list) => list.filter(Boolean).join("\n");
+    if (k === "out") return [when, who([r.who, r.addr]), subject(r), [r.sign && r.sign.n ? V.short(r.sign.n) : "", names(r.ex)].filter(Boolean).join("\n"), noteOf(r)];
+    if (k === "own") return [when, subject(r), to, "", done];
+    if (k === "cit") return [when, who([r.who, r.addr]), r.via || "від заявника", subject(r), to, doneText(J, r), noteOf(r)];
+    if (k === "req") return [when, who([r.who, r.addr]), subject(r), to, doneText(J, r), noteOf(r)];
+    return [when, who([r.who, r.addr, refText(r)]), subject(r), to, "", done];
+  }
+  // для Excel — одна форма на всі журнали листів, кожне значення у своїй графі: зручно сортувати й відбирати
+  const XHEAD = ["Індекс", "Дата", "Від кого чи кому", "Їхній індекс", "Їхня дата", "Про що", "Виконавець", "Строк", "Виконано", "Адреса", "Примітка"], XW = [16, 12, 34, 14, 12, 46, 24, 12, 30, 26, 24];
+  const xmailRow = (J, r) => [index(r), dmy(r.date), r.who || "", (r.ref || {}).n || "", isDate((r.ref || {}).d) ? dmy(r.ref.d) : "", subject(r), names(mailKind(r.g) === "out" ? r.ex : r.to), isDate(r.due) ? dmy(r.due) : "", doneText(J, r), r.addr || "", [r.via, noteOf(r)].filter(Boolean).join("; ")];
+
+  const bookTitle = (g, y) => (g === "cert" ? `Журнал реєстрації довідок, ${y} рік` : mail(g) ? `Журнал реєстрації ${mail(g).full}, ${y} рік` : `Журнал реєстрації наказів ${group(g).full}, ${y} рік`);
+  function docBook(J, g, y, S) {
+    const rows = bookRows(J, g, y), cert = g === "cert", b = mail(g), head = bookHead(g), our = b && /e$/.test(g) && ourMail(S);
+    return { title: bookTitle(g, y), landscape: true, blocks: [
+      { type: "p", text: lines(S.head).join(" "), align: "center", size: 11 }, { type: "p", text: bookTitle(g, y), bold: true, align: "center", size: 14, before: 6, after: our ? 2 : 8 },
+      ...(our ? [{ type: "p", text: `Електронна адреса закладу: ${our}`, align: "center", size: 11, after: 8 }] : []),
+      { type: "table", widths: b ? b.widths : cert ? [9, 9, 21, 13, 17, 16, 10, 11] : [11, 9, 36, 16, 16, 14], head, align: b ? ["center"] : ["center", "center"], size: 10, rows: rows.length ? rows.map((r) => r.map(nb)) : [head.map(() => "")] }] };
+  }
+  // книга Excel: аркуш на кожну групу, у якій є накази цього року, і довідки; only — лише цей журнал або перелік журналів
   function bookSheets(J, y, only) {
-    const list = (only ? [only] : [...GROUPS.map((g) => g.id), "cert"]).filter((g) => only || inBook(J, g, y).length);
+    const some = Array.isArray(only), list = some ? only : (only ? [only] : [...GROUPS.map((g) => g.id), "cert"]).filter((g) => only || inBook(J, g, y).length);
     return { sheets: (list.length ? list : ["o"]).map((g) => {
-      const head = g === "cert" ? CBOOK : BOOK;
-      return { name: g === "cert" ? "Довідки" : group(g).name, landscape: true, widths: g === "cert" ? [11, 12, 34, 22, 26, 28, 16, 24] : [14, 12, 60, 26, 30, 28], freeze: [3, 0], repeat: [3, 3], merges: [[1, 1, 1, head.length]],
-        rows: [[{ v: bookTitle(g, y), b: true, sz: 14 }], [], head.map((v) => ({ v, b: true, a: "center", f: "E7E7E7", br: true, w: true })), ...bookRows(J, g, y).map((r) => r.map((v) => ({ v, br: true, w: true })))] };
+      const b = mail(g), head = b ? XHEAD : bookHead(g), rows = b ? ordered(J, g, y).map((r) => xmailRow(J, r)) : bookRows(J, g, y);
+      return { name: g === "cert" ? "Довідки" : (b || group(g)).name, landscape: true, widths: b ? XW : g === "cert" ? [11, 12, 34, 22, 26, 28, 16, 24] : [14, 12, 60, 26, 30, 28], freeze: [3, 0], repeat: [3, 3], merges: [[1, 1, 1, head.length]],
+        rows: [[{ v: bookTitle(g, y), b: true, sz: 14 }], [], head.map((v) => ({ v, b: true, a: "center", f: "E7E7E7", br: true, w: true })), ...rows.map((r) => r.map((v) => ({ v, br: true, w: true })))] };
     }) };
   }
   const safe = (s) => String(s || "").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
-  const fileName = (r) => safe(r.kind === "cert" || r.who != null && r.title == null ? `Довідка ${r.n ? index(r) : "проєкт"} ${r.who ? V.short(String(r.who).split(",")[0]) : ""}` : `Наказ ${r.n ? `${index(r)} від ${dmy(r.date)}` : "проєкт"} ${r.title || ""}`).slice(0, 110).replace(/[. ]+$/, "");
+  const fileName = (r) => safe(mail(r.g) ? `Лист ${r.n ? `${index(r)} від ${dmy(r.date)}` : "проєкт"} ${r.title || ""}` : r.kind === "cert" || r.who != null && r.title == null ? `Довідка ${r.n ? index(r) : "проєкт"} ${r.who ? V.short(String(r.who).split(",")[0]) : ""}` : `Наказ ${r.n ? `${index(r)} від ${dmy(r.date)}` : "проєкт"} ${r.title || ""}`).slice(0, 110).replace(/[. ]+$/, "");
 
-  return { FORMAT, VERSION, GAP, GROUPS, DEFAULTS, TEMPLATES: T, CERTS: K, LEAVES, BOOK, CBOOK, TO, MARGINS, V, plural, count, isDate, today, addDays, addYears, days, dmy, words, schoolYear, endYear, easter, holidays, leaveEnd, group, settings, letter,
-    people, grade, nextClass, byClass, context, knownPeople, template, certKind, newId, create, compose, hasGaps, index, year, empty, normalize, check, merge, same, put, drop, inBook, nextNumber, register, issues, sorted, find, noteOf, parsePupils, addPupils, pupilChanges, applyPupils,
-    nb, bodyBlocks, docOrder, docCerts, docBook, bookRows, bookTitle, bookSheets, fileName, lines };
+  return { FORMAT, VERSION, GAP, GROUPS, MAIL, XHEAD, DEFAULTS, TEMPLATES: T, CERTS: K, LEAVES, BOOK, CBOOK, TO, MARGINS, V, plural, count, isDate, today, addDays, addYears, days, dmy, words, schoolYear, endYear, easter, holidays, leaveEnd, group, mail, mailKind, listOf, settings, letter, cases, ourMail, END, text,
+    people, grade, nextClass, byClass, context, history, template, certKind, newId, create, compose, hasGaps, index, year, empty, normalize, check, merge, same, put, drop, inBook, nextNumber, register, issues, sorted, find, noteOf, parsePupils, addPupils, pupilChanges, applyPupils, plain, signOf, pupil, bornText,
+    nb, bodyBlocks, docOrder, docCerts, docBook, bookHead, bookRows, bookTitle, bookSheets, fileName, lines, isPerson, names, subject, refText, doneText };
 });

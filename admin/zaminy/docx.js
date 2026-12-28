@@ -5,7 +5,7 @@
  *
  * build({ landscape, margins: [угорі, праворуч, унизу, ліворуч] у мм (необов'язково), pageNum: true — номери сторінок із другої, угорі посередині, blocks: [
  *   { type: "head", left: [рядки], right: [рядки] }        — дві колонки без рамок (заклад | гриф «ЗАТВЕРДЖУЮ»)
- *   { type: "p", text, bold, size (пт), align: "left|center|right", before, after (пт), first — абзацний відступ, right — відступ праворуч (мм), line — міжрядковий інтервал, brk — з нової сторінки }
+ *   { type: "p", text, bold, size (пт), align: "left|center|right", before, after (пт), first — абзацний відступ, right — відступ праворуч (мм), line — міжрядковий інтервал, brk — з нової сторінки, rule — лінія під абзацом (бланк листа) }
  *   { type: "table", widths: [частки], head: [клітинки] | [[клітинки]] — кілька рядків, rows: [[клітинки]], size (пт), align: [вирівнювання колонок],
  *     pad (мм) — поля клітинок ліворуч і праворуч, va: "center" — посередині рядка, borders: false — без рамок, gap (пт) — відступ над рядками, tight — без порожнього абзацу після таблиці, brk }
  *     клітинка — текст або { t: текст, cs: на скільки колонок, rs: на скільки рядків, sh: заливка «EDEDED», b: жирний, size }; клітинок, які закрито сусідніми, у рядку немає
@@ -60,9 +60,9 @@
   }
   function para(text, o) {
     o = o || {};
-    // порядок — як вимагає схема Word: keepNext, pageBreakBefore, tabs, spacing, ind, jc, rPr (шрифт порожнього абзацу — інакше рядок таблиці вищий)
+    // порядок — як вимагає схема Word: keepNext, pageBreakBefore, pBdr, tabs, spacing, ind, jc, rPr (шрифт порожнього абзацу — інакше рядок таблиці вищий)
     const sz = o.size ? Math.round(o.size * 2) : 0;
-    const ppr = (o.keep ? "<w:keepNext/>" : "") + (o.brk ? "<w:pageBreakBefore/>" : "") + (o.tabs || "") + (o.before || o.after || o.line ? `<w:spacing w:before="${tw(o.before || 0)}" w:after="${tw(o.after || 0)}"${o.line ? ` w:line="${Math.round(o.line * 240)}" w:lineRule="auto"` : ""}/>` : "") +
+    const ppr = (o.keep ? "<w:keepNext/>" : "") + (o.brk ? "<w:pageBreakBefore/>" : "") + (o.rule ? '<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="000000"/></w:pBdr>' : "") + (o.tabs || "") + (o.before || o.after || o.line ? `<w:spacing w:before="${tw(o.before || 0)}" w:after="${tw(o.after || 0)}"${o.line ? ` w:line="${Math.round(o.line * 240)}" w:lineRule="auto"` : ""}/>` : "") +
       (o.first || o.right ? `<w:ind${o.right ? ` w:right="${mm(o.right)}"` : ""}${o.first ? ` w:firstLine="${mm(o.first)}"` : ""}/>` : "") +
       (o.align && o.align !== "left" ? `<w:jc w:val="${o.align === "right" ? "right" : o.align === "center" ? "center" : "both"}"/>` : "") + (sz ? `<w:rPr><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>` : "");
     return `<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ""}${o.raw || runs(text, o)}</w:p>`;

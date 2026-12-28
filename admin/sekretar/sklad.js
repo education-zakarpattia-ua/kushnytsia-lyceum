@@ -131,7 +131,7 @@
       const before = J;
       await change((j) => { const m = M.merge(j, c.data); return M.same(m, j) ? null : m; });
       if (M.same(J, c.data)) await copied();                                     // у копії — усе, що є в журналі
-      return { orders: J.orders.length - before.orders.length, certs: J.certs.length - before.certs.length, pupils: J.pupils.length - before.pupils.length };
+      return Object.fromEntries(["orders", "certs", "letters", "pupils"].map((k) => [k, J[k].length - before[k].length]));
     }
     function persist() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* браузер вирішить сам */ } }
 
