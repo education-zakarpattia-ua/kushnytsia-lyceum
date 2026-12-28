@@ -151,7 +151,7 @@
         ${on ? ready() : s.kind === "viber" ? vbSteps() : tgSteps()}
         ${to().length ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="ntAuto" ${M.auto ? "checked" : ""}> Надсилати заміни одразу після «Зберегти», без запитання</label>` : ""}
         <p id="dlgMsg" class="small" role="status"></p>
-        <p class="help small" style="margin-top:8px">${on && dirty ? "Щоб підключення запам'яталося, збережіть журнал." : `${s.kind === "viber" ? "Маркер" : "Токен"} зберігається в журналі замін, зашифрованому спільним паролем.`}</p>`,
+        <p class="help small" style="margin-top:8px">${on && dirty ? "Щоб підключення запам'яталося, збережіть журнал." : `${s.kind === "viber" ? "Маркер" : "Токен"} зберігається в журналі замін, а він зашифрований.`}</p>`,
       on ? (dirty ? [{ label: "Закрити" }, { label: "Зберегти журнал", cls: "primary", action: () => { A.save(); return false; } }] : [{ label: "Гаразд", cls: "primary" }]) : [{ label: "Закрити" }, { label: "Підключити", cls: "primary", action: () => { connect(); return false; } }], (d) => {
         $$("[data-k]", d).forEach((b) => { b.onclick = () => { if (b.dataset.k === s.kind) return; Object.assign(s, { kind: b.dataset.k, token: "", chats: null, chat: "", sure: "" }); draw(); }; });
         const by = (id, fn) => { const el = $(id, d); if (el) el.onclick = fn; };

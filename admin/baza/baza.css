@@ -1,0 +1,27 @@
+/* Вікна бази ліцею (baza-ui.js) на сторінках «Секретар» і «Робота завуча» */
+.bz { display: grid; gap: 12px; }
+.bz p { margin: 0; }
+.bz h4 { margin: 6px 0 -6px; font-size: 16px; }
+.bz .tip { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.bz > .tip { margin-top: -6px; }
+.bz #bzMsg:empty { display: none; }
+.bz input[type="text"], .bz input[type="password"], .bz input:not([type]) { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; min-height: 40px; font: inherit; font-size: 16px; width: 100%; }
+.bz .field { max-width: 420px; }
+.bz input.bzu { display: none; }
+.bz button.lnk { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.bz button.lnk:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; }
+.bz label.chk { align-items: flex-start; min-height: 0; padding: 4px 0; }
+.bz label.chk input { flex: none; margin-top: 2px; }
+.bzs { display: grid; gap: 4px; justify-items: start; }
+.bzs .tip { margin: -2px 0 0 26px; }
+.bzkey { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; max-width: 460px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); font: 700 20px/1.3 ui-monospace, Consolas, "Courier New", monospace; text-align: center; }
+ul.bzp { list-style: none; margin: 0; padding: 0; max-width: 460px; }
+ul.bzp li { display: flex; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+ul.bzp li:first-child { border-top: 0; }
+ul.bzp .x { margin-left: auto; flex: none; }
+.bza { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.bza .field { flex: 1 1 220px; }
+dialog [data-busy]::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+/* копії журналу завуча за місяцями */
+.bzc { display: grid; gap: 8px; margin-top: 12px; }
+.bzc .btn { justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; white-space: normal; text-align: left; }
