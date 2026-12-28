@@ -153,8 +153,12 @@
       function paste() {
         const t = $("#ltext", dlg).value, g = L.read(t, J, C, $("#ldate", dlg).value || C.today), got = [];
         const put = (id, v, l) => { if (fill(id, v)) got.push(l); };
+        // вставили інший лист поверх попереднього: вписане з попереднього прибираємо, щоб дані двох листів не змішалися
+        for (const id of ["lwho", "lrn", "lrd", "lwhat", "laddr", "lix"]) { const el = $("#" + id, dlg); if (auto[id] && el.value === auto[id]) { el.value = id === "lix" ? x.ix || "" : ""; auto[id] = el.value; } }
+        if (!mine.way) $("#lway", dlg).value = x.way;
         put("lwho", g.who, "від кого");
         known();
+        if (g.mail && !mine.way && $("#lway", dlg).value !== "edoc") $("#lway", dlg).value = "email";
         if (g.ref) { put("lrn", g.ref.n, "номер"); put("lrd", g.ref.d, "дату"); }
         put("lwhat", g.what, "про що");
         put("laddr", g.addr, "електронну адресу");

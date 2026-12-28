@@ -108,7 +108,7 @@
   const calm = (s) => (s === s.toLocaleUpperCase("uk-UA") ? V.cap(s.toLocaleLowerCase("uk-UA").split(" ").map((w) => (/^[«"]/.test(w) ? w.slice(0, 1) + V.cap(w.slice(1)) : /^україн/.test(w) || (/(ськ|цьк|зьк)(ий|а|е|ого|ої|ому|ій|им|ою|і|их)[,.]?$/.test(w) && !COMMON.test(w)) ? V.cap(w) : w)).join(" ")) : s);
   const ORG = /^(міністерств|департамент|управлінн|відділ|служб|центр|інститут|академі|університет|коледж|ліцей|гімназі|школ|головне управлінн|територіальн|фонд|лікарн|амбулаторі|бібліотек|громадська|комунальн|[а-яіїєґ'-]+(ськ|цьк|зьк)[аеи]й? )/i;
   const BODY = /^(шановн|добр(ий|ого)|доводимо|відповідно|на виконання|на (ваш )?лист|з метою|у зв.язку|згідно|повідомля|просимо|надсила|інформу|керівник|директор|начальник|кому|копія|до відома|вельмишановн)/i;
-  // { ref: { n, d }, who, what, due, addr } — лише те, що знайдено
+  // { ref: { n, d }, who, what, due, addr, ask, mail } — лише те, що знайдено; ask — щось просять зробити, mail — це повідомлення з електронної пошти
   function read(src, J, C, date) {
     const t = String(src || "").replace(/\u00a0/g, " ").replace(/\r/g, "").replace(/[ \t]+/g, " "), L = t.split("\n").map((x) => x.trim()), out = {}, our = M.ourMail(C.S).toLowerCase();
     if (!t.trim()) return out;
@@ -141,7 +141,7 @@
     const flat = plain(t), all = correspondents(J), was = all.filter((n) => n.length > 5 && flat.includes(plain(n))).sort((a, b) => b.length - a.length)[0] || all.find((n) => { const a = known(J, n).addr; return a && mails.some((m) => m.toLowerCase() === a.toLowerCase()); });
     const from = L.map((x) => /^(?:від|from|відправник)\s*:\s*(.+)$/i.exec(x)).filter(Boolean)[0], fromName = from ? from[1].replace(/[<(].*$/, "").replace(/["«»]/g, "").trim() : "";
     if (was) out.who = was;
-    else if (fromName && !/@/.test(fromName)) out.who = fromName;
+    else if (fromName && !/@/.test(fromName)) out.who = calm(fromName);
     else {
       const top = (at >= 0 ? H.slice(0, at) : H).split("\n").map((x) => x.trim()), own = [lines(C.S.head)[0], String(C.S.gen || "").split(" ").slice(0, 2).join(" ")].filter(Boolean).map((x) => plain(x));
       const isOrg = (x) => ORG.test(x) && !own.some((o) => plain(x).includes(o));
@@ -151,10 +151,12 @@
         const part = [top[k]];
         for (let n = k + 1; n < top.length && top[n] && !/\d|@|тел|вул\.|пл\.|просп|код|e-mail/i.test(top[n]) && part.length < 4; n++) part.push(top[n]);
         out.who = calm(part.join(" ").replace(/\s+/g, " ").replace(/[,;.\s]+$/, ""));
-        const more = all.filter((n) => plain(n).startsWith(plain(out.who)));      // «Відділ освіти» в шапці — це «Відділ освіти Липівської сільської ради», якщо такий кореспондент один
-        if (more.length === 1) out.who = more[0];
       }
     }
+    if (from || L.some((x) => SUBJ.test(x))) out.mail = true;
+    // «Відділ освіти» в листі — це «Відділ освіти Липівської сільської ради» з журналу, якщо такий кореспондент один
+    const more = out.who && !was ? all.filter((n) => plain(n).startsWith(`${plain(out.who)} `)) : [];
+    if (more.length === 1) out.who = more[0];
     // строк: «до 15 січня», «не пізніше 15.01.2027», «до 14.00 15.01.2027», «до кінця робочого дня 15 січня»; дата в одному реченні з «надіслати», «подати», «повідомити» певніша, а «з 10 до 20 січня» — це про захід, не про відповідь
     const found = [], one = t.replace(/\n/g, " "), stop = /[.!?;]\s+(?=[А-ЯІЇЄҐ«])/g;
     for (const m of one.matchAll(new RegExp(`(^|[^${LET}])(?:до|не\\s+пізніше(?:\\s+ніж)?)\\s+(?:кінця\\s+(?:робочого\\s+)?дня,?\\s+|\\d{1,2}(?:[.:]\\d{2})?\\s*(?:год(?:ини|\\.)?)?,?\\s+)?(${DATE})`, "gi"))) {
