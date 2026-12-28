@@ -123,6 +123,18 @@ await rejects(A.putSiteJson("zaminy.json", { items: [] }, null, "x"), "conflict"
 await A.putSiteJson("zaminy.json", { items: [] }, zp.sha, "Заміни уроків на сайті");
 console.log("Журнал замін і zaminy.json для сайту — гаразд");
 
+// ---------- журнал перенесено в базу ліцею: у репозиторії лишається позначка ----------
+{
+  const H = createFakeGitHub({ repo: REPO, files: { "index.html": "<!doctype html>" } }), mk = (login) => V.create({ repo: REPO, token: () => "test-token", login: () => login, store: memStore(), fetch: H.fetch }), P = mk("admin-a"), Q = mk("admin-b");
+  assert.equal(await P.journalFile(), null, "журналу ще немає"); await P.createPassword(PASS, false); const v1 = await P.saveJournal(jdata, null);
+  const f = await Q.journalFile(); assert.deepEqual([f.sha, f.by, f.moved, f.saved], [v1.sha, "admin-a", "", v1.saved], "службові поля видно й без пароля");
+  await Q.status(); await Q.unlock(PASS, false); const seen = await Q.loadJournal(); const v2 = await P.saveJournal(jdata, v1.sha); await rejects(Q.retireJournal(seen.sha), "conflict", "тим часом у журнал дописали — позначку не ставимо");
+  await P.retireJournal(v2.sha); const m = await Q.journalFile(); assert.ok(m.moved && m.by === "admin-a", "позначка: коли й хто"); assert.ok(!H.file(V.JOURNAL_PATH, VB).includes("cipher"));
+  await rejects(Q.loadJournal(), "moved", "перенесений журнал звідси не відкривається"); await rejects(Q.saveJournal(jdata, seen.sha), "conflict", "сторінка, відкрита раніше, не заведе тут другого журналу");
+  const r = await P.changePassword("новий-пароль-2028", false); assert.deepEqual([r.journal, r.skipped], [false, 0]); assert.equal((await Q.journalFile()).sha, m.sha, "зміна спільного пароля позначки не чіпає");
+  console.log("Позначка «журнал перенесено в базу» — гаразд");
+}
+
 // ---------- зміна пароля ----------
 const before = gh.history(VB), mainCommits = gh.history("main");
 const ch = await A.changePassword("новий-пароль-2028", false);

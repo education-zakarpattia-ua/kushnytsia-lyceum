@@ -1,7 +1,7 @@
 /*
  * Накази, довідки й журнали секретаря (сторінка /admin/sekretar/): шаблони текстів, нумерація, журнали реєстрації, документи для друку й Word.
  * Правила для листів (строки, тексти відповідей, бланк) — у lysty.js; їхні журнали — тут, поруч з іншими.
- * Сторінка нічого не надсилає: журнал лежить у браузері й у файлі на комп'ютері секретаря (sklad.js), у репозиторій і на сайт він не потрапляє.
+ * Журнал лежить у браузері й у файлі на комп'ютері секретаря (sklad.js), а коли власник сайту ввімкне базу — ще й у ній, зашифрований (zvirka.js). У репозиторій і на сайт він не потрапляє.
  *
  * Журнал: { format, version, rev, saved, settings, orders: [наказ], certs: [довідка], letters: [лист], drafts: [проєкт], pupils: [учень], gone: { "розділ:id": коли вилучено } }
  *   наказ    { id, at, g: група, y: рік, n: номер, sx: літера, date, tpl: шаблон, f: поля шаблона, title, body (рядки через \n), man: текст правлено вручну,
@@ -14,7 +14,8 @@
  *              вихідний, складений тут: title замість what, tpl, f, body, man, sign, ex: виконавець, re: id вхідного, на який відповідаємо }
  *   проєкт   { id, at, kind: "order" | "cert" | "letter", …ті самі поля без номера }
  *   учень    { id, at, name, cls, born }
- * Кожен запис має час зміни at: два комп'ютери зводяться правилом «новіший запис перемагає» (merge).
+ * Кожен запис має час зміни at: два комп'ютери зводяться правилом «новіший запис перемагає» (merge). Тому нова зміна завжди має більший at, ніж попередня,
+ * навіть якщо годинник комп'ютера відстає (put, drop, tune).
  *
  * Шаблон наказу: { id, g, name, hint, init(C) → поля, fields(f, C) → опис полів форми, make(f, C) → { title, body: [рядки], ack, resp, ctl, g?, tips? } }
  * C (context) — дані сайту й налаштування: працівники, класи, директор, відмінювання з виправленнями секретаря.
@@ -591,8 +592,10 @@
     return J;
   }
   const same = (a, b) => JSON.stringify([a.settings, ...LISTS.map((k) => a[k].slice().sort((x, y) => (x.id < y.id ? -1 : 1))), a.gone]) === JSON.stringify([b.settings, ...LISTS.map((k) => b[k].slice().sort((x, y) => (x.id < y.id ? -1 : 1))), b.gone]);
-  const put = (J, k, r, at) => { const rec = Object.assign({}, r, { at }), i = J[k].findIndex((x) => x.id === r.id), list = J[k].slice(); if (i < 0) list.push(rec); else list[i] = rec; return Object.assign({}, J, { [k]: list }); };
-  const drop = (J, k, id, at) => Object.assign({}, J, { [k]: J[k].filter((x) => x.id !== id), gone: Object.assign({}, J.gone, { [`${k}:${id}`]: at }) });
+  const after = (at, was) => Math.max(at, (was || 0) + 1);          // час зміни: пізніший за попередній
+  const put = (J, k, r, at) => { const i = J[k].findIndex((x) => x.id === r.id), list = J[k].slice(), rec = Object.assign({}, r, { at: after(at, Math.max(i < 0 ? 0 : list[i].at, J.gone[`${k}:${r.id}`] || 0)) }); if (i < 0) list.push(rec); else list[i] = rec; return Object.assign({}, J, { [k]: list }); };
+  const drop = (J, k, id, at) => Object.assign({}, J, { [k]: J[k].filter((x) => x.id !== id), gone: Object.assign({}, J.gone, { [`${k}:${id}`]: Math.max(at, ...J[k].filter((x) => x.id === id).map((x) => x.at)) }) });
+  const tune = (J, next, at) => Object.assign({}, J, { settings: Object.assign({}, J.settings, next, { at: after(at, J.settings.at) }) });
   const listOf = (g) => (g === "cert" ? "certs" : mail(g) ? "letters" : "orders");
   const inBook = (J, g, y) => J[listOf(g)].filter((r) => r.n > 0 && r.y === y && (g === "cert" || r.g === g));
   const nextNumber = (J, g, y) => inBook(J, g, y).reduce((m, r) => Math.max(m, r.n), 0) + 1;
@@ -674,7 +677,7 @@
       if (!old) { const p = { id: newId(), at, name: x.name, cls: x.cls || "", born: x.born || "" }; next.push(p); by.set(plain(x.name), p); add++; continue; }
       const p = Object.assign({}, old, { cls: x.cls || old.cls, born: x.born || old.born });
       if (p.cls === old.cls && p.born === old.born) continue;
-      p.at = at; upd++;
+      p.at = after(at, old.at); upd++;
       next[next.indexOf(old)] = p; by.set(plain(x.name), p);
     }
     return { J: Object.assign({}, J, { pupils: next }), add, upd };
@@ -805,7 +808,7 @@
   const safe = (s) => String(s || "").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
   const fileName = (r) => safe(mail(r.g) ? `Лист ${r.n ? `${index(r)} від ${dmy(r.date)}` : "проєкт"} ${r.title || ""}` : r.kind === "cert" || r.who != null && r.title == null ? `Довідка ${r.n ? index(r) : "проєкт"} ${r.who ? V.short(String(r.who).split(",")[0]) : ""}` : `Наказ ${r.n ? `${index(r)} від ${dmy(r.date)}` : "проєкт"} ${r.title || ""}`).slice(0, 110).replace(/[. ]+$/, "");
 
-  return { FORMAT, VERSION, GAP, GROUPS, MAIL, XHEAD, DEFAULTS, TEMPLATES: T, CERTS: K, LEAVES, BOOK, CBOOK, TO, MARGINS, V, plural, count, isDate, today, addDays, addYears, days, dmy, words, schoolYear, endYear, easter, holidays, leaveEnd, group, mail, mailKind, listOf, settings, letter, cases, ourMail, END, text,
-    people, grade, nextClass, byClass, context, history, template, certKind, newId, create, compose, hasGaps, index, year, empty, normalize, check, merge, same, put, drop, inBook, nextNumber, register, issues, sorted, find, noteOf, parsePupils, addPupils, pupilChanges, applyPupils, plain, signOf, pupil, bornText,
+  return { FORMAT, VERSION, LISTS, GAP, GROUPS, MAIL, XHEAD, DEFAULTS, TEMPLATES: T, CERTS: K, LEAVES, BOOK, CBOOK, TO, MARGINS, V, plural, count, isDate, today, addDays, addYears, days, dmy, words, schoolYear, endYear, easter, holidays, leaveEnd, group, mail, mailKind, listOf, settings, letter, cases, ourMail, END, text,
+    people, grade, nextClass, byClass, context, history, template, certKind, newId, create, compose, hasGaps, index, year, empty, normalize, check, merge, same, put, drop, tune, inBook, nextNumber, register, issues, sorted, find, noteOf, parsePupils, addPupils, pupilChanges, applyPupils, plain, signOf, pupil, bornText,
     nb, bodyBlocks, docOrder, docCerts, docBook, bookHead, bookRows, bookTitle, bookSheets, fileName, lines, isPerson, names, subject, refText, doneText };
 });

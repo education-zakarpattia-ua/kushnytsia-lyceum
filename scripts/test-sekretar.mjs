@@ -498,7 +498,8 @@ console.log("Справжні дані сайту");
   eq("усі скрипти й стилі сторінки існують", files.filter((f) => !existsSync(at(dir + f))), []);
   const pages = ["admin/index.html", ...readdirSync(at("admin"), { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(at(`admin/${d.name}/index.html`))).map((d) => `admin/${d.name}/index.html`)].map(read);
   for (const f of ["menu.js", "menu.css", "docx.js", "xlsx.js", "planner.css", "access.js"]) { const v = new Set(pages.flatMap((t) => [...t.matchAll(new RegExp(`(?:^|[/"' ])${f.replace(".", "\\.")}\\?v=(\\d+)`, "gm"))].map((m) => m[1]))); eq(`${f}: на всіх сторінках та сама версія`, v.size, 1); }
-  ok("сторінка не має куди надіслати дані", /connect-src 'self' https:\/\/api\.github\.com;/.test(html) && /form-action 'none'/.test(html));
+  // дані можуть піти лише в GitHub (перевірка входу) і в захищену базу ліцею, куди сторінка кладе самий шифр (scripts/test-baza.mjs)
+  ok("сторінка не має куди ще надіслати дані", html.includes(`connect-src 'self' https://api.github.com ${require("../admin/baza/baza.js").SERVER};`) && /form-action 'none'/.test(html));
 }
 
 console.log(failed ? `\nНе пройшло: ${failed}` : "\nУсе гаразд");

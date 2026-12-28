@@ -1,7 +1,8 @@
 /*
  * Журнал замін — робочий інструмент завуча (сторінка /admin/zaminy/).
  * Розклад — той, що опублікований на сайті (schedule.json у main); підбір замін — Zaminy (zaminy.js);
- * журнал — у репозиторії, зашифрований паролем варіантів розкладу (PlannerVariants, ../planner/variants.js);
+ * журнал — у репозиторії, зашифрований паролем варіантів розкладу (PlannerVariants, ../planner/variants.js), а коли власник сайту ввімкне
+ * базу завуча — у ній, з окремим паролем і списком людей (Baza, BazaUI, ../baza/): старий журнал сторінка переносить сама;
  * документи для друку й Word (docx.js) — з грифом «ЗАТВЕРДЖУЮ», місцем для печатки й підписом.
  * На сайт (zaminy.json у main) — лише якщо показ увімкнено (типово вимкнено).
  * Решта вкладок — в окремих файлах (tabel-ui.js…): кожна додає до window.ZaminyTabs функцію (A) => вкладка, де A — спільні засоби сторінки.
@@ -35,7 +36,7 @@
   let J = Z.empty();                                              // робоча копія журналу
   let base = { sha: null, saved: "", by: "", data: Z.empty() };   // версія з репозиторію, від якої правимо
   let live = { sha: null, json: null };                           // zaminy.json на сайті
-  let state = "loading", busy = false;
+  let state = "loading", busy = false;                            // loading, ready, error; locked — потрібен пароль; denied — журнал у базі, а людини немає в її списку; move — старий журнал ще не перенесено в базу
   const undoS = [], redoS = [];
   const ui = { view: "day", date: "", month: "", mode: "month", from: "", to: "", grid: false, freeN: 0, term: null, whole: null, by: "class", pf: "all", open: new Set(), hist: false };
 
@@ -123,6 +124,7 @@
     if (e && e.code) console.warn(e.message); else console.error(e);
     const m = (e && e.message) || String(e);
     if (e && e.code === "auth") openDialog("Потрібно увійти знову", `<p>${esc(m)}</p>`, [{ label: "Відкрити адмін-панель", action: () => { window.open("../", "_blank", "noopener"); } }, { label: "Гаразд", cls: "primary" }]);
+    else if (e && e.code === "moved") openDialog("Журнал перенесено в базу", "<p>Тим часом журнал завуча перенесли в захищену базу. Ваші незбережені зміни не зникнуть: сторінка додасть їх, щойно ви відкриєте журнал із бази.</p>", [{ label: "Закрити" }, { label: "Відкрити журнал", cls: "primary", action: () => { start(); } }]);
     else toast(m, 6000);
   }
   function when(iso) {
@@ -132,16 +134,40 @@
     return day === today ? `сьогодні о ${t}` : day === Z.addDays(today, -1) ? `учора о ${t}` : `${Z.dateShort(day)} о ${t}`;
   }
 
+  // ---------- база завуча: журнал не в репозиторії, а в захищеній базі ліцею ----------
+  const K_BASE = "kushnytsia-zaminy:baza:" + GH.repo;             // на цьому комп'ютері журнал уже відкривали з бази
+  const B = window.Baza.create({ base: "zavuch", token: GH.token, store }), DOC = window.Baza.asDoc(B, "journal");
+  let inBase = false;
+  const BU = window.BazaUI.create({
+    base: B, dlg, toast, print: (d) => printDoc(d),
+    what: { of: "завуча", data: "причини відсутності вчителів, заміни й табель", now: ["Зараз журнал завуча лежить у репозиторії сайту, і відкрити його може кожен, хто знає спільний пароль варіантів розкладу.", "У базі в журналу буде свій пароль і свій список людей. Нинішній журнал сторінка перенесе сама."] },
+    blank: () => false,
+    onOpen: () => fromBase(),
+    onLeave: () => store.del(K_DRAFT),
+    stop: () => (isDirty() ? "Спершу збережіть зміни: кнопка «Зберегти» вгорі сторінки." : ""),
+    about: () => (base.saved ? `Збережено ${when(base.saved)}${base.by ? `, @${base.by}` : ""}.` : ""),
+    more: () => (state === "ready" ? { html: `<h4>Копії журналу</h4><p class="help">Сторінка сама зберігає, яким журнал був наприкінці кожного місяця.</p><p><button type="button" class="btn" data-act="copies">Відкрити копію…</button></p>`, acts: { copies: async () => { copiesDialog(await DOC.copies()); return false; } } } : null),
+  });
+  function copiesDialog(list) {
+    openDialog("Копії журналу", `<p class="help">Журнал стане таким, яким був наприкінці вибраного місяця. Нічого не запишеться, поки не натиснете «Зберегти», а кнопка «Скасувати» вгорі поверне все назад.</p>
+      <div class="bzc">${list.map((c, i) => `<button type="button" class="btn" data-copy="${i}">${esc(cap(Z.monthName(c.month)))} <span class="muted small">збережено ${esc(when(c.saved))}, @${esc(c.by)}</span></button>`).join("") || `<p class="muted">Копій ще немає: перша з'явиться після «Зберегти».</p>`}</div>`,
+    [{ label: "Закрити", cls: "primary" }], (d) => $$("[data-copy]", d).forEach((b) => { b.onclick = () => { closeDialog(); const c = list[+b.dataset.copy]; if (!change(() => past(JSON.stringify(c.data)), `Відкрито копію: ${Z.monthName(c.month)}. Перевірте й натисніть «Зберегти» або скасуйте`)) toast("Журнал і зараз такий самий"); }; }));
+  }
+
   // ---------- завантаження ----------
+  let site = Promise.resolve(false);                              // чи є вже розклад: без нього журнал не показати
   async function start() {
     state = "loading";
     renderHeader();
     main.innerHTML = `<p class="loading">Завантаження розкладу…</p>`;
-    let res;
+    let res, got;
+    site = new Promise((done) => { got = done; });
+    const asked = where();                                        // водночас питаємо, чи ввімкнено базу завуча
     try { res = await Promise.all(["schedule.json", "staff.json", "classes.json", PUBLIC].map((p) => VS.siteJson(p)).concat(["clubs.json", ROZKLAD].map((p) => VS.siteJson(p).catch(() => ({ json: null }))))); }
-    catch (e) { showFail(e); return; }
+    catch (e) { got(false); showFail(e); return; }
     const [sch, st, cl, pub, cj, rz] = res;
     if (!sch.json || !(sch.json.classes || []).length) {
+      got(false);
       main.innerHTML = `<section class="panel gate"><h2>На сайті ще немає розкладу уроків</h2><p class="help">Заміни підбираються за розкладом, опублікованим на сайті. Спершу внесіть розклад: адмін-панель → «Розклад уроків» або <a href="../planner/">Планувальник розкладу</a>.</p></section>`;
       return;
     }
@@ -155,7 +181,8 @@
     if (!ui.date) ui.date = Z.defaultDate(T);
     if (!ui.month) ui.month = ui.date.slice(0, 7);
     if (!ui.from) [ui.from, ui.to] = Z.monthRange(ui.month);
-    await openJournal();
+    got(true);
+    await openJournal(asked);
   }
   function showFail(e) {
     state = "error";
@@ -163,15 +190,89 @@
     main.innerHTML = `<section class="panel gate"><h2>Не вдалося завантажити дані</h2><p class="help">${esc((e && e.message) || e)}</p><div class="row"><button class="btn primary" type="button" data-act="retry">Спробувати ще раз</button></div></section>`;
     if (e && e.code === "auth") fail(e);
   }
-  async function openJournal() {
+  // де журнал: у базі, якщо її ввімкнено, інакше в репозиторії. Якщо на цьому комп'ютері бази ще не відкривали, а сервер мовчить, довго не чекаємо:
+  // перенесений журнал із репозиторію однаково не відкриється
+  const where = () => Promise.race([BU.check(), ...(store.get(K_BASE) || B.kept() ? [] : [new Promise((res) => setTimeout(() => res("err"), 5000))])]);
+  async function openJournal(asked) {
+    const m = await (asked || where());
+    if (m === "open") { if (state === "loading") await fromBase(); return; }
+    if (m === "locked" || m === "denied") { closedBase(m); return; }
+    if (m === "err" && store.get(K_BASE)) { showFail(BU.error()); return; }
+    inBase = false;
+    await fromRepo();
+    if (m === "setup" && state === "ready") BU.open();            // пароля бази ще немає: працювати можна й так, а придумати його — коли зручно
+  }
+  // журнал у базі, але зараз його не видно: потрібен пароль або людини немає в списку
+  function closedBase(m) {
+    inBase = true;
+    state = m === "locked" || m === "setup" ? "locked" : "denied";
+    render();
+    if (state === "locked") BU.open();
+  }
+  async function fromBase() {
+    if (!(await site)) return;
+    inBase = true;
+    state = "loading";
+    undoS.length = redoS.length = 0;                              // журнал міг змінитися: старі кроки «Скасувати» до нього не пасують
+    renderHeader();
+    main.innerHTML = `<p class="loading">Відкриття журналу замін…</p>`;
+    try {
+      const [j, old] = await Promise.all([DOC.load(), VS.journalFile().catch((e) => e)]);
+      if (old instanceof Error && !j.data) throw old;             // журналу в базі ще немає, а чи є старий — не відомо
+      store.set(K_BASE, "1");
+      take(j);
+      if (old && !(old instanceof Error) && !old.moved) { state = "move"; render(); await move(); return; }
+    } catch (e) { showFail(e); return; }
+    ready();
+  }
+  const take = (j) => { base = { sha: j.sha, saved: j.saved, by: j.by, data: Z.normalize(j.data) }; };
+  // старий журнал із репозиторію → у базу: записати, прочитати назад, порівняти й лише тоді позначити старий перенесеним
+  async function move() {
     let st;
-    try { st = await VS.status(); } catch (e) { showFail(e); return; }
+    try { st = await VS.status(); } catch (e) { fail(e); return; }
+    if (st !== "open" && !(await passwordDialog("unlock", "<p>Старий журнал зашифровано спільним паролем — тим самим, що й варіанти розкладу в планувальнику. Введіть його, щоб перенести журнал у базу. Це потрібно лише раз.</p>"))) return;
+    busyDialog("Переношу журнал у базу…");
+    try {
+      for (let i = 0; ; i++) {
+        try {
+          const old = await VS.loadJournal(), now = await DOC.load(), next = Z.normalize(now.data ? Z.merge3(Z.empty(), now.data, old.data) : old.data);
+          await DOC.save(next, now.sha);
+          const back = await DOC.load();
+          if (!same(back.data, next)) throw new Error("Журнал у базі не збігся зі старим. Спробуйте ще раз.");
+          await VS.retireJournal(old.sha);
+          take(back);
+          break;
+        } catch (e) { if (e.code !== "conflict" || i > 2) throw e; } // тим часом колега щось записав: переносимо ще раз
+      }
+    } catch (e) {
+      endBusy();
+      if (e.code === "moved") await fromBase();                   // колега вже переніс
+      else fail(e.code === "oldkey" ? new Error("Старий журнал зашифровано іншим паролем, ніж теперішній, — його не вдалося відкрити.") : e);
+      return;
+    }
+    endBusy();
+    toast("Журнал перенесено в базу", 5000);
+    ready();
+  }
+  async function moveSkip() {
+    if (!(await ask("Почати порожній журнал?", "Старий журнал лишиться зашифрованим в історії репозиторію, але сторінка його вже не відкриє. Так роблять, лише коли спільний пароль забуто.", "Почати порожній", "danger"))) return;
+    try { const f = await VS.journalFile(); if (f && !f.moved) await VS.retireJournal(f.sha); } catch (e) { fail(e); return; }
+    ready();
+  }
+  async function fromRepo() {
+    let st, f;
+    try { [st, f] = await Promise.all([VS.status(), VS.journalFile()]); } catch (e) { showFail(e); return; }
+    if (f && f.moved) {                                           // журнал уже в базі, а вона мовчить або в її списку нікого немає
+      const m = BU.mode();
+      if (!m || m === "err") showFail(BU.error() || new Error("Журнал завуча — у базі, а вона не відповідає. Перевірте інтернет."));
+      else if (m !== "open") closedBase(m);
+      return;
+    }
     if (st === "new") { base = { sha: null, saved: "", by: "", data: Z.empty() }; ready(); return; }
     if (st === "locked" && !(await passwordDialog("unlock"))) { state = "locked"; render(); return; }
     main.innerHTML = `<p class="loading">Відкриття журналу замін…</p>`;
     try {
-      const j = await VS.loadJournal();
-      base = { sha: j.sha, saved: j.saved, by: j.by, data: Z.normalize(j.data) };
+      take(await VS.loadJournal());
     } catch (e) {
       showFail(e.code === "oldkey" ? new Error("Журнал замін зашифровано іншим паролем, ніж теперішній, — його не вдалося відкрити.") : e);
       return;
@@ -233,12 +334,12 @@
     J = Z.normalize(fn(J));
     saveDraft();
     render();
-    if (push && clean && VS.isOpen()) { try { await commit(); } catch (e) { console.warn(e.message); } render(); }
+    if (push && clean && (inBase ? B : VS).isOpen()) { try { await commit(); } catch (e) { console.warn(e.message); } render(); }
   }
 
   // ---------- пароль ----------
   // true — журнал можна читати й зберігати
-  function passwordDialog(mode) {
+  function passwordDialog(mode, text) {
     return new Promise((resolve) => {
       let done = false;
       const fin = (v) => { if (done) return; done = true; off(); resolve(v); };
@@ -249,7 +350,7 @@
         openDialog(create ? "Пароль для журналу замін" : "Пароль журналу замін",
           (create
             ? `<p>Журнал замін зберігається в репозиторії сайту <b>зашифрованим</b> — тим самим спільним паролем, що й варіанти розкладу в планувальнику. Придумайте пароль для всіх, хто складає розклад і заміни, і передайте його колегам особисто.</p><p class="help">Якщо пароль забути, журнал не відкрити. Щонайменше 8 символів.</p>`
-            : `<p>Журнал замін зашифровано спільним паролем — тим самим, що й варіанти розкладу в планувальнику.</p>`) +
+            : text || `<p>Журнал замін зашифровано спільним паролем — тим самим, що й варіанти розкладу в планувальнику.</p>`) +
           `<label class="field" style="margin-top:10px"><span>${create ? "Новий пароль" : "Пароль"}</span><input type="password" id="vp1" autocomplete="${create ? "new-password" : "current-password"}"></label>` +
           (create ? `<label class="field" style="margin-top:8px"><span>Ще раз</span><input type="password" id="vp2" autocomplete="new-password"></label>` : "") +
           `<label class="chk" style="margin-top:10px"><input type="checkbox" id="vpRem" checked> Запам'ятати на цьому комп'ютері</label><p id="dlgMsg" class="small" role="status"></p>`,
@@ -277,6 +378,7 @@
     });
   }
   async function ensureOpen() {
+    if (inBase) return BU.ready();
     let st;
     try { st = await VS.status(); } catch (e) { fail(e); return false; }
     if (st === "open") return true;
@@ -318,6 +420,10 @@
   }
   function render() {
     renderHeader();
+    const gate = (h, text, ...btns) => { main.innerHTML = `<section class="panel gate"><h2>${h}</h2><p class="help">${text}</p><div class="row">${btns.map(([act, label, cls]) => `<button class="btn ${cls || ""}" type="button" data-act="${act}">${label}</button>`).join("")}</div></section>`; };
+    if (state === "denied") { gate("Журнал завуча ведуть у базі", `${BU.mode() === "off" ? "У її списку зараз нікого немає." : "Вас у її списку немає."} ${BU.me().admin ? "Список можете змінити ви." : `Попросіть власника сайту додати ваш логін: <b>${esc(BU.me().login)}</b>.`}`, ["base", "База даних", BU.me().admin ? "primary" : ""]); return; }
+    if (state === "move") { gate("Перенести журнал у базу", "Журнал, який ви вели досі, лежить у репозиторії сайту. Сторінка перенесе його сюди й перевірить, чи все на місці. Потрібен спільний пароль — той, що й для варіантів розкладу.", ["move", "Перенести журнал", "primary"], ["move-skip", "Почати порожній журнал", "ghost"]); return; }
+    if (state === "locked" && inBase) { const s = BU.mode() === "setup"; gate(s ? "Базу завуча ввімкнено" : "Журнал завуча — у захищеній базі", s ? "Придумайте її пароль, і журнал відкриватиметься лише тим, хто його знає і є в списку бази." : "Щоб працювати з журналом, введіть пароль бази.", ["unlock", s ? "Створити пароль" : "Ввести пароль", "primary"]); return; }
     if (state === "locked") {
       main.innerHTML = `<section class="panel gate"><h2>Журнал замін зашифровано</h2><p class="help">Щоб працювати з журналом, введіть спільний пароль — той самий, що для варіантів розкладу в планувальнику.</p><div class="row"><button class="btn primary" type="button" data-act="unlock">Ввести пароль</button></div></section>`;
       return;
@@ -492,7 +598,7 @@
       <div class="row"><button class="btn primary" type="button" data-act="save" ${busy || (!dirty && !pend) ? "disabled" : ""}>Зберегти</button>
         <button class="btn" type="button" data-act="doc-day" ${rows.length ? "" : "disabled"} title="Документ «Заміни уроків» на цей день: надрукувати або завантажити Word">Друк і Word…</button>
         <button class="btn" type="button" data-act="share" ${rows.some((r) => r.item) ? "" : "disabled"} title="Готовий список замін для вчителів: скопіювати чи надіслати">Текст для вчителів…</button></div>
-      <p class="help small" style="margin:12px 0 0">Журнал бачать лише ті, хто знає спільний пароль. ${VS.isOpen() ? "" : "Під час першого збереження програма попросить придумати його. "}На сайті заміни <b>${J.settings.site ? "показуються" : "не показуються"}</b>. <button class="lnk" type="button" data-act="site">Змінити</button></p></section>`;
+      <p class="help small" style="margin:12px 0 0">${inBase ? "Журнал — у захищеній базі, його бачать лише люди з її списку. " : `Журнал бачать лише ті, хто знає спільний пароль. ${VS.isOpen() ? "" : "Під час першого збереження програма попросить придумати його. "}`}На сайті заміни <b>${J.settings.site ? "показуються" : "не показуються"}</b>. <button class="lnk" type="button" data-act="site">Змінити</button></p></section>`;
   }
   // хто з вчителів вільний на вибраному уроці цього дня
   function freePanel(d, plan, rows) {
@@ -820,7 +926,7 @@
       <div class="grid2" style="gap:10px" id="absLs" ${part ? "" : "hidden"}><label class="field"><span>З уроку</span><select id="absN1">${nOpts(v.n1 || 1)}</select></label><label class="field"><span>До уроку включно</span><select id="absN2">${nOpts(v.n2 || maxN)}</select></label></div>
       ${B ? `<label class="field" style="margin-top:10px"><span>Позначка в табелі</span><select id="absCode"><option value="">${esc(auto(v.why))}</option>${B.CODES.filter((c) => !/^РВ?$/.test(c.c)).map((c) => `<option value="${c.c}" ${c.c === v.code ? "selected" : ""}>${c.c} — ${esc(c.t)}</option>`).join("")}</select></label>` : ""}
       <p class="small" id="absInfo" style="margin-top:10px"></p>
-      <p class="help" style="margin-top:6px">Причину видно лише в журналі для адміністраторів (у репозиторії він зашифрований) і в документах для друку.</p>
+      <p class="help" style="margin-top:6px">Причину видно лише в журналі (він зашифрований) і в документах для друку.</p>
       <p id="dlgMsg" class="small" role="status"></p>`,
     [{ label: "Скасувати" }, { label: a ? "Зберегти" : "Додати", cls: "primary", action: () => submit() }],
     (d) => {
@@ -911,19 +1017,20 @@
   }
 
   // ---------- збереження ----------
-  // Записати журнал у репозиторій. Колега тим часом теж зберіг — об'єднуємо (ваші зміни — ваші, решта — його) → true.
+  // Записати журнал у базу чи в репозиторій. Колега тим часом теж зберіг — об'єднуємо (ваші зміни — ваші, решта — його) → true.
   // Записи йдуть по черзі; збереженим вважається те, що було на початку запису: пізніші правки лишаються незбереженими.
   let queue = Promise.resolve();
   const commit = () => (queue = queue.catch(() => {}).then(async () => {
+    const [load, put] = inBase ? [DOC.load, DOC.save] : [VS.loadJournal, VS.saveJournal];
     let mine = Z.normalize(J), saved, merged = false;
-    try { saved = await VS.saveJournal(mine, base.sha); }
+    try { saved = await put(mine, base.sha); }
     catch (e) {
       if (e.code !== "conflict") throw e;
-      const cur = await VS.loadJournal(), theirs = Z.normalize(cur.data);
+      const cur = await load(), theirs = Z.normalize(cur.data);
       J = Z.merge3(base.data, J, theirs);
       base = { sha: cur.sha, saved: cur.saved, by: cur.by, data: theirs };
       mine = Z.normalize(J);
-      saved = await VS.saveJournal(mine, base.sha);
+      saved = await put(mine, base.sha);
       merged = true;
     }
     base = { sha: saved.sha, saved: saved.saved, by: saved.by, data: mine };
@@ -965,6 +1072,7 @@
     openMenu(anchor, [
       { label: `Показ замін на сайті: ${J.settings.site ? "увімкнено" : "вимкнено"}…`, action: siteDialog },
       ...hooks("menu").flat(),
+      { label: "База даних", action: () => BU.open() },
       { label: "Оновити розклад із сайту", action: () => start() },
     ]);
   }
@@ -1013,7 +1121,10 @@
     if (own) { own(b, e); return; }
     switch (act) {
       case "retry": start(); break;
-      case "unlock": openJournal(); break;
+      case "unlock": if (inBase) BU.open(); else openJournal(); break;
+      case "base": BU.open(); break;
+      case "move": move(); break;
+      case "move-skip": moveSkip(); break;
       case "view": openView(b.dataset.view); render(); window.scrollTo(0, 0); break;
       case "term": ui.term = b.dataset.term === "year" ? "year" : +b.dataset.term; openProg(); render(); break;
       case "whole": ui.whole = b.dataset.key === "1"; render(); break;

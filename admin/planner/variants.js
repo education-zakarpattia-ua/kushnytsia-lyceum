@@ -11,7 +11,8 @@
  * Публікація записує data/rozklad.json у main; після цього сайт оновлюється сам (workflow «Оновлення розкладу»).
  *
  * Тут же — журнал замін уроків (сторінка /admin/zaminy/): зашифрований тим самим паролем файл у гілці варіантів
- * і відкритий zaminy.json у main (лише те, що бачать учні на сайті).
+ * і відкритий zaminy.json у main (лише те, що бачать учні на сайті). Якщо ввімкнено базу завуча (../baza/), журнал живе в ній,
+ * а у файлі лишається позначка moved.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -307,13 +308,26 @@
       return { sha: r.sha, url: r.commit.html_url || "" };
     }
 
-    // ---------- журнал замін (сторінка «Заміни уроків») ----------
+    // ---------- журнал замін (сторінка «Робота завуча») ----------
+    // без пароля → { sha, saved, by, moved: коли перенесли в базу або "" }; null — журналу ще немає
+    async function journalFile() {
+      const f = await getFile(JOURNAL_PATH, vbranch);
+      if (!f) return null;
+      const v = JSON.parse(f.text);
+      return { sha: f.sha, saved: v.saved || "", by: v.by || "", moved: v.moved || "" };
+    }
+    // журнал уже в базі: тут лишаємо позначку, щоб сторінка, відкрита раніше, не повела сюди окремий журнал. Останній зашифрований — в історії гілки
+    async function retireJournal(sha) {
+      const file = { format: "kushnytsia-zaminy-journal", version: 2, moved: new Date().toISOString(), by: login(), note: "Журнал перенесено в базу ліцею (сторінка «Робота завуча» → «Ще» → «База даних»). Попередній, зашифрований, — в історії цього файла." };
+      await putFile(JOURNAL_PATH, JSON.stringify(file, null, 1) + "\n", "Заміни уроків: журнал перенесено в базу", sha, vbranch);
+    }
     // → { sha, saved, by, data } ; data — null, якщо журналу ще немає
     async function loadJournal() {
       need();
       const f = await getFile(JOURNAL_PATH, vbranch);
       if (!f) return { sha: null, saved: "", by: "", data: null };
       const v = JSON.parse(f.text);
+      if (v.moved) throw new VariantsError("moved", "Журнал замін перенесено в базу ліцею. Оновіть сторінку: незбережені зміни не зникнуть.");
       return { sha: f.sha, saved: v.saved || "", by: v.by || "", data: await unseal(v.cipher) };
     }
     // sha — версія, від якої правили (null — журналу ще немає); конфлікт → помилка code "conflict"
@@ -370,9 +384,9 @@
           files.push({ path: f.path, content: JSON.stringify(v, null, 1) + "\n" });
         }
         const variants = files.length;
-        const jf = await getFile(JOURNAL_PATH, head);
-        if (jf) {
-          const v = JSON.parse(jf.text);
+        const jf = await getFile(JOURNAL_PATH, head), jv = jf && JSON.parse(jf.text), journal = !!jv && !jv.moved;
+        if (journal) {
+          const v = jv;
           try { v.cipher = await seal(n.k, n.info.kdf.salt, await unseal(v.cipher)); files.push({ path: JOURNAL_PATH, content: JSON.stringify(v, null, 1) + "\n" }); }
           catch (e) { if (e.code === "oldkey") skipped++; else throw e; }
         }
@@ -383,7 +397,7 @@
         catch (e) { if (e.code === "conflict") continue; throw e; }
         keyInfo = n.info; key = n.k; keySalt = n.info.kdf.salt;
         if (remember) await rememberKey(); else store.del(K_KEY);
-        return { variants, journal: !!jf, skipped };
+        return { variants, journal, skipped };
       }
       throw new VariantsError("conflict", "Не вдалося змінити пароль: репозиторій саме змінювався. Спробуйте ще раз.");
     }
@@ -391,7 +405,7 @@
     return {
       repo, branch, variantsBranch: vbranch, status, unlock, createPassword, changePassword, forget, isOpen: () => !!key,
       list, save, remove, markPublished, siteFile, lastSiteCommit, publish,
-      loadJournal, saveJournal, siteJson, putSiteJson, siteHistory, siteJsonAt,
+      loadJournal, saveJournal, journalFile, retireJournal, siteJson, putSiteJson, siteHistory, siteJsonAt,
     };
   }
 

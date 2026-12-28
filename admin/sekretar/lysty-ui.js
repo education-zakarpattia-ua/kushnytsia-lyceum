@@ -197,16 +197,18 @@
         if (!out && $("#lterm", dlg).value === "date" && !M.isDate(o.due)) throw new Error("Впишіть, до якого числа виконати, або виберіть «без строку».");
         const typed = $("#lnum", dlg).value.trim(), id = r ? r.id : M.newId();
         let rec;
-        await St.change((j) => {
+        const put = (j) => {
           const t = Date.now(), n = typed ? Number(typed) : r && r.g === o.g && r.y === o.y ? r.n : M.nextNumber(j, o.g, o.y), was = M.inBook(j, o.g, o.y).find((q) => q.n === n && q.sx === o.sx && q.id !== id);
           if (!(n > 0)) throw new Error("Перевірте номер.");
           if (was) throw new Error(`Номер ${M.index(was)} уже є: ${was.who || M.subject(was)}, ${M.dmy(was.date)}.`);
           rec = Object.assign(o, { id, n }, re ? { re } : {});
           const k = M.put(j, "letters", rec, t);
           return re ? L.close(k, re, { date: o.date, text: "", id }, t) : k;
-        });
+        };
+        const why = r && r.g === o.g && r.y === o.y && (!typed || Number(typed) === r.n) ? (await St.change(put), "") : await A.issue(put);
         St.persist();
-        if (r) A.toast("Запис виправлено"); else { ui.said = id; ui.ly = o.y; if (ui.lg !== "all") ui.lg = o.g; }
+        if (why) A.toast(`Записано.${A.unsure(why)}`, 9000);
+        if (r) { if (!why) A.toast("Запис виправлено"); } else { ui.said = id; ui.ly = o.y; if (ui.lg !== "all") ui.lg = o.g; }
         A.render();
         if (!r) window.scrollTo(0, 0);
       }
@@ -238,7 +240,7 @@
         const bad = M.lines($("#gcases", dlg).value).find((t) => !/^\d/.test(t));
         if (bad) throw new Error(`Рядок «${bad.slice(0, 40)}» має починатися з індексу справи, наприклад 02-04.`);
         const next = { cases: $("#gcases", dlg).value.trim(), esep: $("#gsep", dlg).checked, sx: A.lettersOf(dlg), top: v("#gtop"), lown: $("#gown", dlg).checked };
-        await St.change((j) => Object.assign({}, j, { settings: Object.assign({}, j.settings, next, { at: Date.now() }) }));
+        await St.change((j) => M.tune(j, next, Date.now()));
         A.toast("Збережено");
         A.render();
       } }], (d) => { const f = () => $$("[data-book]", d).forEach((el) => { el.hidden = /e$/.test(el.dataset.book) && !$("#gsep", d).checked; }); $("#gsep", d).onchange = f; f(); });
@@ -246,7 +248,7 @@
 
     // ---------- дії ----------
     const ACT = {
-      letterIn: (b) => form(b.dataset.k), letterReady: () => form("out"), letterSet: settings, letterMenu: menu,
+      letterIn: A.gate((b) => form(b.dataset.k)), letterReady: A.gate(() => form("out")), letterSet: settings, letterMenu: menu,
       letterNew: (b) => {
         const list = asked(b.dataset.k), blank = () => A.start("letter", b.dataset.k), cut = (t) => (t.length > 64 ? `${t.slice(0, 62).trim()}…` : t);
         if (list.length) A.openMenu(b, [...list.map((r) => [cut(`${num(r)}: ${V.lowFirst(M.subject(r))} — ${r.who}`), () => A.openDraft(L.reply(r, A.C))]), "-", ["На документ, якого немає в журналі", blank]]); else blank();

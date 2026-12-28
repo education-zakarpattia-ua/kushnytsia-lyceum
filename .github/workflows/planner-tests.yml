@@ -3,7 +3,7 @@ name: Перевірка планувальника
 # Тести планувальника розкладу (/admin/planner/), замін уроків (/admin/zaminy/), наказів, довідок і листів секретаря (/admin/sekretar/) і сторінки «Що оновити» (/admin/onovyty/) на справжніх даних сайту:
 # складання розкладу, незалежна перевірка накладок і вікон, експорт, наступний навчальний рік, заброньовані дні,
 # вставка з таблиці, збереження варіантів, журнал замін і публікація (на імітації GitHub — справжній
-# репозиторій не чіпається); підбір замін і тижні «варіант 1/2» — так само, як на сайті; звіт «Виконання програм» за семестр; табель і години заміни; графік чергування вчителів; графік контрольних робіт; надсилання замін і повідомлень учителям (на імітації Telegram і Viber); правила «Що оновити»; тексти наказів, довідок і листів, номери й журнали реєстрації, строки відповіді; гуртки й ГПД без накладок з уроками; звірка з типовими освітніми програмами.
+# репозиторій не чіпається); підбір замін і тижні «варіант 1/2» — так само, як на сайті; звіт «Виконання програм» за семестр; табель і години заміни; графік чергування вчителів; графік контрольних робіт; надсилання замін і повідомлень учителям (на імітації Telegram і Viber); правила «Що оновити»; тексти наказів, довідок і листів, номери й журнали реєстрації, строки відповіді; захищені бази секретаря й завуча (справжній код Worker'а на базі в пам'яті); гуртки й ГПД без накладок з уроками; звірка з типовими освітніми програмами.
 # Нічого не змінює: лише ставить зелену або червону позначку біля зміни.
 # Щопонеділка — ще й перевірка, чи не зламали планувальник нові дані розкладу.
 on:
@@ -13,6 +13,7 @@ on:
       - "admin/zaminy/**"
       - "admin/onovyty/**"
       - "admin/sekretar/**"
+      - "admin/baza/**"
       - "src/page.html"
       - "scripts/test-planner.mjs"
       - "scripts/test-variants.mjs"
@@ -27,6 +28,11 @@ on:
       - "scripts/test-sekretar.mjs"
       - "scripts/fake-messengers.mjs"
       - "cloudflare/notify-worker.js"
+      - "cloudflare/baza-worker.js"
+      - "scripts/test-baza.mjs"
+      - "scripts/fake-baza.mjs"
+      - "scripts/fake-d1.mjs"
+      - "CNAME"
       - "scripts/test-clubs.mjs"
       - "scripts/test-curriculum.mjs"
       - "scripts/fake-github.mjs"
@@ -38,6 +44,7 @@ on:
       - "admin/zaminy/**"
       - "admin/onovyty/**"
       - "admin/sekretar/**"
+      - "admin/baza/**"
       - "src/page.html"
       - "scripts/test-planner.mjs"
       - "scripts/test-variants.mjs"
@@ -52,6 +59,11 @@ on:
       - "scripts/test-sekretar.mjs"
       - "scripts/fake-messengers.mjs"
       - "cloudflare/notify-worker.js"
+      - "cloudflare/baza-worker.js"
+      - "scripts/test-baza.mjs"
+      - "scripts/fake-baza.mjs"
+      - "scripts/fake-d1.mjs"
+      - "CNAME"
       - "scripts/test-clubs.mjs"
       - "scripts/test-curriculum.mjs"
       - "scripts/fake-github.mjs"
@@ -96,6 +108,8 @@ jobs:
         run: node scripts/test-onovyty.mjs
       - name: Накази, довідки й листи секретаря
         run: node scripts/test-sekretar.mjs
+      - name: Захищені бази секретаря й завуча
+        run: node scripts/test-baza.mjs
       - name: Гуртки й ГПД
         run: node scripts/test-clubs.mjs
       - name: Звірка з типовою освітньою програмою
