@@ -67,12 +67,18 @@
   // ---------- що вже відомо про кореспондента ----------
   const whoList = (r) => String(r.who || "").split(/;\s*/).map((x) => x.trim()).filter(Boolean);
   const isPost = (r) => ["in", "out"].includes(M.mailKind(r.g));
-  // з ким листувалися: останні — першими
-  function correspondents(J) {
+  // з ким листувалися: останні — першими; addr, adr — остання електронна й поштова адреса
+  function contacts(J) {
     const seen = new Map();
-    for (const r of J.letters.filter(isPost).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0)))) for (const w of whoList(r)) if (!seen.has(plain(w))) seen.set(plain(w), w);
+    for (const r of J.letters.filter(isPost).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0)))) for (const w of whoList(r)) {
+      const k = plain(w), c = seen.get(k) || { name: w, addr: "", adr: "" }, one = !r.off && ((r.f && r.f.whom) || []).find((x) => plain(x.name) === k);
+      seen.set(k, c);
+      if (!c.addr && !r.off && /@/.test(r.addr || "") && whoList(r).length === 1) c.addr = r.addr;
+      if (!c.adr && one && one.adr) c.adr = one.adr;
+    }
     return [...seen.values()];
   }
+  const correspondents = (J) => contacts(J).map((c) => c.name);
   // як надсилає, адреси, справа — з останніх листів до нього чи від нього
   function known(J, who) {
     const k = plain(who).trim(), out = {};
@@ -175,7 +181,7 @@
   const WHOM = { k: "whom", t: "rows", l: "Кому", add: "Ще один адресат", cols: () => [{ k: "name", t: "corr", l: "Установа чи людина", ph: "Відділ освіти" }, { k: "adr", t: "area", l: "Адреса на листі", opt: true, ph: "вул. Лісова, 1, с. Липове, 90100", rows: 2 }] };
   const ABOUT = { k: "about", l: "Про що", ph: "надання інформації" };
   const ATT = { k: "att", t: "area", l: "Додатки, кожен з нового рядка", opt: true, ph: "список учнів на 2 арк. в 1 прим.", rows: 2 };
-  const RN = (l, ph) => ({ k: "rn", l, ph, half: true, opt: true }), RD = (l) => ({ k: "rd", t: "date", l, half: true, opt: true });
+  const RN = (l, ph) => ({ k: "rn", l, ph, half: true, opt: true, fresh: true }), RD = (l) => ({ k: "rd", t: "date", l, half: true, opt: true });
   const whom0 = () => [{ name: "", adr: "" }], whom = (f) => (Array.isArray(f.whom) && f.whom.length ? f.whom : whom0());
   const titled = (s) => `Про ${text(String(s || "").trim().replace(/^про\s+/i, ""))}`;
   const body = (s) => lines(s).map((x) => END(V.cap(x)));                         // кілька абзаців тексту
@@ -194,7 +200,7 @@
       fields: (f) => [{ k: "k", t: "select", l: "Відповідаємо на", half: true, opts: Object.entries(ON) }, { k: "how", t: "select", l: "Що відповідаємо", half: true, opts: [["say", "повідомляємо"], ["send", "надсилаємо"], ...(f.k === "in" ? [] : [["no", "відмовляємо"]])] },
         RN(f.k === "in" ? "Їхній номер" : "Наш номер звернення", f.k === "in" ? "123/01-12" : ""), RD(f.k === "in" ? "Дата їхнього листа" : "Коли зареєстровано"), WHOM, ABOUT,
         { k: "txt", t: "area", l: f.how === "send" ? "Надсилаємо…" : f.how === "no" ? "Чому відмовляємо" : "Повідомляємо, що…", ph: f.how === "send" ? "інформацію про кількість учнів" : f.how === "no" ? "" : "у ліцеї навчається 250 учнів", rows: 4 },
-        ...(f.k === "req" && f.how === "no" ? [{ k: "rp", t: "person", nm: true, l: "Хто відповідає за розгляд запиту" }, { k: "rpp", l: "Посада", ph: "секретар" }] : []), ATT],
+        ...(f.k === "req" && f.how === "no" ? [{ k: "rp", t: "person", nm: true, post: "rpp", l: "Хто відповідає за розгляд запиту" }, { k: "rpp", pick: "post", of: "rp", l: "Посада", ph: "секретар" }] : []), ATT],
       make: (f, C) => {
         const r = f.k === "in" ? ` ${theirs(f)}` : ours(f, f.k === "cit" ? "зареєстроване" : "зареєстрований"), on = f.k === "cit" ? "Ваше звернення" : f.k === "req" ? "Ваш запит на інформацію" : "Ваш лист", no = f.how === "no" && f.k !== "in", more = body(f.txt).slice(1), first = go(text(lines(f.txt)[0]));
         const about = f.about || (f.k === "cit" ? "розгляд звернення" : f.k === "req" ? (no ? "відмову в задоволенні запиту" : "надання інформації") : "");
@@ -209,7 +215,7 @@
       fields: () => [WHOM, Object.assign({}, ABOUT, { ph: "виділення коштів на ремонт" }), { k: "why", t: "area", l: "Чому просимо", opt: true, ph: "Під час огляду виявлено, що дах спортивної зали протікає", rows: 3 }, { k: "what", t: "area", l: "Просимо…", ph: "виділити кошти на ремонт даху", rows: 2 }, ATT],
       make: (f) => ({ title: titled(f.about), body: [...body(f.why), `${lines(f.why).length ? "У зв'язку з цим просимо" : "Просимо"} ${go(text(lines(f.what)[0]))}.`, ...body(f.what).slice(1)] }) },
     { id: "place", name: "Чи є місце в класі", hint: "Відповідь батькам, які хочуть перевести дитину до ліцею", init: () => ({ whom: whom0(), rn: "", rd: "", kid: "", born: "", cls: "", ok: "yes", till: "", att: "" }),
-      fields: (f) => [Object.assign({}, WHOM, { one: true, l: "Хто звернувся" }), RN("Наш номер звернення", ""), RD("Коли зареєстровано"), { k: "kid", nm: true, l: "Дитина: прізвище, ім'я, по батькові" }, { k: "cls", t: "class", l: "Клас", half: true }, { k: "born", t: "date", l: "Дата народження", half: true, opt: true },
+      fields: (f) => [Object.assign({}, WHOM, { one: true, l: "Хто звернувся" }), RN("Наш номер звернення", ""), RD("Коли зареєстровано"), { k: "kid", nm: true, fresh: true, l: "Дитина: прізвище, ім'я, по батькові" }, { k: "cls", t: "class", l: "Клас", half: true }, { k: "born", t: "date", l: "Дата народження", half: true, opt: true },
         { k: "ok", t: "select", l: "Вільне місце", half: true, opts: [["yes", "є"], ["no", "немає"]] }, ...(f.ok === "no" ? [] : [{ k: "till", t: "date", l: "Документи подати до", half: true }])],
       make: (f, C) => {
         const kid = `${M.pupil(C, f.kid, "z")} ${C.n(f.kid, "z")}${M.bornText(f)}`, on = `На Ваше звернення${ours(f, "зареєстроване")} повідомляємо, що`, c = text(f.cls);
@@ -309,5 +315,5 @@
         rows: (list.length ? list : [null]).map((x) => (x ? [`№ ${M.index(x.r)}\n${dmy(x.r.date)}`, [x.r.who, M.refText(x.r)].filter(Boolean).join("\n"), M.subject(x.r), M.names(x.r.to), `${dmy(x.r.due)}${x.left < 0 ? "\nпрострочено" : ""}`, ""].map(nb) : ["", "", "", "", "", ""])) }] };
   }
 
-  return { KINDS, TERMS, WAYS, PLACE, LETTERS: T, SOON, dueOf, left, leftText, waiting, urgent, closed, term0, book, initial, addWork, addMonth, correspondents, known, caseFor, twin, read, calm, template, create, compose, reply, register, close, reopen, patch, phone, executor, whom, whoName, waysOf, ordersFor, orderDraft, docLetter, docControl };
+  return { KINDS, TERMS, WAYS, PLACE, LETTERS: T, SOON, dueOf, left, leftText, waiting, urgent, closed, term0, book, initial, addWork, addMonth, contacts, correspondents, known, caseFor, twin, read, calm, template, create, compose, reply, register, close, reopen, patch, phone, executor, whom, whoName, waysOf, ordersFor, orderDraft, docLetter, docControl };
 });

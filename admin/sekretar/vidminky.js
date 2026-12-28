@@ -159,9 +159,12 @@
   const sign = (full) => { const p = parse(full); return p.first ? `${p.first} ${up(p.last)}` : up(p.last) === p.last ? p.last : String(full || "").trim(); };
 
   // ---------- посади й назви ----------
+  // кілька посад через кому; кома в назві предмета («Здоров'я, безпека та добробут») їх не ділить
+  const COMMA = /,(?![^«]*»)/;
   const POST_ADJ_NOUN = /(ом|ем|єм|ою|ею|єю|ів|їв|их|іх|ах|ях|им|ими|у|ю|и|і|ї)$/;  // слово вже в непрямому відмінку — додаток, його не чіпаємо
   function postNoun(w, fem) {
     const l = low(w);
+    if (l === "шеф") return same(w);                                             // шеф-кухар → шеф-кухаря
     if (/[ая]$/.test(l) && !/(ння|ття)$/.test(l)) return onA(w);
     if (fem) return same(w);
     if (l === "ліцей" || l === "заклад" || l === "гуртожиток") return l === "ліцей" ? set(w.slice(0, -1) + "ю", w.slice(0, -1) + "ю", w, w.slice(0, -1) + "єм") : same(w);
@@ -184,6 +187,8 @@
       if (a) for (; i < words.length - 1 && /(на|ька)$/i.test(words[i]) && /а$/i.test(words[i + 1]); i++) put(i, adjF);
       put(i, a ? postNoun : /(на|ька)$/i.test(words[1]) ? adjF : same);
     } else put(0, postNoun);
+    // уточнення в дужках: машиніст (кочегар) котельні → машиніста (кочегара) котельні
+    for (let i = 1; i < words.length; i++) { const p = /^\(([а-яіїєґ'-]*[бвгґджзйклмнпрстфхцчшщь])\)$/.exec(words[i]); if (p) out[i] = `(${byParts(p[1], postNoun)[c]})`; }
     return m[1] + out.join(" ");
   }
   // посада або кілька через кому: «Асистент вчителя, вчитель біології» → «асистенту вчителя, вчителю біології»
@@ -192,8 +197,8 @@
     const t = lowFirst(text), own = fix && fix["посада: " + t];
     if (!c || c === "n") return t;
     if (own && own[c]) return own[c];
-    return t.split(",").map((x) => postOne(x, c)).join(",");
+    return t.split(COMMA).map((x) => postOne(x, c)).join(",");
   }
 
-  return { CASES, parse, proper, gender, forms, name, caps, short, sign, post, lowFirst, cap, isPatr };
+  return { CASES, COMMA, parse, proper, gender, forms, name, caps, short, sign, post, lowFirst, cap, isPatr };
 });

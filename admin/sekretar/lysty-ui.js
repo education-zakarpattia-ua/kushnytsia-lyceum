@@ -21,7 +21,7 @@
           <div class="tplg"><div class="tplh"><b>Написати</b><small>текст, номер, друк</small></div><div class="tplb">${L.LETTERS.map((t) => `<button type="button" class="btn" data-a="letterNew" data-k="${t.id}" title="${esc(t.hint)}"${asked(t.id).length ? ' aria-haspopup="menu"' : ""}>${t.name}</button>`).join("")}</div></div></div></section>
         ${controlHTML()}
         ${A.draftsHTML("letter")}
-        <section class="panel" id="lbook"></section></div>${A.lists()}`;
+        <section class="panel" id="lbook"></section></div>`;
       book();
     }
     function startHTML() {
@@ -104,20 +104,19 @@
       const J = A.J, C = A.C, S = A.S, K = L.KINDS[kind] || { title: "Записати готовий лист", who: "Кому", terms: [] }, out = kind === "out", inc = kind === "in";
       const last = J.letters.filter((x) => x.n > 0 && M.mailKind(x.g) === kind).sort((a, b) => b.at - a.at)[0] || {};
       const x = r || Object.assign({ way: last.way && last.way !== "tel" ? last.way : inc || out ? "email" : "hand", date: C.today, ix: L.caseFor(J, kind), tp: K.types ? K.types[0] : "" }, more), ref = x.ref || {};
-      const inp = (id, l, v, o = {}) => `<label class="field${o.half ? " half" : ""}"${o.box ? ` id="${o.box}"` : ""}><span>${l}</span><input id="${id}" type="${o.type || "text"}"${o.list ? ` list="${o.list}"` : ""} autocomplete="off"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""} value="${esc(v || "")}"></label>`;
+      const inp = (id, l, v, o = {}) => { const h = `<input id="${id}" type="${o.type || "text"}" autocomplete="off"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""} value="${esc(v || "")}">`; return `<label class="field${o.half ? " half" : ""}"${o.box ? ` id="${o.box}"` : ""}><span>${l}</span>${o.pick ? A.picked(h, o.pick, o) : h}</label>`; };
       const term0 = r ? (M.isDate(x.due) ? "date" : "none") : L.term0(kind in L.KINDS ? kind : "in", x.tp), wait = out && !r ? L.waiting(J, C.today).filter((w) => M.mailKind(w.r.g) !== "own") : [];
-      const about = K.about && K.about.length ? '<datalist id="dlAbout">' + K.about.map((t) => `<option value="${esc(t)}">`).join("") + "</datalist>" : "";
       A.dialog(r ? `Виправити запис ${num(r)}` : K.title, `${inc && !r ? '<label class="field"><span>Вставте текст листа чи повідомлення з пошти (Ctrl+V): решту полів сторінка заповнить сама</span><textarea id="ltext" class="plainta" rows="4"></textarea></label><p class="small" id="lfound" role="status"></p>' : ""}
         <div class="fgrid"><label class="field half"><span>${out ? "Як надіслано" : "Як надійшло"}</span><select id="lway">${L.waysOf(kind).map(([k, l]) => opt(k, l, x.way)).join("")}</select></label>${inp("ldate", out ? "Дата листа" : "Коли надійшло", x.date, { type: "date", half: true })}
-        ${K.types ? `<label class="field half"><span>Вид</span><select id="ltp">${[...new Set([...K.types, x.tp])].filter(Boolean).map((t) => opt(t, t, x.tp)).join("")}</select></label>` : ""}${inp("lwho", K.who, x.who, { list: kind === "own" ? "dlPeople" : inc || out ? "dlCorr" : "", ph: inc || out ? "Відділ освіти" : "Прізвище, ім'я, по батькові", half: !!K.types })}
+        ${K.types ? `<label class="field half"><span>Вид</span><select id="ltp">${[...new Set([...K.types, x.tp])].filter(Boolean).map((t) => opt(t, t, x.tp)).join("")}</select></label>` : ""}${inp("lwho", K.who, x.who, { pick: kind === "own" ? "people" : inc || out ? "corr" : "asked", of: kind, ph: inc || out ? "Відділ освіти" : "Прізвище, ім'я, по батькові", half: !!K.types })}
         ${inc ? inp("lrn", "Їхній номер", ref.n, { half: true, ph: "123/01-12" }) + inp("lrd", "Їхня дата", ref.d, { type: "date", half: true }) : ""}
         ${kind === "cit" || kind === "req" ? inp("laddr", "Адреса", x.addr, { ph: "вул. Лісова, 3, с. Липове або електронна" }) : ""}
-        ${inp("lwhat", "Про що", x.title || x.what, { list: K.about && K.about.length ? "dlAbout" : "", ph: (K.about && K.about[0]) || "Про надання інформації" })}
-        ${out ? inp("lex", "Виконавець", r ? x.ex : L.executor(C).n, { list: "dlPeople", half: true }) + (wait.length ? `<label class="field half"><span>Відповідь на</span><select id="lre"><option value="">—</option>${wait.map((w) => opt(w.r.id, `${num(w.r)}, ${w.r.who || ""}`.slice(0, 70), "")).join("")}</select></label>` : "")
-          : inp("lto", "Кому доручено", x.to, { list: "dlPeople", half: true }) + `<label class="field half"><span>Строк</span><select id="lterm">${[...K.terms, "date"].map((t) => opt(t, L.TERMS[t].l, term0)).join("")}</select></label>${inp("ldue", "Виконати до", x.due, { type: "date", half: true, box: "lduef" })}`}
-        ${inp("lix", "Індекс справи", x.ix, { list: "dlCases", ph: "02-04", half: true })}<label class="field half"><span>Номер</span><span class="numf"><b id="lpx"></b><input type="number" id="lnum" min="1" inputmode="numeric" value="${r ? r.n : ""}"><b id="lsx"></b></span></label>
-        ${inc || out ? inp("laddr", "Електронна адреса", x.addr) : ""}${kind === "cit" ? inp("lvia", "Хто переслав звернення", x.via, { ph: "якщо не сам заявник" }) : ""}
-        ${inp("lnote", "Примітка", x.note)}</div>${K.tip ? `<p class="tip" id="ltip">${K.tip}</p>` : ""}<p class="tip" id="lhint"></p>${about}`,
+        ${inp("lwhat", "Про що", x.title || x.what, { pick: "about", of: kind, free: true, ph: (K.about && K.about[0]) || "Про надання інформації" })}
+        ${out ? inp("lex", "Виконавець", r ? x.ex : L.executor(C).n, { pick: "people", half: true }) + (wait.length ? `<label class="field half"><span>Відповідь на</span><select id="lre"><option value="">—</option>${wait.map((w) => opt(w.r.id, `${num(w.r)}, ${w.r.who || ""}`.slice(0, 70), "")).join("")}</select></label>` : "")
+          : inp("lto", "Кому доручено", x.to, { pick: "people", multi: ",", half: true }) + `<label class="field half"><span>Строк</span><select id="lterm">${[...K.terms, "date"].map((t) => opt(t, L.TERMS[t].l, term0)).join("")}</select></label>${inp("ldue", "Виконати до", x.due, { type: "date", half: true, box: "lduef" })}`}
+        ${inp("lix", "Індекс справи", x.ix, { pick: "cases", ph: "02-04", half: true })}<label class="field half"><span>Номер</span><span class="numf"><b id="lpx"></b><input type="number" id="lnum" min="1" inputmode="numeric" value="${r ? r.n : ""}"><b id="lsx"></b></span></label>
+        ${inc || out ? inp("laddr", "Електронна адреса", x.addr) : ""}${kind === "cit" ? inp("lvia", "Хто переслав звернення", x.via, { pick: "via", ph: "якщо не сам заявник" }) : ""}
+        ${inp("lnote", "Примітка", x.note)}</div>${K.tip ? `<p class="tip" id="ltip">${K.tip}</p>` : ""}<p class="tip" id="lhint"></p>`,
       [{ label: "Скасувати" }, { label: "Записати", cls: "primary", action: save }], bind);
 
       function fill(id, v) { const el = $("#" + id, dlg); if (!el || !v || (el.value && el.value !== auto[id])) return false; el.value = v; auto[id] = v; return true; }
@@ -145,9 +144,12 @@
         $("#lhint", dlg).innerHTML = [same ? `<b class="err-text">Такий лист уже записано: ${esc(num(same))} від ${M.dmy(same.date)}.</b>` : "", moved ? `Запис перейде в журнал «${M.mail(o.g).name}».` : "", empty ? `У журналі «${M.mail(o.g).name}» за ${o.y} рік ще порожньо. Якщо в паперовому вже є записи, впишіть наступний номер.` : ""].filter(Boolean).join(" ");
         $('[data-btn="1"]', dlg).textContent = r ? "Зберегти" : `Записати ${num(get())}`;
       }
-      function known() {
-        const w = L.known(J, L.whoName($("#lwho", dlg).value));
-        fill("laddr", w.addr); fill("lix", w.ix);
+      let theirs = "";                                              // адреса з попереднього листування: іншому кореспонденту вона не підходить
+      function known(changed) {
+        const w = L.known(J, L.whoName($("#lwho", dlg).value)), a = $("#laddr", dlg);
+        if (changed && theirs && !w.addr && a.value === theirs) { a.value = ""; theirs = ""; }
+        if (fill("laddr", w.addr)) theirs = w.addr;
+        fill("lix", w.ix);
         if (w.way && !mine.way && (inc || out) && $(`#lway option[value="${w.way}"]`, dlg)) $("#lway", dlg).value = w.way;
       }
       function paste() {
@@ -180,6 +182,7 @@
           if (el.id === "ltp" && el.value === L.PLACE) fill("lwhat", "про можливість зарахування");
           sync(el.id === "ldue" ? "due" : "");
         }; });
+        $("#lwho", d).onchange = () => known(true);
         if ($("#ltext", d)) $("#ltext", d).oninput = paste;
         if (!r) auto.lix = $("#lix", d).value;
         if ($("#lre", d)) $("#lre", d).addEventListener("input", (e) => { const w = at(e.target.value); if (w) { fill("lwho", w.who); fill("lwhat", M.mailKind(w.g) === "in" ? w.what : ""); known(); sync(); } });
@@ -213,8 +216,8 @@
     function done(r) {
       const J = A.J, same = (x) => M.plain(x.who).includes(M.plain(r.who)), from = M.addDays(A.C.today, -90);
       const outs = [...J.letters.filter((x) => x.n > 0 && !x.off && M.mailKind(x.g) === "out" && x.date >= from), ...J.orders.filter((x) => x.n > 0 && !x.off && x.date >= from)].sort((a, b) => (!!b.who && same(b)) - (!!a.who && same(a)) || (a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at)).slice(0, 40);
-      A.dialog(`Виконано: ${num(r)}`, `<p>${esc(M.subject(r))}</p><div class="fgrid"><label class="field half"><span>Коли</span><input type="date" id="dd" value="${A.C.today}"></label><label class="field half"><span>Як виконано</span><input id="dt" list="dlDone" autocomplete="off" placeholder="повідомлено телефоном"></label>
-        ${outs.length ? `<label class="field"><span>Або документ, яким виконано</span><select id="do"><option value="">—</option>${outs.map((x) => opt(x.id, `${x.who != null ? "Лист" : "Наказ"} ${num(x)} від ${M.dmy(x.date)}, ${x.title || ""}${x.who ? ` — ${x.who}` : ""}`.slice(0, 120), "")).join("")}</select></label>` : ""}</div><datalist id="dlDone">${["взято до відома", "повідомлено телефоном", "інформацію надіслано", "ознайомлено працівників", "захід проведено"].map((t) => `<option value="${t}">`).join("")}</datalist>`,
+      A.dialog(`Виконано: ${num(r)}`, `<p>${esc(M.subject(r))}</p><div class="fgrid"><label class="field half"><span>Коли</span><input type="date" id="dd" value="${A.C.today}"></label><label class="field half"><span>Як виконано</span>${A.picked('<input id="dt" autocomplete="off" placeholder="повідомлено телефоном">', "done", { free: true })}</label>
+        ${outs.length ? `<label class="field"><span>Або документ, яким виконано</span><select id="do"><option value="">—</option>${outs.map((x) => opt(x.id, `${x.who != null ? "Лист" : "Наказ"} ${num(x)} від ${M.dmy(x.date)}, ${x.title || ""}${x.who ? ` — ${x.who}` : ""}`.slice(0, 120), "")).join("")}</select></label>` : ""}</div>`,
       [{ label: "Скасувати" }, { label: "Зберегти", cls: "primary", action: async () => {
         const date = $("#dd", dlg).value, id = $("#do", dlg) ? $("#do", dlg).value : "";
         if (!M.isDate(date)) throw new Error("Вкажіть дату.");
