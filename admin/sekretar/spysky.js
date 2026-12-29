@@ -1,16 +1,16 @@
 /*
  * Списки для полів «впиши або вибери» сторінки «Секретар» (vybir.js): кого й що можна вибрати, щоб не вписувати вручну.
  * Працівники, посади й предмети — із сайту ліцею (staff.json, data/rozklad.json), тож вони завжди нинішні: хто звільнився, того в списку немає.
- * Учні, адресати, справи й те, що вже писали в таких самих документах, — із журналу секретаря на його комп'ютері.
+ * Учні, адресати, справи з номенклатури й те, що вже писали в таких самих документах, — із журналу секретаря на його комп'ютері.
  *
  * Скрізь X — { J: журнал, C: дані для шаблонів (Sekretar.context), D: дані сайту { staff, classes, rozklad } }.
  * Список — [{ h: заголовок, items: [{ v: що впишеться, t: що показати, якщо не v, s: дрібний підпис }] }]; порожній список може мати пояснення: { note, act: [дія, назва кнопки] }.
  * Працює в браузері й у Node (для тестів).
  */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./sekretar.js"), require("./lysty.js"));
-  else root.SekretarSpysky = factory(root.Sekretar, root.SekretarLysty);
-})(typeof self !== "undefined" ? self : this, function (M, L) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./sekretar.js"), require("./lysty.js"), require("./spravy.js"));
+  else root.SekretarSpysky = factory(root.Sekretar, root.SekretarLysty, root.SekretarSpravy);
+})(typeof self !== "undefined" ? self : this, function (M, L, N) {
   "use strict";
   const { V, plain, dmy } = M;
   const uk = new Intl.Collator("uk").compare, byName = (a, b) => uk(a.v, b.v);
@@ -132,7 +132,12 @@
   const letters = (X, test) => once(X.J, "letters", () => M.sorted(X.J.letters.filter((r) => r.n > 0 && !r.off))).filter(test);
   const contacts = (X) => once(X.J, "contacts", () => L.contacts(X.J).map((c) => ({ v: c.name, s: c.addr || c.adr.replace(/\s*\n\s*/g, ", ") })));
   const corr = (X) => groups([["З ким уже листувалися", contacts(X)], ["Хто звертався", asked(X, ["cit", "req"])]]);
-  const cases = (X) => groups([["Справи за номенклатурою", M.cases(X.C.S).map((x) => ({ v: x.ix, t: `${x.ix} ${x.name}`.trim() }))]]);
+  // справи для документа року y — за розділами номенклатури; номенклатури на цей рік немає — вписані вручну або з найближчої
+  function cases(X, y) {
+    const year = Number(y) || Number(X.C.today.slice(0, 4)), c = M.caseList(X.J, year), by = new Map(), far = c.y && c.y !== year ? `Номенклатура на ${c.y} рік. ` : "";
+    for (const x of c.list) { const h = x.h || "Справи за номенклатурою"; by.set(h, [...(by.get(h) || []), { v: x.ix, t: `${x.ix} ${x.name}`.trim(), s: x.term ? V.lowFirst(x.term) : "" }]); }
+    return groups([...by].map(([h, l], i) => [`${i ? "" : far}${h}`, l]));
+  }
   // хто вже звертався чи подавав заяви; підпис — про що
   const asked = (X, kinds) => letters(X, (r) => kinds.includes(M.mailKind(r.g))).map((r) => ({ v: r.who, s: [r.what, dmy(r.date)].filter(Boolean).join(", ") }));
   // «від 31.08.2015 № 25-к»: накази цього виду, у яких є ця людина
@@ -173,7 +178,7 @@
     const kind = x.pick || x.t || "text";
     return kind === "person" ? X.C.staff.length > 0 || history(X).length > 0 : ["pupil", "post", "posts"].includes(kind) || field(X, d, x, path).length > 0;
   }
-  // список для полів, які не належать до тексту документа: що вибирати — за назвою; of — вид листа
+  // список для полів, які не належать до тексту документа: що вибирати — за назвою; of — вид листа, рік документа (cases), «рік:розділ» номенклатури (titles), чия посада (posts)
   const DONE = ["взято до відома", "повідомлено телефоном", "інформацію надіслано", "ознайомлено працівників", "захід проведено"];
   function list(X, kind, of) {
     const say = "Раніше писали";
@@ -182,7 +187,12 @@
       case "short": return short(X);
       case "any": return any(X);
       case "corr": return corr(X);
-      case "cases": return cases(X);
+      case "cases": return cases(X, of);
+      case "titles": { const [y, si] = String(of || "").split(":").map(Number); return N.titles(M.nom(X.J, y), si); }
+      case "terms": return groups([["", N.terms]]);
+      case "notes": { const n = M.nom(X.J, of); return groups([["", N.notes], ["Уже є в номенклатурі", n ? N.flat(n).map((x) => x.r.note) : []]]); }
+      case "agree": return groups([["", [N.EK, N.EPK]]]);
+      case "posts": return posts(X, of);
       case "signer": return groups([["", ["Директор", "В. о. директора"]]]);
       case "asked": return groups([["Хто вже звертався", asked(X, [of])]]);
       case "via": return groups([["Раніше пересилали", top(letters(X, (r) => r.via).map((r) => r.via), 12)], ["З ким уже листувалися", contacts(X)]]);

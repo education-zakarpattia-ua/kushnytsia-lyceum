@@ -1,11 +1,12 @@
 /*
- * Сторінка «Секретар» (/admin/sekretar/): скласти наказ, довідку чи лист, записати в журнал реєстрації, надрукувати або взяти документ Word.
+ * Сторінка «Секретар» (/admin/sekretar/): скласти наказ, довідку чи лист, записати в журнал реєстрації, надрукувати або взяти документ Word; номенклатура справ.
  * Тексти, номери й журнали — Sekretar (sekretar.js), відмінювання — Vidminky, збереження — SekretarSklad (sklad.js), аркуш — SekretarArkush (arkush.js).
  * Спільна база ліцею (коли її ввімкнуть) — Baza і BazaUI (../baza/): пароль, список людей; журнал із нею звіряє SekretarZvirka (zvirka.js).
  * Листи: правила й тексти — SekretarLysty (lysty.js), вкладка «Листи» — SekretarLystyUI (lysty-ui.js); складають лист тут, як і наказ.
+ * Номенклатура справ: строки, перевірка й документ — SekretarSpravy (spravy.js), вкладка «Справи» — SekretarSpravyUI (spravy-ui.js).
  * Поля зі стрілкою, де можна вписати або вибрати, — SekretarVybir (vybir.js), що саме в них пропонувати — SekretarSpysky (spysky.js).
  * Із сайту береться лише те, що там і так відкрите: працівники (staff.json), класи (classes.json) і розклад уроків (data/rozklad.json). Назад на сайт сторінка не надсилає нічого.
- * Адреси: #nakazy, #dovidky, #lysty, #uchni — списки; #proiekt/id — складання; #nakaz/id, #dovidka/id, #lyst/id — записаний документ; …/pravka — виправлення.
+ * Адреси: #nakazy, #dovidky, #lysty, #spravy, #uchni — списки; #proiekt/id — складання; #nakaz/id, #dovidka/id, #lyst/id — записаний документ; …/pravka — виправлення.
  */
 (() => {
   "use strict";
@@ -17,7 +18,7 @@
   let J = M.empty(), C = null, S = null;                          // журнал, дані для шаблонів, налаштування
   let cur = null;                                                 // відкритий документ: { mode: "draft" | "view" | "fix", kind, …поля запису }
   const fresh = new Map();                                        // нові проєкти, у яких ще нічого не змінили
-  const ui = { year: 0, g: "all", q: "", cy: 0, cq: "", pq: "", ly: 0, lg: "all", lq: "", allCtl: false, shown: 60, batch: null, just: "", said: "", open: new Set() };
+  const ui = { year: 0, g: "all", q: "", cy: 0, cq: "", pq: "", ly: 0, lg: "all", lq: "", allCtl: false, ny: 0, nq: "", nall: false, shown: 60, batch: null, just: "", said: "", open: new Set() };
   // документи: де лежать у журналі, їхні адреси й назви
   const KIND = {
     order: { list: "orders", hash: "nakaz", home: "#nakazy", tab: "Накази", one: "Наказ", make: (t, C, more) => Object.assign(M.create("order", t, C), more), compose: M.compose, register: M.register, tpl: M.template },
@@ -83,7 +84,7 @@
   const ctx = () => ({ J, C, D });
   const P = window.SekretarVybir.create({ near: Sp.near, groups: (el) => { const p = el.dataset.p, x = p && cur && fieldAt(p); return x ? Sp.field(ctx(), cur, x, p) : p ? [] : Sp.list(ctx(), el.dataset.pick, el.dataset.of); } });
   // додати до поля список pick; коли вибирати ще немає з чого, стрілки не буде
-  const picked = (html, pick, o) => (Sp.list(ctx(), pick, o && o.of).length ? P.box(html.replace(/^<\w+/, (t) => `${t} ${P.attrs(pick, o)}`)) : html);
+  const picked = (html, pick, o) => (Sp.list(ctx(), pick, o && o.of).length ? P.box(html.replace(/^<\w+/, (t) => `${t} ${P.attrs(pick, Object.assign({ area: t === "<textarea" }, o))}`)) : html);
 
   const fail = (e) => { console.error(e); toast((e && e.message) || String(e), 6000); };
   const clock = (t) => new Date(t).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
@@ -111,7 +112,7 @@
   // тут є записи, яких немає в базі: додати їх чи взяти лише те, що в базі
   async function joinDialog(count) {
     while (dlg.open) await closed();
-    const what = [["orders", "наказ", "накази", "наказів"], ["certs", "довідка", "довідки", "довідок"], ["letters", "лист", "листи", "листів"], ["drafts", "проєкт", "проєкти", "проєктів"], ["pupils", "учень", "учні", "учнів"]].filter(([k]) => count[k]).map(([k, ...w]) => cnt(count[k], ...w)).join(", ");
+    const what = [["orders", "наказ", "накази", "наказів"], ["certs", "довідка", "довідки", "довідок"], ["letters", "лист", "листи", "листів"], ["drafts", "проєкт", "проєкти", "проєктів"], ["pupils", "учень", "учні", "учнів"], ["noms", "номенклатура", "номенклатури", "номенклатур"]].filter(([k]) => count[k]).map(([k, ...w]) => cnt(count[k], ...w)).join(", ");
     let v = null;
     dialog("Записи цього комп'ютера", `<p>У цьому браузері є записи, яких немає в базі: <b>${what}</b>.</p><ul class="changes"><li>Це справжні записи — додайте їх у базу.</li><li>Це лише проби — візьміть журнал із бази. Копія тутешніх записів завантажиться на комп'ютер.</li></ul>`,
       [{ label: "Вирішу пізніше" }, { label: "Узяти журнал із бази", action: () => { saveCopy(); v = "take"; } }, { label: "Додати в базу", cls: "primary", action: () => { v = "add"; } }]);
@@ -144,7 +145,7 @@
   // чому журнал зараз не звіряється з базою: { code, text }
   const trouble = () => { const s = St.state(), e = BU.error(); return s.base === "err" ? { code: s.code, text: s.baseText } : s.base === "" && s.was && e ? { code: e.code, text: e.message } : null; };
   const recOf = (d) => J[KIND[d.kind].list].find((x) => x.id === d.id);
-  const busyWith = () => J.orders.length + J.certs.length + J.letters.length + J.drafts.length + J.pupils.length;
+  const busyWith = () => J.orders.length + J.certs.length + J.letters.length + J.drafts.length + J.pupils.length + J.noms.length;
   // що потрібно зробити з файлом журналу
   function note() {
     const s = St.state(), b = BU.mode(), e = trouble(), box = (cls, text, btns) => `<div class="issue ${cls}"><i class="dot"></i><div>${text}<div class="row noteb">${btns.map(([a, l, c]) => `<button type="button" class="btn small ${c || ""}" data-a="${a}">${l}</button>`).join("")}</div></div></div>`;
@@ -164,12 +165,12 @@
     if (s.file === "error") return box("error", `Не вдалося записати у файл «${esc(s.name)}»: ${esc(s.error)}. Записи цілі в цьому браузері.`, [["retry", "Спробувати ще раз", "primary"]]);
     if (s.guest) return "";
     if (s.file === "none" && s.can && !inBase()) return busyWith() ? box("warn", "Журнал лежить лише в цьому браузері й зникне, якщо очистити його дані. <b>Створіть файл журналу</b> на комп'ютері: сторінка сама записуватиме в нього кожну зміну.", [["createFile", "Створити файл", "primary"], ["openFile", "У мене вже є файл"]]) : "";
-    const since = s.copy || Math.min(Date.now(), ...[...J.orders, ...J.certs, ...J.letters, ...J.pupils].map((r) => r.at)), need = busyWith() && J.saved > s.copy && Date.now() - since > (s.base === "ok" ? 90 : s.can ? 30 : 7) * 864e5;
+    const since = s.copy || Math.min(Date.now(), ...[...J.orders, ...J.certs, ...J.letters, ...J.pupils, ...J.noms].map((r) => r.at)), need = busyWith() && J.saved > s.copy && Date.now() - since > (s.base === "ok" ? 90 : s.can ? 30 : 7) * 864e5;
     return need ? box("warn", `${s.base === "ok" ? "Раз на три місяці зберігайте копію журналу на флешку: вона відкриється, навіть якщо забудуть пароль бази." : s.can ? "Раз на місяць копіюйте журнал на флешку: якщо зламається диск, файл на комп'ютері не допоможе." : "Збережіть копію журналу на диск чи флешку: у цьому браузері сторінка не вміє записувати файл сама."} ${s.copy ? `Остання копія — ${M.dmy(day(s.copy))}.` : "Копій ще не було."}`, [["copy", "Зберегти копію", "primary"]]) : "";
   }
 
   // ---------- адреси ----------
-  const VIEWS = { nakazy: "orders", dovidky: "certs", lysty: "letters", uchni: "pupils" };
+  const VIEWS = { nakazy: "orders", dovidky: "certs", lysty: "letters", spravy: "noms", uchni: "pupils" };
   const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
   function route() {
     if (cur && cur.mode === "fix" && cur.dirty && location.hash !== cur.hash) {
@@ -206,11 +207,12 @@
   }
   function draw() {
     P.close();
-    if (cur) { if (cur.mode === "view") viewDoc(); else editor(); } else { $("#sheet") && watch(null); ({ orders: ordersView, certs: certsView, letters: LU.view, pupils: pupilsView })[ui.view](); }
+    if (cur) { if (cur.mode === "view") viewDoc(); else editor(); } else { $("#sheet") && watch(null); ({ orders: ordersView, certs: certsView, letters: LU.view, noms: NU.view, pupils: pupilsView })[ui.view](); }
     status();
   }
-  // біля «Листи» — скільки документів чекають відповіді вже сьогодні чи найближчими днями
-  const tabs = () => { const n = L.urgent(J, C.today), h = note(); return `<nav class="subtabs" aria-label="Розділи">${[["nakazy", "Накази", "orders"], ["dovidky", "Довідки", "certs"], ["lysty", "Листи", "letters"], ["uchni", "Учні", "pupils"]].map(([h, l, v]) => `<button type="button" data-go="#${h}"${ui.view === v ? ' aria-current="page"' : ""}>${l}${v === "letters" && n ? ` <span class="cnt" title="Строк минув або ось-ось мине">${n}</span>` : ""}</button>`).join("")}</nav><div id="note" class="issues" data-h="${esc(h)}">${h}</div>`; };
+  // біля «Листи» — скільки документів чекають відповіді вже сьогодні чи найближчими днями, біля «Справи» взимку — що номенклатуру на новий рік ще не затверджено
+  const mark = (v) => { const n = v === "letters" ? L.urgent(J, C.today) : v === "noms" && NU.late() ? "!" : 0; return n ? ` <span class="cnt" title="${v === "noms" ? NU.late() : "Строк минув або ось-ось мине"}">${n}</span>` : ""; };
+  const tabs = () => { const h = note(); return `<nav class="subtabs" aria-label="Розділи">${[["nakazy", "Накази", "orders"], ["dovidky", "Довідки", "certs"], ["lysty", "Листи", "letters"], ["spravy", "Справи", "noms"], ["uchni", "Учні", "pupils"]].map(([h, l, v]) => `<button type="button" data-go="#${h}"${ui.view === v ? ' aria-current="page"' : ""}>${l}${mark(v)}</button>`).join("")}</nav><div id="note" class="issues" data-h="${esc(h)}">${h}</div>`; };
 
   // ---------- накази: новий, проєкти, журнал ----------
   const years = (list) => [...new Set([Number(C.today.slice(0, 4)), ...list.map((r) => r.y)])].filter(Boolean).sort((a, b) => b - a);
@@ -228,12 +230,13 @@
       <li><div><b>Перший наказ.</b> Виберіть нижче, який потрібен. Номер першого наказу в кожній групі звірте з паперовим журналом, далі сторінка рахує сама.</div></li></ol>
       <p class="help">${on ? "Імена учнів і працівників на сайт не потрапляють. У базу вони йдуть зашифрованими: без пароля їх ніхто не прочитає." : "Імена учнів і працівників лишаються на цьому комп'ютері: на сайт чи в інтернет сторінка їх не надсилає."}</p></section>`;
   }
+  const inCase = (g, y) => { const c = M.caseOf(J, g, y); return c ? ` · справа ${esc(c.ix)}` : ""; };   // у яку справу підшивають накази групи
   function ordersView() {
     ui.year = ui.year || Number(C.today.slice(0, 4));
     const now = Number(C.today.slice(0, 4));
     main.innerHTML = `<div class="page">${tabs()}${startHTML()}
       <section class="panel"><div class="sechead"><h2>Новий наказ</h2><button type="button" class="btn ghost" data-a="ready" title="Наказ уже складено деінде: записати лише номер, дату й назву">Записати готовий наказ</button></div>
-        <div class="tpls">${M.GROUPS.map((g) => `<div class="tplg"><div class="tplh"><b>${g.name}</b><small>далі № ${M.nextNumber(J, g.id, now)}${esc(M.letter(S, g.id))}${g.keep ? ` · ${g.keep}` : ""}</small></div><div class="tplb">${M.TEMPLATES.filter((t) => t.g === g.id).map((t) => `<button type="button" class="btn" data-new="${t.id}"${t.hint ? ` title="${esc(t.hint)}"` : ""}>${esc(t.name)}</button>`).join("")}</div></div>`).join("")}</div></section>
+        <div class="tpls">${M.GROUPS.map((g) => `<div class="tplg"><div class="tplh"><b>${g.name}</b><small>далі № ${M.nextNumber(J, g.id, now)}${esc(M.letter(S, g.id))}${g.keep ? ` · ${g.keep}` : ""}${inCase(g.id, now)}</small></div><div class="tplb">${M.TEMPLATES.filter((t) => t.g === g.id).map((t) => `<button type="button" class="btn" data-new="${t.id}"${t.hint ? ` title="${esc(t.hint)}"` : ""}>${esc(t.name)}</button>`).join("")}</div></div>`).join("")}</div></section>
       ${draftsHTML("order")}
       <section class="panel" id="book"></section></div>`;
     book();
@@ -402,7 +405,7 @@
   function metaHTML() {
     const letter = cur.kind === "letter", num = `<label class="field half"><span>Номер</span><span class="numf"><b id="mpx"></b><input type="number" id="mnum" min="1" inputmode="numeric" value="${esc(cur.mode === "fix" ? cur.n : cur.num || "")}"><b id="msx"></b></span></label>`;
     $("#meta").innerHTML = `<label class="field half"><span>Дата</span><input type="date" id="mdate" value="${esc(cur.date)}"></label>${letter ? "" : num}
-      ${letter ? `<label class="field half"><span>Як надсилаємо</span><select id="mway">${L.waysOf("out").map(([k, l]) => opt(k, l, cur.way)).join("")}</select></label><label class="field half"><span>Індекс справи</span>${picked(`<input id="mix" autocomplete="off" placeholder="02-04" value="${esc(cur.ix || "")}">`, "cases")}</label>${num}<label class="field" id="maddrf"><span>Електронна адреса</span><input id="maddr" type="email" multiple autocomplete="off" value="${esc(cur.addr || "")}"></label>` : cur.kind === "cert" ? "" : `<label class="field"><span>Журнал</span><select id="mgr">${M.GROUPS.map((g) => opt(g.id, `${g.name}${g.keep ? ` (${g.keep})` : ""}`, cur.g)).join("")}</select></label>`}<p class="tip" id="mfirst" hidden></p>`;
+      ${letter ? `<label class="field half"><span>Як надсилаємо</span><select id="mway">${L.waysOf("out").map(([k, l]) => opt(k, l, cur.way)).join("")}</select></label><label class="field half"><span>Індекс справи</span>${picked(`<input id="mix" autocomplete="off" placeholder="02-04" value="${esc(cur.ix || "")}">`, "cases", { of: String(M.year(cur) || "") })}</label>${num}<label class="field" id="maddrf"><span>Електронна адреса</span><input id="maddr" type="email" multiple autocomplete="off" value="${esc(cur.addr || "")}"></label>` : cur.kind === "cert" ? "" : `<label class="field"><span>Журнал</span><select id="mgr">${M.GROUPS.map((g) => opt(g.id, `${g.name}${g.keep ? ` (${g.keep})` : ""}`, cur.g)).join("")}</select></label>`}<p class="tip" id="mfirst" hidden></p>`;
   }
   function extraHTML() {
     const f = cur.f;
@@ -441,6 +444,7 @@
       $("#msx").textContent = cur.mode === "fix" ? cur.sx : sxOf(cur);
       $("#mpx").textContent = px ? `${px}/` : "";
       if ($("#mgr")) $("#mgr").value = cur.g;
+      if ($("#mix")) $("#mix").dataset.of = y;                      // справи — з номенклатури того року, що в даті
       if ($("#maddrf")) $("#maddrf").hidden = !["email", "edoc"].includes(cur.way);
       hint.hidden = cur.mode !== "draft" || M.inBook(J, bookOf(cur), y).length > 0;
       hint.textContent = `У цьому журналі за ${y} рік ще порожньо. Якщо в паперовому вже є записи, впишіть наступний номер.`;
@@ -527,7 +531,7 @@
   // вибрано адресата листа: адреси, справа й спосіб — як у попередньому листуванні з ним. Вписане самим секретарем (mine) не чіпаємо
   const mine = (k) => { cur.ak = Object.assign({}, cur.ak, { [k]: null }); };
   function fillCorr(row, done) {
-    const x = L.known(J, row.name), a = cur.ak || {};
+    const x = L.known(J, row.name, M.year(cur) || Number(C.today.slice(0, 4))), a = cur.ak || {};
     if (x.adr ? !row.adr || row.adr === row.aa : done && row.aa && row.adr === row.aa) { row.adr = x.adr || ""; row.aa = row.adr; }
     if (cur.re || !cur.f.whom || row !== cur.f.whom[0]) return;
     if (done && !x.addr && a.addr && cur.addr === a.addr) { cur.addr = ""; if ($("#maddr")) $("#maddr").value = ""; } // адреса попереднього адресата новому не підходить
@@ -536,7 +540,7 @@
   main.addEventListener("input", (e) => {
     const el = e.target;
     if (!cur) {
-      if (LU.input(el)) return;
+      if (LU.input(el) || NU.input(el)) return;
       if (el.id === "q") { ui.q = el.value; ui.shown = 60; book(); } else if (el.id === "cq") { ui.cq = el.value; ui.shown = 60; cbook(); } else if (el.id === "pq") { ui.pq = el.value; const at = el.selectionStart; pupilsView(); const n = $("#pq"); n.focus(); n.setSelectionRange(at, at); }
       return;
     }
@@ -553,7 +557,7 @@
   });
   main.addEventListener("change", (e) => {
     const el = e.target;
-    if (!cur && LU.change(el)) return;
+    if (!cur && (LU.change(el) || NU.change(el))) return;
     if (cur && el.dataset.p) settle(el);
     if (el.id === "yr") { ui.year = +el.value; ui.shown = 60; book(); } else if (el.id === "gr") { ui.g = el.value; ui.shown = 60; book(); } else if (el.id === "cyr") { ui.cy = +el.value; cbook(); }
   });
@@ -582,6 +586,7 @@
     const texts = cert && people(o) > 1 ? o.f.who.map((r) => M.certKind(o.tpl).make(r, o.f, C, o.date).body.join("\n")) : [`${o.title || ""}\n${o.body}`];
     const holes = texts.filter((t) => /_{4,}/.test(t)).length;
     if (letter && !o.who) bad.push("Не вказано, кому лист.");
+    if (letter && o.ix && !M.inNom(J, o.ix, y)) bad.push(`Справи ${esc(o.ix)} немає в номенклатурі на ${y} рік.`);
     if (holes) bad.push(texts.length > 1 ? `Не все заповнено: ${cnt(holes, "довідка", "довідки", "довідок")} з ${texts.length}.` : "У тексті є незаповнені місця, на аркуші їх видно жовтим.");
     for (const { x, p } of allFields(o)) { const v = getp(o.f, p), c = checkName(x, v); if (c && (c.gone || c.near)) bad.push(c.gone ? `${esc(v)}: на сайті вказано, що ця людина вже не працює в ліцеї.` : `Ім'я «${esc(v)}» схоже на «${esc(c.near[0])}», яке вже є ${x.t === "person" ? "в списку працівників" : "в списку"}. Чи немає помилки?`); }
     const n = cur.mode === "fix" ? Number(cur.n) : numOf(o), list = M.inBook(J, g, y).filter((r) => r.id !== o.id), sx = cur.mode === "fix" ? cur.sx : sxOf(o);
@@ -635,14 +640,14 @@
   // ---------- записаний документ ----------
   const lastIn = (r, kind, j = J) => r.n > 0 && !M.inBook(j, kind === "cert" ? "cert" : r.g, r.y).some((x) => x.n > r.n);
   function viewDoc() {
-    const r = cur, K = KIND[r.kind], text = !!r.body, dl = (l, v) => (v ? `<dt>${l}</dt><dd>${esc(v)}</dd>` : ""), src = J.letters.find((x) => x.done && x.done.id === r.id);
+    const r = cur, K = KIND[r.kind], text = !!r.body, dl = (l, v) => (v ? `<dt>${l}</dt><dd>${esc(v)}</dd>` : ""), box = r.kind === "order" ? M.caseOf(J, r.g, r.y) : r.kind === "letter" && r.ix ? M.caseList(J, r.y).list.find((c) => c.ix === r.ix) : null, src = J.letters.find((x) => x.done && x.done.id === r.id);
     const own = r.kind === "cert" ? dl("Кому", [r.who, r.cls].filter(Boolean).join(", ")) + dl("Про що", r.what)
       : r.kind === "letter" ? dl("Журнал", bookName(r.g)) + dl("Кому", r.who) + dl("Електронна адреса", r.addr) + dl("Заголовок", r.title) + dl("Як надсилаємо", L.WAYS[r.way]) + dl("Виконавець", M.names(r.ex))
         : dl("Журнал", bookName(r.g)) + dl("Заголовок", r.title) + dl("Контроль", r.ctl) + dl("Відповідальні", r.resp) + dl("Ознайомлюються", (r.ack || []).map((n) => V.short(n)).join(", "));
     main.innerHTML = `<div class="page ed"><div class="edtop"><button type="button" class="btn ghost" data-a="back">← ${K.tab}</button><h2 tabindex="-1">${K.one} № ${esc(M.index(r))}</h2>${r.off ? '<span class="tag red">анульовано</span>' : ""}
       <div class="edacts"><button type="button" class="btn" data-a="base">Взяти за основу</button>${text ? '<button type="button" class="btn" data-a="word">Word</button><button type="button" class="btn primary" data-a="print">Друкувати</button>' : ""}</div></div>
       <div class="edcols"><div class="edform">${ui.just ? `<div class="issue ok"><i class="dot"></i><div>${ui.just.split(/(?<=\.) (?=[А-ЯІЇЄҐ])/).map((x, i) => (i ? esc(x) : `<b>${esc(x)}</b>`)).join(" ")}</div></div>` : ""}
-        <section class="panel"><dl class="facts">${dl("Дата", M.dmy(r.date))}${own}${src ? dl(r.kind === "letter" ? "Відповідь на" : "За документом", `№ ${M.index(src)} від ${M.dmy(src.date)}: ${M.subject(src)}`) : ""}${dl("Примітка", M.noteOf(r))}</dl>
+        <section class="panel"><dl class="facts">${dl("Дата", M.dmy(r.date))}${own}${src ? dl(r.kind === "letter" ? "Відповідь на" : "За документом", `№ ${M.index(src)} від ${M.dmy(src.date)}: ${M.subject(src)}`) : ""}${box ? dl("Підшити до справи", `${box.ix} ${box.name}`) : ""}${dl("Примітка", M.noteOf(r))}</dl>
         <div class="row"><button type="button" class="btn small" data-a="fix">Виправити</button>${r.off ? '<button type="button" class="btn small" data-a="offBack">Скасувати анулювання</button>' : '<button type="button" class="btn small" data-a="off">Анулювати</button>'}${lastIn(r, r.kind) ? '<button type="button" class="btn small danger" data-a="del">Вилучити запис</button>' : ""}</div></section></div>
       <div class="edpaper">${text ? '<div class="sheet" id="sheet"></div>' : `<p class="muted">Текст цього наказу складено не тут, у журналі лише запис.</p>`}</div></div></div>`;
     ui.just = "";
@@ -696,6 +701,7 @@
   const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document", XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const printable = (d) => (d.mode === "draft" ? Object.assign({}, d, { n: 0, num: 0, px: pxOf(d), sx: sxOf(d) }) : d);
   const word = (doc, name) => { download(`${name}.docx`, window.ZaminyDocx.build(doc), DOCX); toast("Документ Word завантажено"); };
+  const excel = (book, name) => { download(`${name}.xlsx`, window.ZaminyXlsx.build(book), XLSX); toast("Книгу Excel завантажено"); };
   function curBook() {
     if (ui.view === "certs") return { y: ui.cy, g: ["cert"], name: "довідок" };
     const l = ui.view === "letters", y = l ? ui.ly : ui.year, one = l ? ui.lg : ui.g;
@@ -709,12 +715,11 @@
   function printBook() { const d = bookDoc(); if (d) printDoc(d); else toast("Журнал порожній"); }
   function xlsBook() {
     const { y, g, name } = curBook(), book = M.bookSheets(J, y, ui.view === "letters" ? (g.length ? g : ["in"]) : ui.view === "certs" ? "cert" : ui.g === "all" ? "" : g[0]);
-    download(`Журнал ${name} ${y}.xlsx`, window.ZaminyXlsx.build(book), XLSX);
-    toast("Книгу Excel завантажено");
+    excel(book, `Журнал ${name} ${y}`);
   }
   // Ctrl+P і друк із меню браузера — теж аркуш документа чи журнал, а не сторінка. Після кнопки «Друкувати» аркуш уже готовий
   let printed = -1e9;
-  window.addEventListener("beforeprint", () => { const d = performance.now() - printed < 1500 ? null : cur ? cur.body && docOf(printable(cur)) : ui.view !== "pupils" && bookDoc(); if (d) X.prepare(d); });
+  window.addEventListener("beforeprint", () => { const d = performance.now() - printed < 1500 ? null : cur ? cur.body && docOf(printable(cur)) : ui.view === "noms" ? NU.doc() : ui.view !== "pupils" && bookDoc(); if (d) X.prepare(d); });
   window.addEventListener("beforeunload", (e) => { if (saveT) flush(); else if (!(cur && cur.mode === "fix" && cur.dirty)) return; e.preventDefault(); e.returnValue = ""; });
   function printDoc(doc) { printed = performance.now(); X.print(doc); printed = performance.now(); }
 
@@ -725,7 +730,7 @@
       <label class="field half"><span>Місце складання</span><input id="scity" value="${val("city")}"></label><label class="field half"><span>Розмір шрифту наказів</span><select id="ssize">${[12, 13, 14].map((n) => `<option${Number(S.size) === n ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="field half"><span>Хто підписує: посада</span>${picked(`<input id="spost" value="${val("post")}">`, "signer")}</label><label class="field half"><span>Прізвище, ім'я, по батькові</span>${picked(`<input id="sdir" value="${esc(dir)}">`, "people")}</label>
       <fieldset class="pick full"><legend>Літери в номерах наказів</legend><div class="letters">${M.GROUPS.map((g) => `<label class="field"><span>${g.name}</span><input data-sx="${g.id}" value="${esc(M.letter(S, g.id))}" placeholder="без літери"></label>`).join("")}<label class="field"><span>Довідки</span><input id="scsx" value="${val("csx")}" placeholder="без літери"></label></div></fieldset>
-      <fieldset class="pick full"><legend>Довідки</legend><label class="field"><span>Індекс справи перед номером, за номенклатурою справ</span><input id="scpx" value="${val("cpx")}" placeholder="02-04"></label><small class="tip">Тоді номер буде таким: 02-04/15. Порожньо — просто 15.</small><label class="field"><span>Кутовий штамп: рядки під назвою</span><textarea id="sinfo" class="plainta" rows="4">${val("info")}</textarea></label>
+      <fieldset class="pick full"><legend>Довідки</legend><label class="field"><span>Індекс справи перед номером, за номенклатурою справ</span>${picked(`<input id="scpx" value="${val("cpx")}" placeholder="02-04">`, "cases")}</label><small class="tip">Тоді номер буде таким: 02-04/15. Порожньо — просто 15.</small><label class="field"><span>Кутовий штамп: рядки під назвою</span><textarea id="sinfo" class="plainta" rows="4">${val("info")}</textarea></label>
       <label class="chk"><input type="checkbox" id="sown"${S.own ? " checked" : ""}> Ставимо свій кутовий штамп — лишати для нього порожнє місце</label><label class="chk"><input type="checkbox" id="stwo"${S.two ? " checked" : ""}> Дві довідки на аркуші А4, з лінією відрізу</label><label class="chk"><input type="checkbox" id="smp"${S.mp ? " checked" : ""}> Місце для печатки (М. П.)</label></fieldset>
       <label class="field"><span>Ліцей у тексті: «навчається в класі…» (чого?)</span><input id="sgen" value="${val("gen")}"></label><label class="field"><span>«навчається в…» (чому?)</span><input id="sloc" value="${val("loc")}"></label></div>`,
     [{ label: "Скасувати" }, { label: "Зберегти", cls: "primary", action: async () => {
@@ -762,7 +767,7 @@
   function addCopy() {
     const i = document.createElement("input");
     i.type = "file"; i.accept = ".json,application/json";
-    i.onchange = async () => { try { const f = i.files[0]; if (!f) return; const r = await St.adopt(await f.text()); render(); toast(`Додано: наказів ${Math.max(0, r.orders)}, довідок ${Math.max(0, r.certs)}, листів ${Math.max(0, r.letters)}, учнів ${Math.max(0, r.pupils)}`, 5000); } catch (e) { fail(e); } };
+    i.onchange = async () => { try { const f = i.files[0]; if (!f) return; const r = await St.adopt(await f.text()); render(); toast(`Додано: наказів ${Math.max(0, r.orders)}, довідок ${Math.max(0, r.certs)}, листів ${Math.max(0, r.letters)}, учнів ${Math.max(0, r.pupils)}${r.noms > 0 ? `, номенклатур ${r.noms}` : ""}`, 5000); } catch (e) { fail(e); } };
     i.click();
   }
   function fileDialog() {
@@ -809,7 +814,9 @@
   // вкладка «Листи»; їй потрібні ті самі журнал, вікна й друк
   const openDraft = (d) => { delete d.tips; fresh.set(d.id, Object.assign(d, { dirty: true })); go(`#proiekt/${d.id}`); };
   const LU = window.SekretarLystyUI.create({ get J() { return J; }, get C() { return C; }, get S() { return S; }, D, St, ui, main, dlg, $, $$, esc, opt, cnt, picked, dialog, ask, toast, openMenu, go, start, openDraft, render, tabs, draftsHTML, yearSelect, lettersOf, issue, unsure, gate, annul, offDialog, removeRec, based, lastIn, docOf, printDoc, word1, fail });
-  Object.assign(ACT, LU.ACT);
+  // вкладка «Справи»: номенклатура справ на рік
+  const NU = window.SekretarSpravyUI.create({ get J() { return J; }, get C() { return C; }, get S() { return S; }, St, ui, main, dlg, $, $$, esc, opt, cnt, picked, dialog, ask, toast, openMenu, render, tabs, printDoc, word, excel });
+  Object.assign(ACT, LU.ACT, NU.ACT);
   // ім'я так, як воно записане в учня чи на сайті, хай би якими літерами його вписали
   const nameIn = (el) => { const c = Sp.check(Sp.flat(Sp.any(ctx())), el.value); return (c && c.same) || V.proper(el.value); };
   document.addEventListener("click", (e) => {

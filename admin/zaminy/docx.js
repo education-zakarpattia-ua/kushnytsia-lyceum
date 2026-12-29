@@ -8,7 +8,7 @@
  *   { type: "p", text, bold, size (пт), align: "left|center|right", before, after (пт), first — абзацний відступ, right — відступ праворуч (мм), line — міжрядковий інтервал, brk — з нової сторінки, rule — лінія під абзацом (бланк листа) }
  *   { type: "table", widths: [частки], head: [клітинки] | [[клітинки]] — кілька рядків, rows: [[клітинки]], size (пт), align: [вирівнювання колонок],
  *     pad (мм) — поля клітинок ліворуч і праворуч, va: "center" — посередині рядка, borders: false — без рамок, gap (пт) — відступ над рядками, tight — без порожнього абзацу після таблиці, brk }
- *     клітинка — текст або { t: текст, cs: на скільки колонок, rs: на скільки рядків, sh: заливка «EDEDED», b: жирний, size }; клітинок, які закрито сусідніми, у рядку немає
+ *     клітинка — текст або { t: текст, cs: на скільки колонок, rs: на скільки рядків, sh: заливка «EDEDED», b: жирний, size, keep: true — рядок лишається на одній сторінці з наступним } або { ps: [{ t, b, size, before }] } — кілька різних абзаців; клітинок, які закрито сусідніми, у рядку немає
  *   { type: "sign", role, name, size, before, end }         — «Посада ____________ Ім'я ПРІЗВИЩЕ»; end — ім'я біля правого поля (довге не перейде на новий рядок)
  *   { type: "group", blocks: [блоки], cut, half, brk }      — не ділити між сторінками (заголовок із таблицею); cut — лінія відрізу під ним; half — заввишки щонайменше стільки мм (пів аркуша)
  * ] }) → Uint8Array
@@ -73,7 +73,7 @@
     const size = t.size || 10, al = t.align || [], pad = t.pad == null ? 57 : Math.round(t.pad * 56.7), N = cols.length;
     const cell = (c, i, cs, vm, head, keep, brk) => {
       const o = c && typeof c === "object" ? c : { t: c }, sh = o.sh || (head ? "E7E7E7" : "");
-      return `<w:tc><w:tcPr><w:tcW w:w="${cols.slice(i, i + cs).reduce((a, b) => a + b, 0)}" w:type="dxa"/>${cs > 1 ? `<w:gridSpan w:val="${cs}"/>` : ""}${vm ? `<w:vMerge${vm === "start" ? ' w:val="restart"' : ""}/>` : ""}${sh ? `<w:shd w:val="clear" w:color="auto" w:fill="${sh}"/>` : ""}<w:vAlign w:val="${head || t.va === "center" ? "center" : "top"}"/></w:tcPr>${para(vm === "go" ? "" : o.t, { size: o.size || size, bold: head || o.b, align: head ? "center" : al[i], keep, before: head ? 0 : t.gap, brk })}</w:tc>`;
+      return `<w:tc><w:tcPr><w:tcW w:w="${cols.slice(i, i + cs).reduce((a, b) => a + b, 0)}" w:type="dxa"/>${cs > 1 ? `<w:gridSpan w:val="${cs}"/>` : ""}${vm ? `<w:vMerge${vm === "start" ? ' w:val="restart"' : ""}/>` : ""}${sh ? `<w:shd w:val="clear" w:color="auto" w:fill="${sh}"/>` : ""}<w:vAlign w:val="${head || t.va === "center" ? "center" : "top"}"/></w:tcPr>${(o.ps || [o]).map((q, k) => para(vm === "go" ? "" : q.t, { size: q.size || size, bold: head || q.b, align: head ? "center" : al[i], keep, before: head ? 0 : k || o.ps ? q.before : t.gap, brk: brk && !k })).join("")}</w:tc>`;
     };
     // рядки з об'єднаними клітинками: у Word закриті зверху клітинки пишуть окремо (vMerge)
     const lines = (rows, head, keep) => {
@@ -85,6 +85,7 @@
           if (open[i]) { const x = open[i]; if (--x.left) tied = true; else open[i] = null; cells.push([null, i, x.cs, "go"]); i += x.cs; continue; }
           const c = q.length ? q.shift() : "", cs = (c && c.cs) || 1, rs = (c && c.rs) || 1;
           if (rs > 1) { open[i] = { left: rs - 1, cs }; tied = true; }
+          if (c && c.keep) tied = true;
           cells.push([c, i, cs, rs > 1 ? "start" : ""]);
           i += cs;
         }

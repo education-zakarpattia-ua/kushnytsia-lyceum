@@ -79,19 +79,19 @@
     return [...seen.values()];
   }
   const correspondents = (J) => contacts(J).map((c) => c.name);
-  // як надсилає, адреси, справа — з останніх листів до нього чи від нього
-  function known(J, who) {
+  // як надсилає, адреси, справа — з останніх листів до нього чи від нього; індекс справи — уже за номенклатурою року y
+  function known(J, who, y) {
     const k = plain(who).trim(), out = {};
     if (!k) return out;
     for (const r of J.letters.filter((x) => isPost(x) && !x.off && whoList(x).some((w) => plain(w) === k)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0)))) {
       const w = ((r.f && r.f.whom) || []).find((x) => plain(x.name) === k);
-      for (const [key, v] of [["way", r.way === "tel" ? "" : r.way], ["addr", /@/.test(r.addr || "") && whoList(r).length === 1 ? r.addr : ""], ["ix", r.ix], ["adr", w && w.adr]]) if (v && !out[key]) out[key] = v;
+      for (const [key, v] of [["way", r.way === "tel" ? "" : r.way], ["addr", /@/.test(r.addr || "") && whoList(r).length === 1 ? r.addr : ""], ["ix", y ? M.caseNow(J, r.ix, r.y, y) : r.ix], ["adr", w && w.adr]]) if (v && !out[key]) out[key] = v;
     }
     return out;
   }
   const lastOf = (J, test) => J.letters.filter((r) => r.n > 0 && test(r)).reduce((a, b) => (!a || b.date > a.date || (b.date === a.date && (b.at || 0) > (a.at || 0)) ? b : a), null);
-  // справа для нового документа: як у цього кореспондента, інакше — як у попереднього документа в цьому журналі
-  const caseFor = (J, kind, who) => (who && known(J, who).ix) || (lastOf(J, (r) => M.mailKind(r.g) === kind) || {}).ix || "";
+  // справа для нового документа: як у цього кореспондента, інакше — як у попереднього документа в цьому журналі; немає й таких — куди їх підшивають за номенклатурою року y
+  const caseFor = (J, kind, who, y) => { const r = lastOf(J, (x) => M.mailKind(x.g) === kind) || {}; return (who && known(J, who, y).ix) || (y ? M.caseNow(J, r.ix, r.y, y, kind) : r.ix) || ""; };
   const num = (s) => plain(s).replace(/\s|№/g, "");
   // той самий лист уже записано (надійшов і поштою, і електронною): той самий номер і дата
   const twin = (J, x) => (num((x.ref || {}).n) && J.letters.find((r) => r.id !== x.id && !r.off && M.mailKind(r.g) === "in" && num(r.ref.n) === num(x.ref.n) && (r.ref.d || "") === (x.ref.d || ""))) || null;
@@ -232,7 +232,7 @@
   function executor(C) { const r = lastOf(C.J, (x) => M.mailKind(x.g) === "out" && x.ex); return r ? { n: r.ex, t: r.tel || phone(C.S) } : { n: C.sec ? C.sec.name : "", t: phone(C.S) }; }
   function create(tplId, C, more) {
     const t = template(tplId), r = lastOf(C.J, (x) => M.mailKind(x.g) === "out") || {};
-    return compose(Object.assign({ id: M.newId(), kind: "letter", tpl: tplId, date: C.today, way: r.way || "email", addr: "", ix: caseFor(C.J, "out"), title: "", body: "", man: false, note: "" }, more, { f: Object.assign(t.init(C), more && more.f) }), C);
+    return compose(Object.assign({ id: M.newId(), kind: "letter", tpl: tplId, date: C.today, way: r.way || "email", addr: "", ix: caseFor(C.J, "out", "", Number(C.today.slice(0, 4))), title: "", body: "", man: false, note: "" }, more, { f: Object.assign(t.init(C), more && more.f) }), C);
   }
   // журнал, адресати, заголовок і текст — за полями; правлений вручну текст (man) не чіпаємо. was — запис, який виправляють: журнал міняємо, лише якщо надсилають інакше
   function compose(d, C) {

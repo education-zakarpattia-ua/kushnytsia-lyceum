@@ -5,7 +5,7 @@
  *
  * SekretarVybir.create({ groups(поле) → список, near(назви, текст) → схожі }) → { box(поле), attrs(що, як), close }
  *   attrs(pick, { of, multi, free }) — атрибути поля: pick — який список, of — уточнення; multi — у полі кілька імен: "," через кому, "line" — кожне з нового рядка;
- *   free — вільний текст: Enter не бере першого, що підійшло, поки його не вибрали стрілками
+ *   free — вільний текст: Enter не бере першого, що підійшло, поки його не вибрали стрілками; area — поле на кілька рядків (textarea)
  */
 (function () {
   "use strict";
@@ -17,7 +17,7 @@
     box.className = "pkl"; box.id = "pkl"; box.setAttribute("role", "listbox"); box.setAttribute("aria-label", "Вибрати зі списку");
     let el = null, all = [], items = [], at = -1, typing = false, own = false, touch = false;   // el — поле, біля якого відкрито список; typing — показано те, що підходить до написаного; own — подія від вибору, а не від клавіатури
 
-    const attrs = (pick, o = {}) => `data-pick="${esc(pick)}"${o.of ? ` data-of="${esc(o.of)}"` : ""}${o.multi ? ` data-multi="${o.multi}"` : ""}${o.free ? " data-free" : ""}${o.multi === "line" ? "" : ' role="combobox" aria-autocomplete="list" aria-expanded="false"'} autocomplete="off"`;
+    const attrs = (pick, o = {}) => `data-pick="${esc(pick)}"${o.of ? ` data-of="${esc(o.of)}"` : ""}${o.multi ? ` data-multi="${o.multi}"` : ""}${o.free ? " data-free" : ""}${o.multi === "line" || o.area ? "" : ' role="combobox" aria-autocomplete="list" aria-expanded="false"'} autocomplete="off"`;
     const boxed = (input) => `<span class="pk">${input}<button type="button" class="pkb" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 12 8"><path d="M1 1.5 6 6.5l5-5"/></svg></button></span>`;
 
     // ---------- що написано ----------
