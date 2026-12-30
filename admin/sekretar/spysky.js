@@ -185,6 +185,8 @@
     switch (kind) {
       case "people": return people(X);
       case "short": return short(X);
+      case "pupils": return X.J.pupils.length ? pupils(X) : [];
+      case "zwhat": return groups([[say, [...new Set((X.J.zgody || []).filter((r) => r.k === of && r.what).sort((a, b) => b.at - a.at).map((r) => r.what))].slice(0, 12)]]);
       case "any": return any(X);
       case "corr": return corr(X);
       case "cases": return cases(X, of);

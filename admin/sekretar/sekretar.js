@@ -3,7 +3,7 @@
  * Правила для листів (строки, тексти відповідей, бланк) — у lysty.js; їхні журнали — тут, поруч з іншими. Номенклатура справ — у spravy.js; тут лише її запис та індекси справ.
  * Журнал лежить у браузері й у файлі на комп'ютері секретаря (sklad.js), а коли власник сайту ввімкне базу — ще й у ній, зашифрований (zvirka.js). У репозиторій і на сайт він не потрапляє.
  *
- * Журнал: { format, version, rev, saved, settings, orders: [наказ], certs: [довідка], letters: [лист], drafts: [проєкт], pupils: [учень], noms: [номенклатура], gone: { "розділ:id": коли вилучено } }
+ * Журнал: { format, version, rev, saved, settings, orders: [наказ], certs: [довідка], letters: [лист], drafts: [проєкт], pupils: [учень], noms: [номенклатура], zgody: [згода], gone: { "розділ:id": коли вилучено } }
  *   наказ    { id, at, g: група, y: рік, n: номер, sx: літера, date, tpl: шаблон, f: поля шаблона, title, body (рядки через \n), man: текст правлено вручну,
  *              sign: { p: посада, n: ім'я повністю }, ack: [кого ознайомити], ctl: контроль, resp: відповідальні, note, off: { date, text } — анульовано,
  *              re: id заяви в журналі листів, за якою складено }
@@ -18,6 +18,7 @@
  *              po: { t: хто погодив, n, d }, who, arh: { p: посада, n: ім'я } — відповідальні за діловодство й за архів, res: скільки резервних номерів друкувати в розділі,
  *              sec: [{ i: «01», t: назва розділу, rows: [{ n: номер у розділі, t: заголовок справи, term: строк, art: статті Переліку, note, k: [що сюди підшивають: група наказів, вид листа, «j…» — сам журнал],
  *              q: скільки справ заведено за рік, q2: скільки з них переходить на наступний }] }], lk: 1 — «Куди що підшивати» вже переглянули }
+ *   згода на оприлюднення даних — опис у zgody.js
  * Кожен запис має час зміни at: два комп'ютери зводяться правилом «новіший запис перемагає» (merge). Тому нова зміна завжди має більший at, ніж попередня,
  * навіть якщо годинник комп'ютера відстає (put, drop, tune).
  *
@@ -30,7 +31,7 @@
   else root.Sekretar = factory(root.Vidminky);
 })(typeof self !== "undefined" ? self : this, function (V) {
   "use strict";
-  const FORMAT = "kushnytsia-sekretar", VERSION = 3;                 // 2 — з листами, 3 — з номенклатурами: стара сторінка такого файлу не зачепить
+  const FORMAT = "kushnytsia-sekretar", VERSION = 4;                 // 2 — з листами, 3 — з номенклатурами, 4 — зі згодами: стара сторінка такого файлу не зачепить
   const GAP = "____________";                                     // незаповнене місце в тексті
   const uniq = (a) => [...new Set(a)];
   const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many; };
@@ -576,8 +577,8 @@
   const year = (r) => (isDate(r.date) ? Number(r.date.slice(0, 4)) : 0);
 
   // ---------- журнал ----------
-  const LISTS = ["orders", "certs", "letters", "drafts", "pupils", "noms"];
-  const empty = () => ({ format: FORMAT, version: VERSION, rev: 0, saved: 0, settings: {}, orders: [], certs: [], letters: [], drafts: [], pupils: [], noms: [], gone: {} });
+  const LISTS = ["orders", "certs", "letters", "drafts", "pupils", "noms", "zgody"];
+  const empty = () => ({ format: FORMAT, version: VERSION, rev: 0, saved: 0, settings: {}, orders: [], certs: [], letters: [], drafts: [], pupils: [], noms: [], zgody: [], gone: {} });
   function normalize(x) {
     const J = Object.assign(empty(), x && typeof x === "object" && !Array.isArray(x) ? x : {});
     const obj = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
@@ -590,6 +591,7 @@
     J.letters = J.letters.map((r) => Object.assign({}, r, { n: Number(r.n) || 0, y: Number(r.y) || year(r), sx: String(r.sx || ""), ix: String(r.ix || ""), f: obj(r.f), ref: obj(r.ref), done: r.done ? obj(r.done) : null }));
     const list = (a) => (Array.isArray(a) ? a.filter((x) => x === obj(x)) : []);
     J.noms = J.noms.map((r) => Object.assign({}, r, { y: Number(r.y) || 0, ek: obj(r.ek), po: obj(r.po), who: obj(r.who), arh: obj(r.arh), sec: list(r.sec).map((s) => Object.assign({}, s, { i: String(s.i || ""), t: String(s.t || ""), rows: list(s.rows).filter((x) => x.n > 0).map((x) => Object.assign({}, x, { t: String(x.t || ""), term: String(x.term || ""), art: String(x.art || ""), k: Array.isArray(x.k) ? x.k : [] })) })) }));
+    J.zgody = J.zgody.map((r) => Object.assign({}, r, Object.fromEntries(["k", "name", "sub", "what", "date", "tm", "st", "d", "note"].map((k) => [k, String(r[k] || "")])), Object.fromEntries(["it", "wh", "ex"].map((k) => [k, Array.isArray(r[k]) ? r[k].map(String) : []]))));
     J.settings = obj(J.settings);
     J.gone = obj(J.gone);
     J.format = FORMAT;
