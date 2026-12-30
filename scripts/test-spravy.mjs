@@ -221,7 +221,7 @@ const D = { staff: { groups: [{ title: "Адміністрація", people: [{ 
 console.log("Запис у журналі");
 {
   const J = M.put(M.empty(), "noms", base, 100), file = M.check(JSON.stringify(J));
-  ok("файл читається без втрат", M.same(file.data, J) && M.VERSION === 3);
+  ok("файл читається без втрат", M.same(file.data, J) && M.VERSION >= 3);
   ok("журнал без номенклатур — теж", M.check(JSON.stringify({ format: M.FORMAT, version: 2, orders: [], certs: [], letters: [] })).data.noms.length === 0);
   const odd = M.check(JSON.stringify({ format: M.FORMAT, version: 3, noms: [{ id: "n2027", y: "2027", sec: [{ i: 1, rows: [{ n: 1 }, { n: 0, t: "зайве" }, null] }, "?"] }, { id: "n2028", y: 2028 }] })).data.noms;
   eq("зіпсований запис не ламає сторінки", [odd[0].sec.length, odd[0].sec[0].rows, odd[1].sec, N.check(odd[0], "2027-01-01").map((x) => x.kind), M.nom({ noms: odd }, 2027).id], [1, [{ n: 1, t: "", term: "", art: "", k: [] }], [], ["noterm"], "n2027"]);

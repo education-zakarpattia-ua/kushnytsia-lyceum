@@ -7,12 +7,12 @@
   <!-- Дані учнів і працівників не мають куди піти: браузер дозволить цій сторінці звертатися лише до сайту ліцею, до GitHub (перевірка входу)
        і до бази ліцею, куди журнал іде вже зашифрованим (../baza/baza.js), і лише якщо власник сайту її ввімкнув -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://lyceum-baza.ostolosh.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Секретар: накази, довідки, листи, справи</title>
+  <title>Секретар: накази, довідки, листи, справи, згоди</title>
   <link rel="icon" href="../../brand/logo-192.png" type="image/png">
   <link rel="stylesheet" href="../menu.css?v=5">
   <link rel="stylesheet" href="../planner/planner.css?v=3">
   <link rel="stylesheet" href="../baza/baza.css?v=1">
-  <link rel="stylesheet" href="sekretar.css?v=3">
+  <link rel="stylesheet" href="sekretar.css?v=4">
 </head>
 <body>
   <script src="../menu.js?v=7" data-here="sekretar"></script>
@@ -33,6 +33,6 @@
   <noscript><p class="loading">Для цієї сторінки потрібен увімкнений JavaScript.</p></noscript>
   <!-- access.js пускає лише тих, хто увійшов в адмін-панель і може змінювати сайт; потім завантажує скрипти з data-scripts.
        Число ?v= збільшують після кожної зміни скриптів чи стилів: інакше браузер до 10 хвилин бере старі файли з пам'яті -->
-  <script src="../planner/access.js?v=2" data-title="Секретар" data-scripts="../zaminy/docx.js?v=7 ../zaminy/xlsx.js?v=1 ../baza/baza.js?v=1 ../baza/baza-ui.js?v=1 vidminky.js?v=2 sekretar.js?v=4 lysty.js?v=2 spravy.js?v=1 spysky.js?v=2 zvirka.js?v=1 sklad.js?v=4 arkush.js?v=3 vybir.js?v=2 lysty-ui.js?v=3 spravy-ui.js?v=1 app.js?v=4"></script>
+  <script src="../planner/access.js?v=2" data-title="Секретар" data-scripts="../zaminy/docx.js?v=7 ../zaminy/xlsx.js?v=1 ../baza/baza.js?v=1 ../baza/baza-ui.js?v=1 vidminky.js?v=2 sekretar.js?v=5 lysty.js?v=2 spravy.js?v=1 zgody.js?v=1 spysky.js?v=3 zvirka.js?v=1 sklad.js?v=5 arkush.js?v=3 vybir.js?v=2 lysty-ui.js?v=3 spravy-ui.js?v=1 zgody-ui.js?v=1 app.js?v=5"></script>
 </body>
 </html>
