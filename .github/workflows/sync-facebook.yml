@@ -68,7 +68,7 @@ jobs:
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
           for f in posts.json images data/notified.json data/fb-seen.json data/fb-edits.json data/fb-hidden.json data/fb-overrides.json posts-manual.json; do if [ -e "$f" ]; then git add -A "$f" || true; fi; done   # порожня папка — не помилка
-          git add -A news sitemap.xml   # окремі сторінки новин
+          git add -A news sitemap.xml index.html robots.txt   # сторінки новин; останні два — лише коли змінився домен
           git add -A data   # зокрема data/news і прибирання старої data/fb-news
           if git diff --cached --quiet; then
             echo "Змін немає"

@@ -3,6 +3,7 @@
 //
 // Джерело — файли адмін-панелі data/news/*.json (з правками), фото й посилання — posts.json і news-archive.json.
 // Також створює news/index.html (усі новини за роками), news/news.css, news/news.js і sitemap.xml.
+// Адреса сайту — домен із файла CNAME. Коли його змінено (GitHub: Settings → Pages), ставить нову адресу й у index.html та robots.txt.
 // Файли, що не змінилися, не переписуються; сторінки схованих і видалених новин прибираються.
 // Запуск: node scripts/news-pages.mjs (автоматично — після синхронізацій і збереження новин в адмін-панелі).
 
@@ -14,7 +15,7 @@ const outDir = path.join(root, "news");
 const read = async (f, d) => { try { return JSON.parse(await readFile(path.join(root, f), "utf8")); } catch { return d; } };
 const str = (x) => String(x ?? "").trim();
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const SITE = "https://" + str(await readFile(path.join(root, "CNAME"), "utf8").catch(() => "kushnytsia-lyceum.education.zakarpattia.ua"));
+const SITE = "https://" + (str(await readFile(path.join(root, "CNAME"), "utf8").catch(() => "")) || "education-zakarpattia-ua.github.io/kushnytsia-lyceum");
 const NAME = "Кушницький ліцей";
 let changed = 0;
 async function put(rel, text) {
@@ -239,4 +240,11 @@ await put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
 ${items.map((it) => `  <url><loc>${url(it)}</loc>${isNaN(it.date) ? "" : `<lastmod>${isoDate(it.date)}</lastmod>`}</url>`).join("\n")}
 </urlset>
 `);
-console.log(`Сторінок новин: ${items.length}; файлів змінено: ${changed}; прибрано: ${removed}.`);
+
+// ---------- адреса сайту на головній сторінці й у robots.txt: самі файли збирає scripts/build.py, тут лише міняємо домен
+for (const [f, rx] of [["index.html", /<link rel="canonical" href="(https:[^"]+)\/">/], ["robots.txt", /^Sitemap: (https:\S+)\/sitemap\.xml$/m]]) {
+  const text = await readFile(path.join(root, f), "utf8"), was = rx.exec(text)?.[1];
+  if (was) await put(f, text.replaceAll(was, SITE));
+  else console.log(`Увага: у ${f} не знайдено адреси сайту, її не змінено.`);
+}
+console.log(`Адреса сайту: ${SITE}. Сторінок новин: ${items.length}; файлів змінено: ${changed}; прибрано: ${removed}.`);

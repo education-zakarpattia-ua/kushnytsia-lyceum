@@ -4,6 +4,8 @@ name: Новини з адмін-панелі
 # Збирає posts-manual.json (новини, написані вручну) і data/fb-edits.json (правки новин з Facebook) — їх читає сайт;
 # видалені новини з Facebook додає в data/fb-hidden.json, щоб синхронізація прибрала їх назовсім;
 # нові новини надсилає в Telegram і Viber.
+# Запускається й тоді, коли змінено домен сайту (GitHub: Settings → Pages → Custom domain записує його у файл CNAME):
+# ставить нову адресу на всіх сторінках, у sitemap.xml і robots.txt.
 on:
   push:
     branches: [main]
@@ -12,6 +14,7 @@ on:
       - "scripts/news.mjs"
       - "scripts/headline.mjs"
       - "scripts/news-pages.mjs"
+      - "CNAME"
   workflow_dispatch: {}
 
 permissions:
@@ -53,11 +56,13 @@ jobs:
         run: |
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
-          git add -A data posts-manual.json news sitemap.xml
+          git add -A data posts-manual.json news sitemap.xml index.html robots.txt
           if git diff --cached --quiet; then
             echo "Змін немає"
           else
-            git commit -m "Оновлення новин з адмін-панелі"
+            m="Оновлення новин з адмін-панелі"
+            git diff --cached --quiet -- robots.txt || m="Адреса сайту: $(cat CNAME)"   # robots.txt тут міняється лише разом з доменом
+            git commit -m "$m"
             for i in 1 2 3; do git pull --rebase --quiet && git push && break; sleep 5; done
             echo "changed=1" >> "$GITHUB_OUTPUT"
           fi

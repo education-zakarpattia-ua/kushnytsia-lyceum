@@ -25,9 +25,9 @@ for mark, value in (("scenes", themes), ("palette", start)):
     page, n = re.subn(r"/\*<%s>\*/.*?/\*</%s>\*/" % (mark, mark), lambda m: "/*<%s>*/%s/*</%s>*/" % (mark, json.dumps(value), mark), page)
     assert n == 1, "у src/page.html немає місця для " + mark
 src.write_text(page)
-# адреса сайту для пошукових систем (canonical, robots.txt, опис закладу); при зміні домену — змінити тут
-# (сторінки новин і sitemap.xml беруть адресу з файла CNAME)
-SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua"
+# адреса сайту для пошукових систем (canonical, robots.txt, опис закладу): домен із файла CNAME, як і в scripts/news-pages.mjs
+cname = root/"CNAME"
+SITE = "https://" + ((cname.read_text().strip() if cname.exists() else "") or "education-zakarpattia-ua.github.io/kushnytsia-lyceum")
 import json as _json
 _site = _json.loads((root/"site.json").read_text()) if (root/"site.json").exists() else {}
 _org = {

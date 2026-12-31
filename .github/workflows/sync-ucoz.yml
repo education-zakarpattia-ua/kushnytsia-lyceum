@@ -60,7 +60,7 @@ jobs:
           git config user.name "lyceum-bot"
           git config user.email "lyceum-bot@users.noreply.github.com"
           for f in news-archive.json archive/news data/notified.json posts-manual.json; do if [ -e "$f" ]; then git add -A "$f" || true; fi; done   # порожня папка — не помилка
-          git add -A news sitemap.xml   # окремі сторінки новин
+          git add -A news sitemap.xml index.html robots.txt   # сторінки новин; останні два — лише коли змінився домен
           git add -A data   # зокрема data/news (новини старого сайту в адмін-панелі)
           if git diff --cached --quiet; then
             echo "Змін немає"

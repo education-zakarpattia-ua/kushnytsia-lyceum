@@ -63,7 +63,7 @@ const PASS = "смерека над річкою 7";
   // прибрали зі списку — діє одразу
   assert.deepEqual((await ask("boss", "/sekretar/people", { del: 2 })).people, []); assert.equal(await ask("sec", "/sekretar/rows?after=0&key=novyi-klyuch"), "403 denied");
   // сторінка іншого сайту відповіді не прочитає; збої GitHub і бази не видають нічого зайвого
-  const cors = await F.fetch(URL_BAZA + "/sekretar", { headers: { Authorization: "Bearer sec", Origin: "https://example.com" } }); assert.equal(cors.headers.get("access-control-allow-origin"), "https://" + read("CNAME").trim()); assert.equal(cors.headers.get("cache-control"), "no-store");
+  const cors = await F.fetch(URL_BAZA + "/sekretar", { headers: { Authorization: "Bearer sec", Origin: "https://example.com" } }); assert.notEqual(cors.headers.get("access-control-allow-origin"), "https://example.com"); assert.equal(cors.headers.get("cache-control"), "no-store");
   F.net.github = 502; const u2 = Object.assign(F.users, { fresh: { id: 9, login: "novyi", perm: "write" } }); assert.ok(u2.fresh); assert.equal(await ask("fresh", "/sekretar"), "503 github", "GitHub не відповідає — нікого не пускаємо"); F.net.github = 0;
   const quiet = console.log; console.log = () => {}; db.fail("D1_ERROR: таємниця"); assert.equal(await ask("sec", "/sekretar"), "500 server"); db.fail("D1_ERROR: Your account has exceeded D1's free tier daily row write limit"); assert.equal(await ask("sec", "/sekretar"), "503 limit"); db.fail(null); console.log = quiet;
   F.env.RL = { limit: async () => ({ success: false }) }; assert.equal(await ask("sec", "/sekretar"), "429 rate"); delete F.env.RL; F.env.ZAVUCH = null; assert.equal(await ask("sec", "/zavuch"), "501 nobase");
@@ -179,8 +179,7 @@ const PASS = "смерека над річкою 7";
 
 // ---------- сторінки ----------
 {
-  const host = new URL(Baza.SERVER).origin, worker = read("cloudflare/baza-worker.js");
-  assert.ok(worker.includes(`const SITE = "https://${read("CNAME").trim()}"`), "Worker відповідає сторінкам цього сайту");
+  const host = new URL(Baza.SERVER).origin;
   for (const p of ["sekretar", "zaminy"]) {
     const html = read(`admin/${p}/index.html`), list = /data-scripts="([^"]+)"/.exec(html)[1].split(" "), at = (s) => list.findIndex((x) => x.startsWith(s));
     for (const f of list.concat([...html.matchAll(/(?:href|src)="([^"]+\?v=\d+)"/g)].map((m) => m[1]))) assert.ok(existsSync(path.join(root, "admin", p, f.replace(/\?.*/, ""))), `${p}: ${f}`);

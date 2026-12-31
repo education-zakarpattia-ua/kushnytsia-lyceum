@@ -1,6 +1,7 @@
 // Повідомлення колегам: зображення в Cloudflare Worker (доступ, розмір, вид, адреси), з яких частин складається повідомлення в Telegram і Viber,
 // надсилання на імітації з такими самими обмеженнями, як у справжніх месенджерів, повтор після обриву, список надісланого в журналі й злиття двох версій.
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { createFakeMessengers, loadWorker } from "./fake-messengers.mjs";
 const require = createRequire(import.meta.url), root = new URL("../", import.meta.url).pathname;
@@ -8,7 +9,7 @@ const Z = require("../admin/zaminy/zaminy.js"), N = require("../admin/zaminy/nad
 const test = async (name, fn) => { try { await fn(); console.log("✓ " + name); } catch (e) { console.error("✗ " + name + "\n  " + (e.stack || e)); process.exitCode = 1; } };
 const fails = async (p, re) => { try { await p; } catch (e) { assert.match(e.message, re); return e; } assert.fail("мала бути помилка " + re); };
 
-const BASE = "https://lyceum-notify.example.workers.dev", SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua";
+const BASE = "https://lyceum-notify.example.workers.dev", SITE = "https://" + readFileSync(root + "CNAME", "utf8").trim();
 const worker = await loadWorker(root + "cloudflare/notify-worker.js");
 // сховище R2 у пам'яті
 const files = new Map(), env = { IMAGES: { put: async (k, v, o) => { files.set(k, { bytes: new Uint8Array(v), type: o.httpMetadata.contentType }); }, get: async (k) => (files.has(k) ? { arrayBuffer: async () => files.get(k).bytes.slice().buffer } : null) } };
@@ -16,7 +17,7 @@ const F = createFakeMessengers({ github: { boss: { push: true }, reader: { pull:
 globalThis.fetch = F.fetch;
 const client = (who = "boss", e = env) => N.client({ url: BASE, token: () => who, fetch: (u, init) => worker.fetch(new Request(u, init), e) });
 const jpeg = (n = 5000) => { const b = new Uint8Array(n); b.set([0xff, 0xd8, 0xff, 0xe0]); return new Blob([b], { type: "image/jpeg" }); };
-const image = (body, o = {}) => worker.fetch(new Request(BASE + (o.path || "/image"), { method: o.method || "POST", headers: { "Content-Type": "image/jpeg", ...(o.who === "" ? {} : { Authorization: "Bearer " + (o.who || "boss") }), ...o.headers }, ...(body ? { body } : {}) }), o.env || env);
+const image = (body, o = {}) => worker.fetch(new Request(BASE + (o.path || "/image"), { method: o.method || "POST", headers: { "Content-Type": "image/jpeg", Origin: SITE, ...(o.who === "" ? {} : { Authorization: "Bearer " + (o.who || "boss") }), ...o.headers }, ...(body ? { body } : {}) }), o.env || env);
 
 await test("Worker: зображення кладе лише той, хто може змінювати сайт", async () => {
   for (const [who, code] of [["", 401], ["unknown", 401], ["reader", 403], ["stranger", 403]]) assert.equal((await image(jpeg(), { who })).status, code, who);

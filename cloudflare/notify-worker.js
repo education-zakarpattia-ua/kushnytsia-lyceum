@@ -11,10 +11,13 @@
 // Токенів і текстів не зберігає: вони лежать у журналі замін, зашифрованому спільним паролем. Секретів не потрібно.
 // Зображення — у R2, bucket «lyceum-notify» (Settings → Bindings → R2 bucket, ім'я змінної IMAGES); без нього надсилається лише текст.
 // Адреса запиту до Telegram містить токен бота, тому трасування (Observability → Traces) для цього Worker'а не вмикайте.
-// При зміні домену сайту: Settings → Variables → SITE = нова адреса (без / у кінці).
+// При зміні домену сайту: допишіть нову адресу в SITES нижче або Settings → Variables → SITE = нова адреса (без / у кінці).
 
 const REPO = "education-zakarpattia-ua/kushnytsia-lyceum";
-const SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua";
+// адреси сайту, яким відповідає Worker; остання — стара, на час переїзду
+const SITES = ["https://kushnytsia-lyceum.education.in.ua", "https://kushnytsia-lyceum.education.zakarpattia.ua"];
+// адреса сторінки, якщо вона наша, а чужій — головна адреса сайту: тоді браузер відповіді їй не покаже
+const siteOf = (req, env) => { const all = env.SITE ? [env.SITE] : SITES, from = req.headers.get("Origin"); return all.includes(from) ? from : all[0]; };
 const MAX_BODY = 40000, MAX_IMAGE = 1024 * 1024; // байтів; більших фото не бере Viber
 const IMAGE = /^\/image\/([0-9a-f]{32}\.jpeg)$/; // Viber перевіряє, щоб адреса закінчувалася на .jpeg
 
@@ -102,7 +105,7 @@ async function showImage(req, key, env) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), image = req.method === "GET" || req.method === "HEAD" ? IMAGE.exec(url.pathname) : null;
-    const cors = { "Access-Control-Allow-Origin": env.SITE || SITE, "Access-Control-Allow-Headers": "Authorization, Content-Type", Vary: "Origin" };
+    const cors = { "Access-Control-Allow-Origin": siteOf(req, env), "Access-Control-Allow-Headers": "Authorization, Content-Type", Vary: "Origin" };
     const reply = (json, status) => Response.json(json, { status, headers: { ...cors, "Cache-Control": "no-store" } });
     if (url.pathname === "/hook") return new Response("ok");
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "POST", "Access-Control-Max-Age": "86400" } });
