@@ -19,10 +19,13 @@
 //   • SEKRETAR — база D1 «lyceum-sekretar», ZAVUCH — база D1 «lyceum-zavuch». Обидві створено з Data location → Specify jurisdiction → EU:
 //     такі бази працюють і зберігаються лише в Європейському Союзі. Таблиці Worker створює сам.
 //   • RL — обмеження частоти запитів (300 за хвилину з однієї адреси), як у lyceum-stats.
-// При зміні домену сайту: Settings → Variables → SITE = нова адреса (без / у кінці).
+// При зміні домену сайту: допишіть нову адресу в SITES нижче або Settings → Variables → SITE = нова адреса (без / у кінці).
 
 const REPO = "education-zakarpattia-ua/kushnytsia-lyceum";
-const SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua";
+// адреси сайту, яким відповідає Worker; остання — стара, на час переїзду
+const SITES = ["https://kushnytsia-lyceum.education.in.ua", "https://kushnytsia-lyceum.education.zakarpattia.ua"];
+// адреса сторінки, якщо вона наша, а чужій — головна адреса сайту: тоді браузер відповіді їй не покаже
+const siteOf = (req, env) => { const all = env.SITE ? [env.SITE] : SITES, from = req.headers.get("Origin"); return all.includes(from) ? from : all[0]; };
 const BASES = { sekretar: "SEKRETAR", zavuch: "ZAVUCH" };          // розділ → ім'я підключеної бази
 const MAX_BODY = 1900000, MAX_ROWS = 500, PAGE = 300000;           // рядок у D1 — до 2 МБ; відповідь — частинами приблизно по 300 КБ (на безкоштовному плані Worker має 10 мс процесора на запит)
 
@@ -178,7 +181,7 @@ async function people(db, me, x) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), [, base, what = "", extra] = url.pathname.split("/");
-    const cors = { "Access-Control-Allow-Origin": env.SITE || SITE, "Access-Control-Allow-Headers": "Authorization, Content-Type", Vary: "Origin" };
+    const cors = { "Access-Control-Allow-Origin": siteOf(req, env), "Access-Control-Allow-Headers": "Authorization, Content-Type", Vary: "Origin" };
     const reply = (json, status = 200) => Response.json(json, { status, headers: { ...cors, "Cache-Control": "no-store" } });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Max-Age": "86400" } });
     if (url.pathname === "/") return new Response("Захищені бази Кушницького ліцею.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });

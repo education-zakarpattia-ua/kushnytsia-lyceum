@@ -12,10 +12,13 @@
 //   • DB — база D1 «lyceum-stats», таблиця hits (день, вид, значення, кількість):
 //     CREATE TABLE hits (d TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (d, k, v)) WITHOUT ROWID
 //   • RL — обмеження частоти запитів (300 за хвилину з однієї адреси).
-// При зміні домену сайту: Settings → Variables → SITE = нова адреса (без / у кінці).
+// При зміні домену сайту: допишіть нову адресу в SITES нижче або Settings → Variables → SITE = нова адреса (без / у кінці).
 
 const REPO = "education-zakarpattia-ua/kushnytsia-lyceum";
-const SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua";
+// адреси сайту, яким відповідає Worker; остання — стара, на час переїзду
+const SITES = ["https://kushnytsia-lyceum.education.in.ua", "https://kushnytsia-lyceum.education.zakarpattia.ua"];
+// адреса сторінки, якщо вона наша, а чужій — головна адреса сайту: тоді браузер відповіді їй не покаже
+const siteOf = (req, env) => { const all = env.SITE ? [env.SITE] : SITES, from = req.headers.get("Origin"); return all.includes(from) ? from : all[0]; };
 // боти й перегляд посилань у месенджерах; Cubot — не бот, а марка телефонів
 const BOT = /(?<!cu)bot|crawl|spider|preview|externalhit|headless|lighthouse|monitor/i;
 // види подій і дозволені значення
@@ -33,8 +36,7 @@ function kyivNow() {
 }
 
 async function collect(req, env, ctx) {
-  const site = env.SITE || SITE;
-  if (req.headers.get("Origin") !== site) return new Response("Forbidden", { status: 403 });
+  if (req.headers.get("Origin") !== siteOf(req, env)) return new Response("Forbidden", { status: 403 });
   if (Number(req.headers.get("Content-Length") || 0) > 8000 || BOT.test(req.headers.get("User-Agent") || "")) return new Response(null, { status: 204 });
   if (env.RL && !(await env.RL.limit({ key: req.headers.get("CF-Connecting-IP") || "-" })).success) return new Response(null, { status: 429 });
   let list;
@@ -108,7 +110,7 @@ async function data(req, env, url, cors) {
 
 export default {
   async fetch(req, env, ctx) {
-    const url = new URL(req.url), cors = { "Access-Control-Allow-Origin": env.SITE || SITE, "Access-Control-Allow-Headers": "Authorization", Vary: "Origin" };
+    const url = new URL(req.url), cors = { "Access-Control-Allow-Origin": siteOf(req, env), "Access-Control-Allow-Headers": "Authorization", Vary: "Origin" };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Max-Age": "86400" } });
     try {
       if (url.pathname === "/e" && req.method === "POST") return await collect(req, env, ctx);

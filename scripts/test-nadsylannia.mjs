@@ -10,14 +10,14 @@ const read = (f) => JSON.parse(readFileSync(root + f, "utf8"));
 const T = read("schedule.json"), ctx = Z.prepare(T, read("staff.json"), read("classes.json"));
 const test = async (name, fn) => { try { await fn(); console.log("✓ " + name); } catch (e) { console.error("✗ " + name + "\n  " + (e.stack || e)); process.exitCode = 1; } };
 
-const SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua", BASE = "https://lyceum-notify.example.workers.dev";
+const SITE = "https://" + readFileSync(root + "CNAME", "utf8").trim(), BASE = "https://lyceum-notify.example.workers.dev";
 const F = createFakeMessengers({ github: { boss: { push: true }, reader: { push: false, pull: true }, stranger: null } });
 const worker = await loadWorker(root + "cloudflare/notify-worker.js");
 globalThis.fetch = F.fetch;
 const logs = [], realLog = console.log;
 const go = async (path, o = {}) => {
   console.log = (...a) => logs.push(a.join(" "));
-  try { return await worker.fetch(new Request(BASE + path, { method: o.method || "POST", headers: { "Content-Type": "application/json", ...(o.who === undefined ? { Authorization: "Bearer boss" } : o.who ? { Authorization: "Bearer " + o.who } : {}) }, ...(o.method && o.method !== "POST" ? {} : { body: o.raw === undefined ? JSON.stringify({ token: o.token || F.tgToken, body: o.body || {} }) : o.raw }) }), {}); }
+  try { return await worker.fetch(new Request(BASE + path, { method: o.method || "POST", headers: { "Content-Type": "application/json", Origin: o.origin || SITE, ...(o.who === undefined ? { Authorization: "Bearer boss" } : o.who ? { Authorization: "Bearer " + o.who } : {}) }, ...(o.method && o.method !== "POST" ? {} : { body: o.raw === undefined ? JSON.stringify({ token: o.token || F.tgToken, body: o.body || {} }) : o.raw }) }), {}); }
   finally { console.log = realLog; }
 };
 const client = (who = "boss") => N.client({ url: BASE, token: () => who, fetch: (u, init) => worker.fetch(new Request(u, init), {}) });

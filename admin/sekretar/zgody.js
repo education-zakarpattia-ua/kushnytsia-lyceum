@@ -15,7 +15,8 @@
 })(typeof self !== "undefined" ? self : this, function (M) {
   "use strict";
   const V = M.V, { GAP, isDate, dmy, nb, lines } = M, LINE = "______________________________";
-  const SITE = "https://kushnytsia-lyceum.education.zakarpattia.ua";
+  // адреса сайту в бланках — та, за якою відкрито сторінку
+  const SITE = typeof location === "object" && location.protocol === "https:" ? location.host : "";
   // які дані: [код, назва в бланку, назва в реєстрі]
   const ITEMS = [
     ["name", "Прізвище та ім'я", "ім'я"], ["cls", "Клас", "клас"],
@@ -24,7 +25,7 @@
     ["level", "Кваліфікаційна категорія, педагогічне звання, стаж", "категорія"], ["edu", "Освіта: що й коли закінчено", "освіта"], ["prize", "Нагороди й професійні досягнення", "нагороди"], ["about", "Розповідь про себе", "про себе"],
   ];
   const WHERE = [
-    ["site", `Сайт ліцею ${SITE.slice(8)}`, "сайт"], ["fb", "Сторінка ліцею у Facebook", "Facebook"], ["hall", "Дошка пошани чи стенд у приміщенні ліцею", "стенд"],
+    ["site", ("Сайт ліцею " + SITE).trim(), "сайт"], ["fb", "Сторінка ліцею у Facebook", "Facebook"], ["hall", "Дошка пошани чи стенд у приміщенні ліцею", "стенд"],
   ];
   const label = new Map([...ITEMS, ...WHERE].map(([k, , s]) => [k, s])), PUPIL = ["name", "cls", "photo", "shots", "video", "wins", "paper"], STAFF = ["photo", "shots", "video", "level", "edu", "prize", "about"];
   // види: what — що вписати (need — без цього не друкуємо), it, wh — що позначено спочатку, can — що взагалі можна, goal — для чого, year — строк спочатку до кінця навчального року
@@ -104,5 +105,5 @@
   // пошук: кожне слово — в імені, класі чи посаді, меті, стані або примітці
   function find(list, q, today) { const w = M.plain(q).trim().split(" ").filter(Boolean); return list.filter((r) => { const t = M.plain([r.name, r.sub, about(r), STATE[state(r, today)][0], r.note].join(" ")); return w.every((x) => t.includes(x)); }); }
 
-  return { ITEMS, WHERE, KINDS, STATE, SITE, kind, names, clean, adult, create, state, allowed, toRemove, twin, noConsent, plan, form, doc, about, term, sorted, regRows, regDoc, regSheet, find };
+  return { ITEMS, WHERE, KINDS, STATE, kind, names, clean, adult, create, state, allowed, toRemove, twin, noConsent, plan, form, doc, about, term, sorted, regRows, regDoc, regSheet, find };
 });

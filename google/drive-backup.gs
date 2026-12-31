@@ -12,7 +12,7 @@
  *   3. На Диску з'явиться папка «Кушницький ліцей — резервна копія фото».
  */
 
-const SITE = 'https://kushnytsia-lyceum.education.zakarpattia.ua'; // при зміні домену — змінити тут
+const SITE = 'https://education-zakarpattia-ua.github.io/kushnytsia-lyceum'; // звідси GitHub сам веде на чинний домен сайту
 const FOLDER_NAME = 'Кушницький ліцей — резервна копія фото';
 const TIME_LIMIT_MS = 4.5 * 60 * 1000; // Apps Script дає 6 хв на запуск; решту докачає наступний запуск
 

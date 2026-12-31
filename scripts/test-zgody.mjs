@@ -2,6 +2,7 @@
 // Перевіряє бланки для працівників, батьків і повнолітніх учнів, кому вже є 18, стан згоди й строк, що дозволено, кого пропустити, реєстр, журнал. Усі імена вигадані.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
+globalThis.location = { protocol: "https:", host: "litsei.example.ua" };   // адреса сайту в бланку — та, за якою відкрито сторінку
 const M = require("../admin/sekretar/sekretar.js"), Z = require("../admin/sekretar/zgody.js"), Sp = require("../admin/sekretar/spysky.js"), Docx = require("../admin/zaminy/docx.js"), Xlsx = require("../admin/zaminy/xlsx.js");
 let failed = 0;
 const eq = (name, got, want) => { const a = JSON.stringify(got), b = JSON.stringify(want); if (a === b) console.log("  так  " + name); else { failed++; console.log(`  НІ   ${name}\n       отримано ${a}\n       треба    ${b}`); } };
@@ -14,7 +15,7 @@ console.log("Бланки");
 {
   const kid = text(Z.form(mk("win", { name: "Лісова Олена Петрівна", sub: "9-А", what: "ІІ етап олімпіади з математики" }), S));
   ok("за дитину погоджуються батьки, і підписують троє", ["Ми, батьки (законні представники) дитини: Лісова Олена Петрівна, 9-А клас", "\nМати|", "\nБатько|", "\nДитина: знаю, що оприлюднять, і не заперечую|Лісова"].every((x) => kid.includes(x)));
-  ok("мета, місце, сервіси, відкликання, права", ["результати дитини: ІІ етап олімпіади з математики.", "Сайт ліцею kushnytsia-lyceum.education.zakarpattia.ua||", "GitHub (США)", "Meta (США)", "передати їм ці дані", "відкликати будь-коли", "листом на kyshnica-soh@ukr.net", "статтею 8 Закону", "Відмова не вплине на навчання"].every((x) => kid.includes(x)));
+  ok("мета, місце, сервіси, відкликання, права", ["результати дитини: ІІ етап олімпіади з математики.", "Сайт ліцею litsei.example.ua||", "GitHub (США)", "Meta (США)", "передати їм ці дані", "відкликати будь-коли", "листом на kyshnica-soh@ukr.net", "статтею 8 Закону", "Відмова не вплине на навчання"].every((x) => kid.includes(x)));
   ok("що оприлюднити, людина позначає сама", kid.includes("|Так|Ні\nЯкі дані\nПрізвище та ім'я||\nКлас||"));
   const own = text(Z.form(mk("board", { own: true, name: "Гай Іван Петрович", sub: "11" }), S));
   ok("повнолітній підписує сам", own.includes("Я, Гай Іван Петрович, 11 клас, мені виповнилося 18 років") && own.includes("Учень (учениця)|Гай") && !/Мати\||Батько|[Дд]итин/.test(own));
