@@ -14,8 +14,8 @@
 // При зміні домену сайту: допишіть нову адресу в SITES нижче або Settings → Variables → SITE = нова адреса (без / у кінці).
 
 const REPO = "education-zakarpattia-ua/kushnytsia-lyceum";
-// адреси сайту, яким відповідає Worker; остання — стара, на час переїзду
-const SITES = ["https://kushnytsia-lyceum.education.in.ua", "https://kushnytsia-lyceum.education.zakarpattia.ua"];
+// адреси сайту, яким відповідає Worker; на час переїзду тут дві: нова й стара
+const SITES = ["https://kushnytsia-lyceum.education.in.ua"];
 // адреса сторінки, якщо вона наша, а чужій — головна адреса сайту: тоді браузер відповіді їй не покаже
 const siteOf = (req, env) => { const all = env.SITE ? [env.SITE] : SITES, from = req.headers.get("Origin"); return all.includes(from) ? from : all[0]; };
 const MAX_BODY = 40000, MAX_IMAGE = 1024 * 1024; // байтів; більших фото не бере Viber
