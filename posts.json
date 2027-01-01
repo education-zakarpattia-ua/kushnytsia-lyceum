@@ -1,8 +1,18 @@
 {
-  "updated": "2026-12-31T22:00:14.164Z",
+  "updated": "2027-01-01T08:00:49.226Z",
   "source": "facebook",
   "pageUrl": "https://www.facebook.com/1480116371853200",
   "posts": [
+    {
+      "id": "1480116371853200_122114991231574667",
+      "date": "2027-01-01T07:56:03+0000",
+      "text": "З Новим роком !",
+      "image": "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122114991231574667.jpg",
+      "gallery": [
+        "https://lyceum-media.ostolosh.workers.dev/fb/1480116371853200_122114991231574667.jpg"
+      ],
+      "url": "https://www.facebook.com/1480116371853200/posts/122114991231574667"
+    },
     {
       "id": "1480116371853200_122112681951574667",
       "date": "2026-12-25T11:09:57+0000",
