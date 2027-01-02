@@ -72,6 +72,9 @@
     return out;
   }
 
+  // підписаний бланк загубили чи зіпсували: той самий запис знову чекає підпису. Бланк уже новий, тож і Facebook у ньому — разом із Viber і Telegram
+  const again = (r) => Object.assign({}, r, { st: "", d: "", ex: [], rm: 0, wh: [...new Set((r.wh || []).map((k) => (k === "fb" ? "soc" : k)))], note: [r.note, `бланк${isDate(r.d) ? ` від ${dmy(r.d)}` : ""} підписують знову`].filter(Boolean).join("; ") });
+
   // ---------- бланк ----------
   const mail = (S) => (/[\w.+-]+@[\w.-]+\.\w+/.exec(S.info || "") || [""])[0];
   const p = (text, o) => Object.assign({ type: "p", text: nb(text), size: 11.5, align: "both", after: 4 }, o);
@@ -108,5 +111,5 @@
   // пошук: кожне слово — в імені, класі чи посаді, меті, стані або примітці
   function find(list, q, today) { const w = M.plain(q).trim().split(" ").filter(Boolean); return list.filter((r) => { const t = M.plain([r.name, r.sub, about(r), STATE[state(r, today)][0], r.note].join(" ")); return w.every((x) => t.includes(x)); }); }
 
-  return { ITEMS, WHERE, PLACES, KINDS, STATE, kind, names, clean, adult, create, state, allowed, toRemove, twin, noConsent, plan, form, doc, about, term, sorted, regRows, regDoc, regSheet, find };
+  return { ITEMS, WHERE, PLACES, KINDS, STATE, kind, names, clean, adult, create, state, allowed, toRemove, twin, noConsent, plan, again, form, doc, about, term, sorted, regRows, regDoc, regSheet, find };
 });

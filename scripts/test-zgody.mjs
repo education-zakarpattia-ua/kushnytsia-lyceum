@@ -58,6 +58,11 @@ console.log("Кілька людей");
   eq("згода на Facebook не поширюється на Viber і Telegram: потрібен новий бланк", [p.list.length, p.skip.length, Z.names(Z.allowed(was, T).slice(-2))], [1, 0, "сайт, Facebook"]);
 }
 
+{
+  const r = mk("staff", { id: "q", name: "Бук Іван Юрійович", st: "yes", d: "2026-12-01", ex: ["video"], wh: ["site", "fb"] }), n = Z.again(r);
+  eq("загублений бланк: той самий запис знову чекає підпису", [n.id, Z.state(n, T), n.ex, n.wh, n.note], ["q", "wait", [], ["site", "soc"], "бланк від 01.12.2026 підписують знову"]);
+}
+
 console.log("Реєстр і журнал");
 {
   const a = mk("win", { name: "Гай Іван Петрович", sub: "9-А", what: "Олімпіада", st: "yes", d: "2026-12-01", ex: ["photo"] }), b = mk("staff", { name: "Яворська Надія Степанівна", sub: "Директор" }), c = mk("board", { name: "Лісова Олена Петрівна", sub: "5-А" }), list = [b, a, c];

@@ -247,3 +247,4 @@ dialog fieldset.pick { gap: 8px; }
 #zmf[hidden], #zmr[hidden], #ztf[hidden], #zmdf[hidden] { display: none; }
 #zmf { margin: 10px 0; }
 table.zt .jw { width: 34%; }
+.zl { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; }
