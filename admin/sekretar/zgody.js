@@ -25,15 +25,17 @@
     ["level", "Кваліфікаційна категорія, педагогічне звання, стаж", "категорія"], ["edu", "Освіта: що й коли закінчено", "освіта"], ["prize", "Нагороди й професійні досягнення", "нагороди"], ["about", "Розповідь про себе", "про себе"],
   ];
   const WHERE = [
-    ["site", ("Сайт ліцею " + SITE).trim(), "сайт"], ["fb", "Сторінка ліцею у Facebook", "Facebook"], ["hall", "Дошка пошани чи стенд у приміщенні ліцею", "стенд"],
+    ["site", ("Сайт ліцею " + SITE).trim(), "сайт"], ["soc", "Сторінки й канали ліцею у Facebook, Viber і Telegram", "Facebook, Viber, Telegram"], ["hall", "Дошка пошани чи стенд у приміщенні ліцею", "стенд"],
   ];
-  const label = new Map([...ITEMS, ...WHERE].map(([k, , s]) => [k, s])), PUPIL = ["name", "cls", "photo", "shots", "video", "wins", "paper"], STAFF = ["photo", "shots", "video", "level", "edu", "prize", "about"];
+  // у бланках до січня 2027 був лише Facebook: такий дозвіл на Viber і Telegram не поширюємо
+  const OLD = [["fb", "Сторінка ліцею у Facebook", "Facebook"]], PLACES = [...WHERE, ...OLD];
+  const label = new Map([...ITEMS, ...PLACES].map(([k, , s]) => [k, s])), PUPIL = ["name", "cls", "photo", "shots", "video", "wins", "paper"], STAFF = ["photo", "shots", "video", "level", "edu", "prize", "about"];
   // види: what — що вписати (need — без цього не друкуємо), it, wh — що позначено спочатку, can — що взагалі можна, goal — для чого, year — строк спочатку до кінця навчального року
   const KINDS = [
-    { id: "staff", name: "Працівник", hint: "Фото й відомості на сторінці «Педагоги»", staff: true, can: STAFF, it: STAFF, wh: ["site", "fb"], goal: () => "познайомити учнів, батьків і громаду з працівниками ліцею та їхньою роботою" },
+    { id: "staff", name: "Працівник", hint: "Фото й відомості на сторінці «Педагоги»", staff: true, can: STAFF, it: STAFF, wh: ["site", "soc"], goal: () => "познайомити учнів, батьків і громаду з працівниками ліцею та їхньою роботою" },
     { id: "board", name: "Дошка пошани", hint: "Учні, якими пишається ліцей", can: PUPIL, it: ["name", "cls", "photo", "wins"], wh: ["site", "hall"], year: true, what: "Яка дошка", ph: "Кращі учні 2026/2027 навчального року", goal: (w) => `відзначити успіхи дитини на дошці пошани${w ? ` «${w}»` : ""}` },
-    { id: "win", name: "Олімпіада, конкурс", hint: "Новина й сторінка «Досягнення»", can: PUPIL, it: ["name", "cls", "photo", "wins", "paper"], wh: ["site", "fb"], what: "Яка олімпіада чи конкурс", ph: "ІІ етап Всеукраїнської олімпіади з математики", need: true, goal: (w) => `розповісти про участь і результати дитини: ${w || GAP}` },
-    { id: "event", name: "Фото й відео з події", hint: "Свято, екскурсія, змагання", can: PUPIL, it: ["shots", "video"], wh: ["site", "fb"], what: "Яка подія, коли", ph: "свято Миколая, 04.12.2026", need: true, goal: (w) => `розповісти про подію в житті ліцею: ${w || GAP}` },
+    { id: "win", name: "Олімпіада, конкурс", hint: "Новина й сторінка «Досягнення»", can: PUPIL, it: ["name", "cls", "photo", "wins", "paper"], wh: ["site", "soc"], what: "Яка олімпіада чи конкурс", ph: "ІІ етап Всеукраїнської олімпіади з математики", need: true, goal: (w) => `розповісти про участь і результати дитини: ${w || GAP}` },
+    { id: "event", name: "Фото й відео з події", hint: "Свято, екскурсія, змагання", can: PUPIL, it: ["shots", "video"], wh: ["site", "soc"], what: "Яка подія, коли", ph: "свято Миколая, 04.12.2026", need: true, goal: (w) => `розповісти про подію в житті ліцею: ${w || GAP}` },
     { id: "free", name: "Інша", hint: "Своя мета", can: PUPIL, it: ["name", "cls"], wh: ["site"], what: "Для чого", ph: "опублікувати вірш у шкільній газеті", need: true, goal: (w) => w || GAP },
   ];
   const kind = (id) => KINDS.find((k) => k.id === id) || KINDS[KINDS.length - 1];
@@ -60,10 +62,11 @@
     return [...new Set(shown)].filter((n) => !J.zgody.some((r) => r.k === "staff" && V.proper(r.name) === n && allowed(r, today).includes("photo") && allowed(r, today).includes("site")));
   }
   // бланки для кількох людей: чию згоду на те саме вже підписано — пропускаємо, чию ще чекаємо — друкуємо той самий запис
+  const full = (was, r) => [...r.it, ...r.wh].every((k) => [...was.it, ...was.wh].includes(k));   // про все це вже питали
   function plan(J, base, people, today, id) {
     const out = { list: [], skip: [] };
     for (const p of people) {
-      const r = Object.assign({}, base, p, { name: V.proper(p.name), what: clean(base.what) }), was = J.zgody.find((x) => twin(x, r) && ["wait", "yes", "part"].includes(state(x, today)));
+      const r = Object.assign({}, base, p, { name: V.proper(p.name), what: clean(base.what) }), was = J.zgody.find((x) => twin(x, r) && (state(x, today) === "wait" || (["yes", "part"].includes(state(x, today)) && full(x, r))));
       if (was && state(was, today) !== "wait") out.skip.push(was); else out.list.push(Object.assign({}, r, { id: was ? was.id : id() }));
     }
     return out;
@@ -73,15 +76,15 @@
   const mail = (S) => (/[\w.+-]+@[\w.-]+\.\w+/.exec(S.info || "") || [""])[0];
   const p = (text, o) => Object.assign({ type: "p", text: nb(text), size: 11.5, align: "both", after: 4 }, o);
   function form(r, S) {
-    const t = kind(r.k), kid = !t.staff && !r.own, wh = (r.wh || []).filter((k) => WHERE.some((x) => x[0] === k)), it = (r.it || []).filter((k) => t.can.includes(k)), w = clean(r.what), out = [];
+    const t = kind(r.k), kid = !t.staff && !r.own, wh = (r.wh || []).filter((k) => PLACES.some((x) => x[0] === k)), it = (r.it || []).filter((k) => t.can.includes(k)), w = clean(r.what), out = [];
     const goal = t.goal(w), aim = kid ? goal : goal.replace("успіхи дитини", "мої успіхи").replace("участь і результати дитини", "мою участь і результати"), who = r.name || LINE + "______________";
     const row = (list, keys) => list.filter(([k]) => keys.includes(k)).map(([, l]) => [nb(l), "", ""]), grp = (l) => [{ t: l, cs: 3, b: true, sh: "F3F3F3", keep: true }];
     out.push(p("ЗГОДА", { bold: true, align: "center", size: 14, after: 0 }), p(`на оприлюднення персональних даних і зображення ${kid ? "дитини" : t.staff ? "працівника" : "учня (учениці)"}`, { bold: true, align: "center", size: 12, after: 6 }));
     if (kid) out.push(p(`Ми, батьки (законні представники) дитини: ${who}${r.name ? ", " : ", клас "}${r.sub ? `${r.sub} клас` : r.name ? `клас ${GAP}` : GAP}, — дозволяємо оприлюднити ті дані й зображення дитини, біля яких позначено «так», і лише там, де позначено «так».`));
     else out.push(p(`Я, ${who}, ${t.staff ? r.sub || `посада ${LINE}` : `${r.sub ? `${r.sub} клас` : `клас ${GAP}`}, мені виповнилося 18 років`}, дозволяю оприлюднити ті мої дані й зображення, біля яких позначено «так», і лише там, де позначено «так».`));
     out.push(p(`1. Хто відповідає за дані: ${V.cap(S.loc.replace(/ліцеї/, "ліцей").replace(/^Кушницькому/, "Кушницький"))}, ${lines(S.info).map((x) => x.replace(/,$/, "")).join(", ")}.`), p(`2. Для чого: ${aim}.`), p("3. Що й де можна оприлюднити (біля кожного пункту позначте «так» або «ні»):", { keep: true }));
-    out.push({ type: "table", widths: [78, 11, 11], align: ["left", "center", "center"], size: 11.5, gap: 2, tight: true, head: ["", "Так", "Ні"], rows: [grp("Які дані"), ...row(ITEMS, it), grp("Де"), ...row(WHERE, wh)] });
-    out.push(p(`4. Що ліцей робитиме: збиратиме ці дані, зберігатиме, готуватиме до публікації й оприлюднюватиме.${wh.includes("site") || wh.includes("fb") ? ` Оприлюднене в інтернеті може побачити, зберегти й поширити будь-хто.${wh.includes("site") ? " Файли сайту зберігає сервіс GitHub (США)." : ""}${wh.includes("fb") ? " Дані у Facebook зберігає компанія Meta (США)." : ""} Згода дозволяє й передати їм ці дані.` : ""}`, { before: 5 }));
+    out.push({ type: "table", widths: [78, 11, 11], align: ["left", "center", "center"], size: 11.5, gap: 2, tight: true, head: ["", "Так", "Ні"], rows: [grp("Які дані"), ...row(ITEMS, it), grp("Де"), ...row(PLACES, wh)] });
+    out.push(p(`4. Що ліцей робитиме: збиратиме ці дані, зберігатиме, готуватиме до публікації й оприлюднюватиме.${wh.some((k) => k !== "hall") ? ` Оприлюднене в інтернеті може побачити, зберегти й поширити будь-хто.${wh.includes("site") ? " Файли сайту зберігає сервіс GitHub (США)." : ""}${wh.includes("soc") ? " Дані у Facebook, Viber і Telegram зберігають іноземні компанії, яким належать ці сервіси." : wh.includes("fb") ? " Дані у Facebook зберігає компанія Meta (США)." : ""} Згода дозволяє й передати їм ці дані.` : ""}`, { before: 5 }));
     out.push(p(`5. Скільки діє: ${isDate(r.tm) ? `до ${dmy(r.tm)}` : t.staff ? "поки я працюю в ліцеї" : kid ? "поки дитина навчається в ліцеї" : "поки я навчаюся в ліцеї"}. Згоду можна відкликати будь-коли, повністю або частково: письмовою заявою${mail(S) ? ` чи листом на ${mail(S)}` : ""}. Тоді ліцей прибере дані з названих місць. Копій, які вже зробили інші, він вилучити не зможе.`));
     out.push(p(`6. Згода добровільна. ${t.staff ? "Відмова не вплине на роботу й оплату праці. Прізвище, ім'я, по батькові й посаду ліцей оприлюднює без згоди: це відомості про кадровий склад (частина друга статті 30 Закону «Про освіту»)." : kid ? "Відмова не вплине на навчання, оцінки й ставлення до дитини." : "Відмова не вплине на навчання, оцінки й ставлення до мене."}`));
     out.push(p(`7. ${kid ? "Нам" : "Мені"} відомо про права за статтею 8 Закону «Про захист персональних даних»: знати, які дані й для чого обробляють, мати до них доступ, вимагати виправити або знищити їх, обмежити чи відкликати згоду, скаржитися Уповноваженому Верховної Ради України з прав людини або до суду.`, { after: 6 }));
@@ -91,7 +94,7 @@
     return out;
   }
   // бланки один за одним, кожен із нової сторінки
-  const doc = (list, S) => ({ title: list.length === 1 && list[0].name ? `Згода ${V.short(list[0].name)}` : "Згоди", margins: [12, 12, 10, 22], blocks: list.flatMap((r, i) => form(r, S).map((b, k) => (i && !k ? Object.assign({}, b, { brk: true }) : b))) });
+  const doc = (list, S) => ({ title: list.length === 1 && list[0].name ? `Згода ${V.short(list[0].name)}` : "Згоди", margins: [12, 12, 10, 22], one: true, blocks: list.flatMap((r, i) => form(r, S).map((b, k) => (i && !k ? Object.assign({}, b, { brk: true }) : b))) });
 
   // ---------- реєстр ----------
   const HEAD = ["№", "Кому", "Клас або посада", "Для чого", "Стан", "Що дозволено й де", "Не дозволено", "Діє до"], W = [5, 20, 12, 20, 11, 16, 9, 9];
@@ -105,5 +108,5 @@
   // пошук: кожне слово — в імені, класі чи посаді, меті, стані або примітці
   function find(list, q, today) { const w = M.plain(q).trim().split(" ").filter(Boolean); return list.filter((r) => { const t = M.plain([r.name, r.sub, about(r), STATE[state(r, today)][0], r.note].join(" ")); return w.every((x) => t.includes(x)); }); }
 
-  return { ITEMS, WHERE, KINDS, STATE, kind, names, clean, adult, create, state, allowed, toRemove, twin, noConsent, plan, form, doc, about, term, sorted, regRows, regDoc, regSheet, find };
+  return { ITEMS, WHERE, PLACES, KINDS, STATE, kind, names, clean, adult, create, state, allowed, toRemove, twin, noConsent, plan, form, doc, about, term, sorted, regRows, regDoc, regSheet, find };
 });

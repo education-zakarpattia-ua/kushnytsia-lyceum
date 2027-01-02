@@ -101,7 +101,7 @@
 
     // ---------- позначити, що підписано ----------
     function markDialog(id, st) {
-      const r = rec(id), was = st || r.st || "yes", lab = new Map([...Z.ITEMS, ...Z.WHERE].map(([k, l]) => [k, l])), all = [...r.it, ...r.wh];
+      const r = rec(id), was = st || r.st || "yes", lab = new Map([...Z.ITEMS, ...Z.PLACES].map(([k, l]) => [k, l])), all = [...r.it, ...r.wh];
       A.dialog(r.name, `<p class="help">${esc(Z.about(r))}</p><div class="fgrid"><label class="field half"><span>Що сталося</span><select id="zms">${opt("", "чекаємо підпису", was)}${opt("yes", "підписали згоду", was)}${opt("no", "відмовилися", was)}${opt("off", "відкликали згоду", was)}</select></label><label class="field half" id="zmdf"><span>Дата</span><input type="date" id="zmd" value="${esc(r.st === was && r.d ? r.d : today())}"></label></div>
         <fieldset id="zmf"><legend>Що дозволили («так» у бланку)</legend>${all.map((k) => `<label class="chk"><input type="checkbox" data-ok="${k}"${r.ex.includes(k) ? "" : " checked"}> <span>${esc(lab.get(k) || k)}</span></label>`).join("")}</fieldset>
         <label class="chk" id="zmr" hidden><input type="checkbox" id="zrm"${r.rm ? " checked" : ""}> <span>Дані вже прибрано із сайту та інших місць</span></label>

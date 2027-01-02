@@ -3,7 +3,8 @@
  * low — тісні рядки таблиці, як у Word. tail — стільки останніх рядків лишається на одній сторінці з групою за таблицею (підписи): Chrome тримає разом лише рядки, тож група стає останнім рядком без рамки
  * html(doc, { edit }) — розмітка аркуша; з edit заголовок (role: "title") і текст (role: "body") правлять просто на аркуші; незаповнене в них і в таблиці з marks — жовтим
  * read(елемент)       — правлений текст: рядок на абзац (заголовок — завжди один рядок)
- * print(doc)          — надрукувати: поля аркуша, номери сторінок із другої, без дати й адреси сайту, які браузер дописує на полях сам
+ * print(doc)          — надрукувати: поля аркуша, номери сторінок із другої, без дати й адреси сайту, які браузер дописує на полях сам;
+ *                       doc.one — кожен бланк (до наступного brk) рівно на одному аркуші
  */
 (function () {
   "use strict";
@@ -58,13 +59,31 @@
   // правлений текст: нерозривні пробіли — звичайні, порожні рядки в кінці — геть
   const read = (el) => (el.dataset.edit === "title" ? el.innerText.replace(/\s*\n\s*/g, " ") : el.innerText).replace(/\u00a0/g, " ").replace(/\r/g, "").split("\n").map((s) => s.replace(/[ \t]+$/, "")).join("\n").replace(/^\n+|\n+$/g, "");
 
+  // чи вміє браузер власні колонтитули сторінки (Chrome і Edge від 131). Якщо ні, на полях він друкує свої: дату, назву й адресу сторінки
+  const boxes = () => { const s = document.createElement("style"); s.textContent = '@page { @top-center { content: ""; } }'; document.head.appendChild(s); try { const r = s.sheet.cssRules[0]; return !!(r && r.cssRules && r.cssRules.length); } catch (e) { return false; } finally { s.remove(); } };
+  // doc.one: кожен бланк (від розриву до розриву) — рівно один аркуш. Не вміщається з запасом — зменшуємо. Запас потрібен, бо шрифти й поля в різних браузерах і принтерах трохи різні
+  const TALL = 240;                                              // мм: висота тексту на аркуші A4, не рахуючи полів
+  function single(el, doc, m) {
+    const parts = doc.blocks.reduce((a, b) => { if (b.brk || !a.length) a.push([]); a[a.length - 1].push(b.brk ? Object.assign({}, b, { brk: false }) : b); return a; }, []);
+    el.innerHTML = `<div class="doc">${parts.map((l) => `<section class="one" style="padding:${m}"><div>${blocks(l, {})}</div></section>`).join("")}</div>`;
+    el.classList.add("measure");
+    for (const x of el.querySelectorAll(".one > div")) for (let z = 1; z > 0.7 && x.getBoundingClientRect().height > (TALL * 96) / 25.4; z -= 0.02) x.style.zoom = (z - 0.02).toFixed(2);
+    el.classList.remove("measure");
+  }
   function prepare(doc) {
     let st = document.getElementById("pageSize");
     if (!st) { st = document.createElement("style"); st.id = "pageSize"; document.head.appendChild(st); }
-    const m = (doc.margins || [12, 10, 12, 18]).map((x) => x + "mm").join(" ");
+    const mm = doc.margins || [12, 10, 12, 18], m = mm.map((x) => x + "mm").join(" "), size = `size: A4 ${doc.landscape ? "landscape" : "portrait"};`, el = document.getElementById("print");
+    // без полів сторінки браузеру ніде друкувати дату й адресу: поля робимо самі
+    if (doc.one) { st.textContent = `@media print { @page { ${size} margin: 0; } }`; single(el, doc, m); return; }
+    if (!boxes()) {
+      st.textContent = `@media print { @page { ${size} margin: 0; } }`;
+      el.innerHTML = `<table class="pgs"><thead><tr><td style="height:${mm[0]}mm"></td></tr></thead><tfoot><tr><td style="height:${mm[2]}mm"></td></tr></tfoot><tbody><tr><td style="padding:0 ${mm[1]}mm 0 ${mm[3]}mm"><div class="doc">${html(doc)}</div></td></tr></tbody></table>`;
+      return;
+    }
     // порожній рядок угорі й унизу (саме "", а не none) — щоб Chrome не друкував там свою дату, назву сторінки й адресу
-    st.textContent = `@media print { @page { size: A4 ${doc.landscape ? "landscape" : "portrait"}; margin: ${m}; @top-center { content: ${doc.pageNum ? "counter(page)" : '""'}; font: 12pt "Times New Roman", serif; } @bottom-center { content: ""; } } @page :first { @top-center { content: ""; } } }`;
-    document.getElementById("print").innerHTML = `<div class="doc">${html(doc)}</div>`;
+    st.textContent = `@media print { @page { ${size} margin: ${m}; @top-center { content: ${doc.pageNum ? "counter(page)" : '""'}; font: 12pt "Times New Roman", serif; } @bottom-center { content: ""; } } @page :first { @top-center { content: ""; } } }`;
+    el.innerHTML = `<div class="doc">${html(doc)}</div>`;
   }
   function print(doc) { prepare(doc); window.print(); }
 

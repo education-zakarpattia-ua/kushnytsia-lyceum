@@ -211,6 +211,11 @@ dialog fieldset.pick { gap: 8px; }
 .doc .sg { display: grid; grid-template-columns: 45% minmax(0, 1fr) auto; }
 .doc .kn { break-after: avoid; }
 .doc .brk { break-before: page; }
+.doc .one { box-sizing: border-box; }
+.doc .one + .one { break-before: page; }
+#print.measure .one { width: 210mm; }
+.pgs { width: 100%; border-collapse: collapse; }
+.pgs > * > tr > td { padding: 0; }
 .doc .hf.cut { min-height: 136mm; border-bottom: 1px dashed #777; padding-bottom: 3mm; margin-bottom: 5mm; }
 .doc p, .doc .pb > div { orphans: 2; widows: 2; }
 @media screen {
